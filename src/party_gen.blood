@@ -1,0 +1,247 @@
+namespace ashen_veil.party_gen
+
+// 5 Dark Gothic Races:
+// 0=Ashen Human, 1=Duskborn Elf, 2=Hollowed Revenant, 3=Ironbound Gargoyle-kin, 4=Eldritch Half-Blood
+
+// 5 Primary Classes:
+// 0=Vanguard (Swords/Shields -> Dread Knight / Ashen Templar)
+// 1=Occultist (Staves/Grimoires -> Voidcaller / Necromancer)
+// 2=Reaper/Lancer (Spears/Halberds -> Blood Dragoon / Pale Sentinel)
+// 3=Nightblade (Daggers/Twin Blades -> Shadowstalker / Crimson Duelist)
+// 4=Inquisitor (Maces/Hammers -> Plaguebreaker / Dawnbringer)
+
+pub struct CharCreateState {
+    pub step: i32          // 0 = Creating Hero 1, 1 = Creating Hero 2
+    pub cursor: i32        // 0=Race, 1=Class, 2=Secondary Job, 3=Name Preset, 4=Confirm
+    pub h0_race: i32
+    pub h0_class: i32
+    pub h0_subjob: i32
+    pub h0_name_idx: i32
+    pub h1_race: i32
+    pub h1_class: i32
+    pub h1_subjob: i32
+    pub h1_name_idx: i32
+}
+
+pub fn default_char_create() -> CharCreateState {
+    CharCreateState {
+        step: 0,
+        cursor: 0,
+        h0_race: 0,
+        h0_class: 0,
+        h0_subjob: 4,
+        h0_name_idx: 0,
+        h1_race: 4,
+        h1_class: 1,
+        h1_subjob: 3,
+        h1_name_idx: 1,
+    }
+}
+
+pub fn race_name(r: i32) -> str {
+    if r == 0 { "Ashen Human" }
+    else if r == 1 { "Duskborn Elf" }
+    else if r == 2 { "Hollowed Revenant" }
+    else if r == 3 { "Ironbound Gargoyle" }
+    else { "Eldritch Half-Blood" }
+}
+
+pub fn race_trait(r: i32) -> str {
+    if r == 0 { "+10% XP Gain, Balanced Stats" }
+    else if r == 1 { "+15% Speed & MAG, Faster Dodge" }
+    else if r == 2 { "+35 Max HP, Bleed Immune" }
+    else if r == 3 { "+8 DEF, Heavy Poise & Guard" }
+    else { "+25 Max MP, +25% Familiar Power" }
+}
+
+pub fn class_name(c: i32) -> str {
+    if c == 0 { "Vanguard" }
+    else if c == 1 { "Occultist" }
+    else if c == 2 { "Reaper Lancer" }
+    else if c == 3 { "Nightblade" }
+    else { "Inquisitor" }
+}
+
+pub fn class_weapon_desc(c: i32) -> str {
+    if c == 0 { "Swords/Greatswords + Shields (Wide Cleave)" }
+    else if c == 1 { "Staves/Grimoires (Void Bolt Fan)" }
+    else if c == 2 { "Spears/Halberds (Long Piercing Reach)" }
+    else if c == 3 { "Twin Daggers (Rapid Bleed Combos)" }
+    else { "Warhammers/Maces (High Poise Break)" }
+}
+
+pub fn promo_name(c: i32, branch: i32) -> str {
+    if branch == 0 { return class_name(c) }
+    if c == 0 { if branch == 1 { "Dread Knight" } else { "Ashen Templar" } }
+    else if c == 1 { if branch == 1 { "Voidcaller" } else { "Necromancer" } }
+    else if c == 2 { if branch == 1 { "Blood Dragoon" } else { "Pale Sentinel" } }
+    else if c == 3 { if branch == 1 { "Shadowstalker" } else { "Crimson Duelist" } }
+    else { if branch == 1 { "Plaguebreaker" } else { "Dawnbringer" } }
+}
+
+pub fn promo_perk_desc(c: i32, branch: i32) -> str {
+    if branch == 0 { return "No Promotion Yet (Unlocks at Lv.5)" }
+    if c == 0 {
+        if branch == 1 { "+25% Finisher DMG & Bleed on Finisher" }
+        else { "Parry Heals 18 HP & +10 Resonance" }
+    } else if c == 1 {
+        if branch == 1 { "Spells Cost -4 MP & +20% Bolt DMG" }
+        else { "Familiar Fires 35% Faster & +8s TTL" }
+    } else if c == 2 {
+        if branch == 1 { "+35% Bleed Burst & +14px Melee Reach" }
+        else { "+12 Poise DMG & +10% Guard Mitigation" }
+    } else if c == 3 {
+        if branch == 1 { "Post-Dodge Strike Deals +30% DMG" }
+        else { "Faster Combos & +50% Bleed Buildup" }
+    } else {
+        if branch == 1 { "Ash Burn Deals 2x DoT & +20% Burn DMG" }
+        else { "Smite & Ultimate Heal Party +25 HP" }
+    }
+}
+
+pub fn subjob_passive_desc(sub: i32) -> str {
+    if sub == 0 { "Swords | +4 DEF, +15 HP, Stronger Guard" }
+    else if sub == 1 { "Staves | +5 MAG, +15 MP, +1.5 MP/s Regen" }
+    else if sub == 2 { "Spears | +4 ATK, +10px Melee Reach" }
+    else if sub == 3 { "Daggers | +3 ATK, Faster Dodge, +15% Bleed" }
+    else { "Hammers | +3 DEF, +3 MAG, +8 Poise DMG" }
+}
+
+pub fn subjob_atk_bonus(sub: i32) -> i32 {
+    if sub == 2 { 4 } else if sub == 3 { 3 } else { 0 }
+}
+
+pub fn subjob_def_bonus(sub: i32) -> i32 {
+    if sub == 0 { 4 } else if sub == 4 { 3 } else { 0 }
+}
+
+pub fn subjob_mag_bonus(sub: i32) -> i32 {
+    if sub == 1 { 5 } else if sub == 4 { 3 } else { 0 }
+}
+
+pub fn subjob_hp_bonus(sub: i32) -> i32 {
+    if sub == 0 { 15 } else { 0 }
+}
+
+pub fn subjob_mp_bonus(sub: i32) -> i32 {
+    if sub == 1 { 15 } else { 0 }
+}
+
+pub fn bestiary_name(kind: i32) -> str {
+    if kind == 0 { "Hollow Thrall" }
+    else if kind == 1 { "Blood Acolyte" }
+    else if kind == 2 { "Bone Hound" }
+    else if kind == 3 { "Milestone Bosses" }
+    else if kind == 4 { "Armored Brute" }
+    else { "Arcane Hexer" }
+}
+
+pub fn bestiary_lore(kind: i32) -> str {
+    if kind == 0 { "Soulless husks bound by cinder chains; they patrol the Cloister endlessly." }
+    else if kind == 1 { "Choir initiates who traded their sight for blood-bolted hexes." }
+    else if kind == 2 { "Skeletal hounds stitched from grave iron; swift lungers that hunt in packs." }
+    else if kind == 3 { "Lords of the Veil who guard the Seals and Outer Citadels across 20 realms." }
+    else if kind == 4 { "Heavy-plated vanguard elites of the Outer Realms that crush foes with slam AoEs." }
+    else { "Elemental cultists who unleash three-bolt elemental volleys from range." }
+}
+
+pub fn bestiary_drops(kind: i32) -> str {
+    if kind == 0 { "Drops: 18+ Gold, 4 Ash Shards, 42% Gear / 28% Flasks" }
+    else if kind == 1 { "Drops: 24+ Gold, 4 Ash Shards, 42% Gear / Void Tinctures" }
+    else if kind == 2 { "Drops: 22+ Gold, 4 Ash Shards, 42% Gear / Crimson Flasks" }
+    else if kind == 3 { "Drops: 150-340G, 25 Shards, Guaranteed Eldritch/Cursed Warden Set Gear" }
+    else if kind == 4 { "Drops: 23+ Gold, 4 Ash Shards, High-Tier Outer Realm Gear & Flasks" }
+    else { "Drops: 30+ Gold, 4 Ash Shards, Arcane Gear & Void Tinctures" }
+}
+
+// ---------------------------------------------------------------------------
+// Class-, Subjob-, and Promotion-Specific 4-Slot Weapon Arts & Skills
+// ---------------------------------------------------------------------------
+
+pub fn class_sig_skill_name(cls: i32) -> str {
+    if cls == 0 { "Aegis Shockwave" }
+    else if cls == 1 { "Void Bolt Fan" }
+    else if cls == 2 { "Crimson Impale" }
+    else if cls == 3 { "Shadow Fan" }
+    else { "Sanctuary Smite" }
+}
+
+pub fn class_alt_skill_name(cls: i32) -> str {
+    if cls == 0 { "Ashen Pyre" }
+    else if cls == 1 { "Void Singularity" }
+    else if cls == 2 { "Blood Lance" }
+    else if cls == 3 { "Venom Veil" }
+    else { "Censure Nova" }
+}
+
+pub fn promo_master_skill_name(cls: i32, branch: i32) -> str {
+    if branch == 0 { return "Rallying Ward" }
+    if cls == 0 { if branch == 1 { "Dread Cleave" } else { "Templar Bulwark" } }
+    else if cls == 1 { if branch == 1 { "Abyssal Rift" } else { "Soul Harvest" } }
+    else if cls == 2 { if branch == 1 { "Dragon Dive" } else { "Sentinel Aegis" } }
+    else if cls == 3 { if branch == 1 { "Phantom Blitz" } else { "Crimson Waltz" } }
+    else { if branch == 1 { "Plague Nova" } else { "Solar Benediction" } }
+}
+
+pub fn hero_skill_name(cls: i32, subjob: i32, promo_branch: i32, slot: i32) -> str {
+    if slot == 0 { class_sig_skill_name(cls) }
+    else if slot == 1 { class_alt_skill_name(cls) }
+    else if slot == 2 { "${class_sig_skill_name(subjob)} (Sub)" }
+    else { promo_master_skill_name(cls, promo_branch) }
+}
+
+pub fn hero_skill_mp_cost(cls: i32, promo_branch: i32, slot: i32) -> i32 {
+    let base: i32 = if slot == 3 { if promo_branch == 0 { 16 } else { 22 } } else { 14 }
+    if cls == 1 && promo_branch == 1 && base > 6 { base - 4 } else { base }
+}
+
+pub fn preset_name(idx: i32) -> str {
+    let i = idx % 6
+    if i == 0 { "Kaelen" }
+    else if i == 1 { "Vespera" }
+    else if i == 2 { "Morvath" }
+    else if i == 3 { "Seraphine" }
+    else if i == 4 { "Draven" }
+    else { "Isolde" }
+}
+
+pub fn race_hp_bonus(r: i32) -> i32 {
+    if r == 2 { 35 } else if r == 3 { 20 } else if r == 0 { 10 } else { 0 }
+}
+
+pub fn race_mp_bonus(r: i32) -> i32 {
+    if r == 4 { 25 } else if r == 1 { 15 } else if r == 0 { 10 } else { 0 }
+}
+
+pub fn race_atk_bonus(r: i32) -> i32 {
+    if r == 3 { 4 } else if r == 2 { 3 } else { 2 }
+}
+
+pub fn race_def_bonus(r: i32) -> i32 {
+    if r == 3 { 8 } else if r == 2 { 4 } else { 2 }
+}
+
+pub fn race_mag_bonus(r: i32) -> i32 {
+    if r == 4 { 6 } else if r == 1 { 5 } else { 2 }
+}
+
+pub fn stance_name(st: i32) -> str {
+    if st == 0 { "Balanced" }
+    else if st == 1 { "Aggressive" }
+    else if st == 2 { "Defensive" }
+    else { "Support" }
+}
+
+test "race and class helpers" {
+    assert race_name(3) == "Ironbound Gargoyle"
+    assert promo_name(0, 1) == "Dread Knight"
+    assert promo_name(1, 2) == "Necromancer"
+    assert hero_skill_name(0, 1, 0, 0) == "Aegis Shockwave"
+    assert hero_skill_name(0, 1, 0, 2) == "Void Bolt Fan (Sub)"
+    assert hero_skill_name(0, 1, 0, 3) == "Rallying Ward"
+    assert hero_skill_name(0, 1, 1, 3) == "Dread Cleave"
+    assert hero_skill_mp_cost(1, 1, 0) == 10
+    assert hero_skill_mp_cost(0, 0, 0) == 14
+    assert bestiary_name(4) == "Armored Brute"
+    assert bestiary_name(5) == "Arcane Hexer"
+}

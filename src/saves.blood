@@ -1,0 +1,128 @@
+namespace ashen_veil.saves
+
+@derive(std.Json)
+pub struct SavedHero {
+    pub name: str
+    pub race: i32
+    pub class_id: i32
+    pub subjob: i32
+    pub promo_branch: i32
+    pub level: i32
+    pub xp: i32
+    pub next_xp: i32
+    pub hp: i32
+    pub max_hp: i32
+    pub mp: i32
+    pub max_mp: i32
+    pub base_atk: i32
+    pub base_def: i32
+    pub base_mag: i32
+    pub loadout: ashen_veil.gear.HeroLoadout
+}
+
+@derive(std.Json)
+pub struct SaveData {
+    pub slot: i32
+    pub zone: i32
+    pub gold: i32
+    pub ash_shards: i32
+    pub hp_potions: i32
+    pub mp_potions: i32
+    pub ash_bombs: i32
+    pub elixirs: i32
+    pub quest_status: i32
+    pub quest_kills: i32
+    pub boss_slain: bool
+    pub realm_map_revealed: Vec<bool>
+    pub crypt_floor: i32
+    pub deepest_crypt: i32
+    pub seal_ash: bool
+    pub seal_blood: bool
+    pub seal_void: bool
+    pub faction: i32
+    pub forge_tier: i32
+    pub apothecary_tier: i32
+    pub ng_plus: i32
+    pub companion_stance: i32
+    pub next_item_id: i32
+    pub bestiary_kills: Vec<i32>
+    pub opened_chests: Vec<bool>
+    pub realm_discovered: Vec<bool>
+    pub realm_boss_slain: Vec<bool>
+    pub realm_gate_open: Vec<bool>
+    pub realm_secret_open: Vec<bool>
+    pub realm_bounty_claimed: Vec<bool>
+    pub realm_cleared: Vec<bool>
+    pub playtime_sec: i32
+    pub difficulty: i32
+    pub h0: SavedHero
+    pub h1: SavedHero
+    pub bag: Vec<ashen_veil.gear.GearItem>
+}
+
+pub fn slot_path(slot: i32) -> str {
+    "saves/slot_$slot.json"
+}
+
+pub fn save_exists(slot: i32) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(slot_path(slot))? } catch { _ => false }
+}
+
+pub fn write_save(data: SaveData) needs { std.sys.Fs } {
+    let _ = try { std.sys.Fs.make_dir_all("saves")? } catch { _ => () }
+    let json = std.json.encode<SaveData>(data)
+    let _ = try { std.sys.write_text(slot_path(data.slot), json)? } catch { _ => () }
+}
+
+pub fn read_save(slot: i32) -> Option<SaveData> needs { std.sys.Fs } {
+    let raw = try { std.sys.Fs.read_text(slot_path(slot))? } catch { _ => return .None }
+    try { Option.Some(std.json.decode<SaveData>(raw)?) } catch { _ => .None }
+}
+
+pub fn delete_save(slot: i32) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.remove(slot_path(slot))?; true } catch { _ => false }
+}
+
+pub fn slot_summary(slot: i32) -> str needs { std.sys.Fs } {
+    if read_save(slot) is .Some(sd) {
+        let sc: i32 = (if sd.seal_ash { 1 } else { 0 }) + (if sd.seal_blood { 1 } else { 0 }) + (if sd.seal_void { 1 } else { 0 })
+        let ng_s = if sd.ng_plus > 0 { " NG+${sd.ng_plus}" } else { "" }
+        "Slot $slot: ${sd.h0.name} Lv.${sd.h0.level} & ${sd.h1.name} Lv.${sd.h1.level} | ${sd.gold}G | Seals $sc/3$ng_s"
+    } else {
+        "Slot $slot: (Empty)"
+    }
+}
+
+test "save data json roundtrip" {
+    let lo = ashen_veil.gear.empty_loadout()
+    let sh = SavedHero {
+        name: "Kaelen", race: 0, class_id: 0, subjob: 4, promo_branch: 1,
+        level: 5, xp: 40, next_xp: 190, hp: 160, max_hp: 160, mp: 70, max_mp: 70,
+        base_atk: 24, base_def: 14, base_mag: 10, loadout: lo.clone(),
+    }
+    let sd = SaveData {
+        slot: 1, zone: 2, gold: 150, ash_shards: 30, hp_potions: 3, mp_potions: 2, ash_bombs: 2, elixirs: 1,
+        quest_status: 1, quest_kills: 4, boss_slain: false, realm_map_revealed: Vec.filled<bool>(20, true),
+        crypt_floor: 0, deepest_crypt: 3, seal_ash: true, seal_blood: false, seal_void: false,
+        faction: 2, forge_tier: 2, apothecary_tier: 2, ng_plus: 1, companion_stance: 1,
+        next_item_id: 42, bestiary_kills: Vec.filled<i32>(6, 5), opened_chests: Vec.filled<bool>(20, false),
+        realm_discovered: Vec.filled<bool>(20, true), realm_boss_slain: Vec.filled<bool>(20, false),
+        realm_gate_open: Vec.filled<bool>(20, false), realm_secret_open: Vec.filled<bool>(20, false),
+        realm_bounty_claimed: Vec.filled<bool>(20, false), realm_cleared: Vec.filled<bool>(20, false),
+        playtime_sec: 120, difficulty: 1,
+        h0: sh.clone(), h1: sh, bag: ashen_veil.gear.create_starter_bag(0, 1),
+    }
+    let enc = std.json.encode<SaveData>(sd)
+    let dec = std.json.decode<SaveData>(enc)?
+    assert dec.gold == 150
+    assert dec.h0.name == "Kaelen"
+    assert dec.h0.promo_branch == 1
+    assert dec.seal_ash == true
+    assert dec.forge_tier == 2
+    assert dec.apothecary_tier == 2
+    assert dec.ng_plus == 1
+    assert dec.elixirs == 1
+    assert dec.bestiary_kills.len() == 6
+    assert dec.realm_map_revealed.len() == 20
+    assert dec.bag.len() == 7
+}

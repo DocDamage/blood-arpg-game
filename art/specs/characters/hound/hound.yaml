@@ -1,0 +1,21 @@
+spritekiln: 1
+name: hound
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.042, center: [0, 0.85, 0]}
+remove: [use.sword, parts.coat, use.hair]
+
+brief:
+  summary: Bone Stalker, fast pale-boned eldritch prowler with dark claws and glowing eyes
+  must_keep: [bone body, dark hood, feral silhouette]
+
+materials:
+  skin: {ramp: bone, gamma: 0.9}
+  cloth: {ramp: wing}
+  steel: {ramp: blood, finish: metal}
+
+use:
+  - {kit: hood}
+  - {kit: mace}

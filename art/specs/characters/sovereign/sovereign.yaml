@@ -1,0 +1,24 @@
+spritekiln: 1
+name: sovereign
+extends: humanoid
+size: 80
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.031, center: [0, 1.00, 0]}
+remove: [parts.belt]
+
+brief:
+  summary: The Hollow Sovereign, colossal dark gothic void-king in obsidian-gold helm, bone-pale armor, royal cape, shield, and greatsword
+  must_keep: [crested royal helm, obsidian-bone armor, cape, shield, greatsword]
+
+materials:
+  cloth: {ramp: cloth}
+  steel: {ramp: gold, finish: metal}
+  skin:  {ramp: stone, gamma: 0.7}
+  leather: {ramp: bone, bands: [2, 4]}
+
+use:
+  - {kit: helmet}
+  - {kit: cape}
+  - {kit: shield}
+  - {kit: belt}

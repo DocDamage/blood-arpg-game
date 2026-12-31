@@ -1,0 +1,20 @@
+spritekiln: 1
+name: thrall
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, use.hair]
+
+brief:
+  summary: Hollow Thrall, gaunt pale-bone undead footman wielding a rusted battle axe
+  must_keep: [pale bone skin, dark tattered tunic, axe]
+
+materials:
+  skin: {ramp: bone, gamma: 0.85}
+  cloth: {ramp: cloth}
+  steel: {ramp: stone, finish: metal}
+
+use:
+  - {kit: axe}

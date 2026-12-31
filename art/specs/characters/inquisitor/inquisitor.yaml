@@ -1,0 +1,22 @@
+spritekiln: 1
+name: inquisitor
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, parts.belt]
+
+brief:
+  summary: dark gothic Inquisitor paladin in iron-gold helm, warhammer, heater shield and bone-trimmed armor
+  must_keep: [crested helm, warhammer, shield, gold trim]
+
+materials:
+  cloth: {ramp: bone}
+  steel: {ramp: gold, finish: metal}
+
+use:
+  - {kit: helmet}
+  - {kit: hammer}
+  - {kit: shield}
+  - {kit: belt}

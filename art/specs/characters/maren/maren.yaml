@@ -1,0 +1,22 @@
+spritekiln: 1
+name: maren
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, parts.belt]
+
+brief:
+  summary: Peddler Maren, traveling gothic relic merchant in wide-brimmed hat and cape with pouches
+  must_keep: [wide hat, cape, pouches]
+
+materials:
+  cloth: {ramp: wing}
+  steel: {ramp: gold, finish: metal}
+
+use:
+  - {kit: hat}
+  - {kit: cape}
+  - {kit: belt}
+  - {kit: pouch, as: pouch_L, with: {angle: 1.15}}

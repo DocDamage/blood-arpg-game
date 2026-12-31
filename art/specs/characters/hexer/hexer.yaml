@@ -1,0 +1,31 @@
+spritekiln: 1
+name: hexer
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, use.hair, parts.belt]
+
+brief:
+  summary: Arcane Hexer, wide-hatted void-cult caster in deep indigo-violet cloak wielding a glowing eldritch staff
+  head: wide-brimmed dark witch-hunter hat casting shadow over pale bone face
+  must_keep: [wide brimmed hat, violet cloak, glowing staff, pale face]
+
+materials:
+  skin: {ramp: bone, gamma: 0.88}
+  cloth: {ramp: wing}
+  steel: {ramp: gold, finish: metal}
+  leather: {ramp: cloth, bands: [1, 3]}
+
+use:
+  - {kit: hat}
+  - {kit: cape}
+  - {kit: staff}
+  - {kit: belt}
+
+review:
+  keep:
+    hat: {parts: [hat_brim], min_px: 12}
+    staff: {parts: [staff_orb], min_px: 4}
+    cape: {parts: [cape], min_px: 16}

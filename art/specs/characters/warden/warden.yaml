@@ -1,0 +1,23 @@
+spritekiln: 1
+name: warden
+extends: humanoid
+size: 80
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.032, center: [0, 0.98, 0]}
+remove: [use.sword, parts.belt]
+
+brief:
+  summary: The Ashen Warden, towering dark gothic boss knight in obsidian-steel helm, crimson cape and colossal warhammer
+  must_keep: [crested helm, massive hammer, crimson cape, imposing scale]
+
+materials:
+  cloth: {ramp: blood}
+  steel: {ramp: steel, finish: metal}
+  leather: {ramp: gold, bands: [1, 3]}
+
+use:
+  - {kit: helmet}
+  - {kit: cape}
+  - {kit: hammer}
+  - {kit: belt}

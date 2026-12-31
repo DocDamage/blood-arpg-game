@@ -1,0 +1,248 @@
+namespace ashen_veil.config
+
+@derive(std.Json)
+pub struct GameConfig {
+    pub difficulty: i32          // 0=Wanderer, 1=Ashen, 2=Eldritch
+    pub colorblind: i32          // 0=Off, 1=Protanopia, 2=Deuteranopia, 3=Tritanopia
+    pub high_contrast: bool
+    pub text_scale: i32          // 0=Normal, 1=Large, 2=XL
+    pub reduced_motion: bool     // Disables screen shake & bright parry flashes
+    pub hold_to_combo: bool
+    pub toggle_guard: bool
+    pub combat_speed: i32        // 100, 85, or 70 (%)
+    pub parry_window_ms: i32     // 180, 220, or 300 ms
+    pub auto_target_assist: bool
+    pub visual_sound_cues: bool
+    pub glyph_mode: i32          // 0=Auto, 1=Xbox, 2=PlayStation, 3=Keyboard
+    pub controller_preset: i32   // 0=Souls Triggers, 1=Classic Face
+    pub show_minimap: bool
+    pub show_dmg_nums: bool
+    pub master_vol: i32          // 0..100
+    pub ost_vol: i32             // 0..100
+    pub sfx_vol: i32             // 0..100
+}
+
+pub fn default_config() -> GameConfig {
+    GameConfig {
+        difficulty: 1,
+        colorblind: 0,
+        high_contrast: false,
+        text_scale: 0,
+        reduced_motion: false,
+        hold_to_combo: false,
+        toggle_guard: false,
+        combat_speed: 100,
+        parry_window_ms: 220,
+        auto_target_assist: true,
+        visual_sound_cues: true,
+        glyph_mode: 0,
+        controller_preset: 0,
+        show_minimap: true,
+        show_dmg_nums: true,
+        master_vol: 85,
+        ost_vol: 55,
+        sfx_vol: 80,
+    }
+}
+
+pub fn load_config() -> GameConfig needs { std.sys.Fs } {
+    let raw = try { std.sys.Fs.read_text("saves/config.json")? } catch { _ => return default_config() }
+    try { std.json.decode<GameConfig>(raw)? } catch { _ => default_config() }
+}
+
+pub fn save_config(cfg: GameConfig) needs { std.sys.Fs } {
+    let _ = try { std.sys.Fs.make_dir_all("saves")? } catch { _ => () }
+    let encoded = std.json.encode<GameConfig>(cfg)
+    let _ = try { std.sys.write_text("saves/config.json", encoded)? } catch { _ => () }
+}
+
+pub fn GameConfig.enemy_dmg_mult(cfg: GameConfig) -> f32 {
+    if cfg.difficulty == 0 { 0.70 } else if cfg.difficulty == 2 { 1.35 } else { 1.0 }
+}
+
+pub fn GameConfig.speed_mult(cfg: GameConfig) -> f32 {
+    if cfg.combat_speed == 70 { 0.70 } else if cfg.combat_speed == 85 { 0.85 } else { 1.0 }
+}
+
+pub fn GameConfig.parry_window_sec(cfg: GameConfig) -> f32 {
+    cfg.parry_window_ms.to_f32() / 1000.0
+}
+
+pub fn GameConfig.danger_color(cfg: GameConfig) -> u32 {
+    if cfg.colorblind == 1 || cfg.colorblind == 2 {
+        0xFFAA00DDu32 // High-vis amber for red-green colorblindness
+    } else if cfg.colorblind == 3 {
+        0xFF44AAEEu32 // High-vis magenta for tritanopia
+    } else {
+        0xFF3344DDu32 // Gothic crimson
+    }
+}
+
+pub fn GameConfig.hp_bar_color(cfg: GameConfig) -> u32 {
+    if cfg.colorblind == 1 || cfg.colorblind == 2 {
+        0xE07A18FFu32 // High-contrast amber-orange for protanopia/deuteranopia
+    } else if cfg.colorblind == 3 {
+        0xD82468FFu32 // Vivid crimson-magenta for tritanopia
+    } else {
+        0xC82838FFu32 // Classic crimson
+    }
+}
+
+pub fn GameConfig.heal_color(cfg: GameConfig) -> u32 {
+    if cfg.colorblind == 1 || cfg.colorblind == 2 {
+        0x55CCFFFFu32 // Sky-cyan instead of green for red-green colorblindness
+    } else if cfg.colorblind == 3 {
+        0x44EECCFFu32 // Bright turquoise for tritanopia
+    } else {
+        0x66FF99FFu32 // Emerald green
+    }
+}
+
+pub fn GameConfig.status_burn_color(cfg: GameConfig) -> u32 {
+    if cfg.colorblind == 1 || cfg.colorblind == 2 { 0xFFCC33FFu32 }
+    else if cfg.colorblind == 3 { 0xFF6688FFu32 }
+    else { 0xFF8833FFu32 }
+}
+
+pub fn GameConfig.status_bleed_color(cfg: GameConfig) -> u32 {
+    if cfg.colorblind == 1 || cfg.colorblind == 2 { 0xFF9922FFu32 }
+    else if cfg.colorblind == 3 { 0xFF33AAFFu32 }
+    else { 0xEE2244FFu32 }
+}
+
+pub fn GameConfig.status_slow_color(cfg: GameConfig) -> u32 {
+    if cfg.colorblind == 3 { 0xAAEEFFFFu32 } else { 0x66DDFFFFu32 }
+}
+
+pub fn GameConfig.rarity_color(cfg: GameConfig, rarity: i32) -> u32 {
+    if rarity == 0 { 0xD2C8DCFFu32 }      // Common (Pale Bone)
+    else if rarity == 1 {
+        if cfg.colorblind == 1 || cfg.colorblind == 2 { 0x55BBFFFFu32 } else { 0x55EE88FFu32 } // Tainted
+    } else if rarity == 2 { 0xC864FFFFu32 } // Eldritch (Violet)
+    else { 0xFF8833FFu32 }                  // Cursed (Amber-Flame)
+}
+
+pub fn GameConfig.panel_bg(cfg: GameConfig) -> u32 {
+    if cfg.high_contrast { 0x08060CFFu32 } else { 0x120E1CE8u32 }
+}
+
+pub fn GameConfig.text_scale_px(cfg: GameConfig, base: i32) -> i32 {
+    if cfg.text_scale == 1 { (base * 115) / 100 }
+    else if cfg.text_scale == 2 { (base * 130) / 100 }
+    else { base }
+}
+
+pub fn GameConfig.effective_glyphs(cfg: GameConfig, using_gp: bool) -> i32 {
+    // Returns 1=Xbox, 2=PS, 3=KB
+    if cfg.glyph_mode == 0 {
+        if using_gp { 1 } else { 3 }
+    } else {
+        cfg.glyph_mode
+    }
+}
+
+pub fn glyph_label_preset(mode: i32, preset: i32, action: str) -> str {
+    if mode == 1 {
+        if action == "confirm" { return "A" }
+        if preset == 1 {
+            // Xbox (Classic Face)
+            if action == "attack" { "X" }
+            else if action == "skill" { "Y" }
+            else if action == "guard" { "LB" }
+            else if action == "dodge" { "B" }
+            else if action == "interact" { "A" }
+            else if action == "swap" { "RB" }
+            else if action == "familiar" { "LT" }
+            else if action == "ult" { "LB+RB" }
+            else if action == "pause" { "START" }
+            else if action == "map" { "VIEW" }
+            else if action == "crypt" { "L3" }
+            else { "R3" }
+        } else {
+            // Xbox (Souls Triggers)
+            if action == "attack" { "RB" }
+            else if action == "skill" { "RT" }
+            else if action == "guard" { "LB" }
+            else if action == "dodge" { "B" }
+            else if action == "interact" { "Y" }
+            else if action == "swap" { "A" }
+            else if action == "familiar" { "X" }
+            else if action == "ult" { "LB+RB" }
+            else if action == "pause" { "START" }
+            else if action == "map" { "VIEW" }
+            else if action == "crypt" { "L3" }
+            else { "R3" }
+        }
+    } else if mode == 2 {
+        if action == "confirm" { return "X" }
+        if preset == 1 {
+            // PlayStation (Classic Face)
+            if action == "attack" { "SQR" }
+            else if action == "skill" { "TRI" }
+            else if action == "guard" { "L1" }
+            else if action == "dodge" { "O" }
+            else if action == "interact" { "X" }
+            else if action == "swap" { "R1" }
+            else if action == "familiar" { "L2" }
+            else if action == "ult" { "L1+R1" }
+            else if action == "pause" { "OPT" }
+            else if action == "map" { "PAD" }
+            else if action == "crypt" { "L3" }
+            else { "R3" }
+        } else {
+            // PlayStation (Souls Triggers)
+            if action == "attack" { "R1" }
+            else if action == "skill" { "R2" }
+            else if action == "guard" { "L1" }
+            else if action == "dodge" { "O" }
+            else if action == "interact" { "TRI" }
+            else if action == "swap" { "X" }
+            else if action == "familiar" { "SQR" }
+            else if action == "ult" { "L1+R1" }
+            else if action == "pause" { "OPT" }
+            else if action == "map" { "PAD" }
+            else if action == "crypt" { "L3" }
+            else { "R3" }
+        }
+    } else {
+        // Keyboard/Mouse
+        if action == "confirm" { "ENTER" }
+        else if action == "attack" { "J/LMB" }
+        else if action == "skill" { "K/RMB" }
+        else if action == "guard" { "SHIFT" }
+        else if action == "dodge" { "SPACE" }
+        else if action == "interact" { "E" }
+        else if action == "swap" { "TAB" }
+        else if action == "familiar" { "L" }
+        else if action == "ult" { "R" }
+        else if action == "pause" { "ESC" }
+        else if action == "map" { "M" }
+        else if action == "crypt" { "P" }
+        else { "MMB" }
+    }
+}
+
+pub fn glyph_label(mode: i32, action: str) -> str {
+    glyph_label_preset(mode, 0, action)
+}
+
+test "config defaults and json roundtrip" {
+    let c = default_config()
+    let s = std.json.encode<GameConfig>(c)
+    let c2 = std.json.decode<GameConfig>(s)?
+    assert c2.difficulty == 1
+    assert c2.parry_window_ms == 220
+    assert glyph_label(1, "guard") == "LB"
+    assert glyph_label(2, "guard") == "L1"
+    assert glyph_label(3, "guard") == "SHIFT"
+    assert glyph_label_preset(1, 1, "confirm") == "A"
+    assert glyph_label_preset(2, 1, "confirm") == "X"
+    assert glyph_label_preset(3, 1, "confirm") == "ENTER"
+    assert glyph_label_preset(1, 0, "crypt") == "L3"
+    assert glyph_label_preset(2, 0, "crypt") == "L3"
+    assert glyph_label_preset(3, 0, "crypt") == "P"
+    let cb = default_config()
+    cb.colorblind = 1
+    assert cb.hp_bar_color() != c.hp_bar_color()
+    assert cb.heal_color() != c.heal_color()
+}

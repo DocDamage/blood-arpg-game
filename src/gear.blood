@@ -1,0 +1,339 @@
+namespace ashen_veil.gear
+
+// Equipment Slots: 0=MainHand, 1=OffHand, 2=Helm, 3=Chest, 4=Boots, 5=Ring (fits Ring1 or Ring2)
+// Weapon Classes:  0=Sword/Greatsword, 1=Staff/Grimoire, 2=Spear/Halberd, 3=Dagger/TwinBlade, 4=Mace/Hammer, 5=Shield/Relic, 6=Armor/Ring
+// Rarities:        0=Common, 1=Tainted, 2=Eldritch, 3=Cursed
+// Status Procs:    0=None, 1=Bleed, 2=AshBurn, 3=VoidSlow, 4=LifeLeech
+// Set IDs:         0=None, 1=AshenKnight, 2=BloodCultist, 3=VoidScholar, 4=PaleStalker, 5=WardenBoss
+
+@derive(std.Json)
+pub struct GearItem {
+    pub id: i32
+    pub name: str
+    pub slot: i32
+    pub weapon_class: i32
+    pub rarity: i32
+    pub set_id: i32
+    pub atk: i32
+    pub def: i32
+    pub mag: i32
+    pub hp_bonus: i32
+    pub mp_bonus: i32
+    pub status_proc: i32
+    pub upgrade_lvl: i32
+}
+
+@derive(std.Json)
+pub struct HeroLoadout {
+    pub main_hand: i32
+    pub off_hand: i32
+    pub helm: i32
+    pub chest: i32
+    pub boots: i32
+    pub ring1: i32
+    pub ring2: i32
+}
+
+pub struct LoadoutTotals {
+    pub atk: i32
+    pub def: i32
+    pub mag: i32
+    pub hp: i32
+    pub mp: i32
+    pub status_proc: i32
+    pub set_bonus_desc: str
+}
+
+pub fn empty_loadout() -> HeroLoadout {
+    HeroLoadout {
+        main_hand: -1, off_hand: -1, helm: -1, chest: -1, boots: -1, ring1: -1, ring2: -1,
+    }
+}
+
+pub fn slot_name(s: i32) -> str {
+    if s == 0 { "Main Hand" }
+    else if s == 1 { "Off-Hand" }
+    else if s == 2 { "Helm" }
+    else if s == 3 { "Chest" }
+    else if s == 4 { "Boots" }
+    else { "Ring" }
+}
+
+pub fn rarity_tag(r: i32) -> str {
+    if r == 0 { "[C]" }
+    else if r == 1 { "[T]" }
+    else if r == 2 { "[E]" }
+    else { "[X]" }
+}
+
+pub fn status_name(st: i32) -> str {
+    if st == 1 { "Bleed" }
+    else if st == 2 { "Ash Burn" }
+    else if st == 3 { "Void Slow" }
+    else if st == 4 { "Life Leech" }
+    else { "None" }
+}
+
+pub fn set_name(sid: i32) -> str {
+    if sid == 1 { "Ashen Knight" }
+    else if sid == 2 { "Blood Cultist" }
+    else if sid == 3 { "Void Scholar" }
+    else if sid == 4 { "Pale Stalker" }
+    else if sid == 5 { "Ashen Warden" }
+    else { "None" }
+}
+
+pub fn starter_weapon_for_class(class_id: i32, next_id: i32) -> GearItem {
+    if class_id == 0 {
+        GearItem { id: next_id, name: "Iron Broadsword", slot: 0, weapon_class: 0, rarity: 0, set_id: 1, atk: 10, def: 2, mag: 0, hp_bonus: 10, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 }
+    } else if class_id == 1 {
+        GearItem { id: next_id, name: "Eldritch Ash Staff", slot: 0, weapon_class: 1, rarity: 0, set_id: 3, atk: 4, def: 0, mag: 12, hp_bonus: 0, mp_bonus: 15, status_proc: 3, upgrade_lvl: 0 }
+    } else if class_id == 2 {
+        GearItem { id: next_id, name: "Crypt Halberd", slot: 0, weapon_class: 2, rarity: 0, set_id: 1, atk: 11, def: 1, mag: 2, hp_bonus: 5, mp_bonus: 0, status_proc: 1, upgrade_lvl: 0 }
+    } else if class_id == 3 {
+        GearItem { id: next_id, name: "Pale Twin Daggers", slot: 0, weapon_class: 3, rarity: 0, set_id: 4, atk: 9, def: 0, mag: 4, hp_bonus: 0, mp_bonus: 5, status_proc: 1, upgrade_lvl: 0 }
+    } else {
+        GearItem { id: next_id, name: "Sanctuary Warhammer", slot: 0, weapon_class: 4, rarity: 0, set_id: 1, atk: 12, def: 3, mag: 3, hp_bonus: 15, mp_bonus: 0, status_proc: 2, upgrade_lvl: 0 }
+    }
+}
+
+pub fn starter_offhand_for_class(class_id: i32, next_id: i32) -> GearItem {
+    if class_id == 0 || class_id == 4 {
+        GearItem { id: next_id, name: "Heater Shield", slot: 1, weapon_class: 5, rarity: 0, set_id: 1, atk: 0, def: 6, mag: 0, hp_bonus: 15, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 }
+    } else {
+        GearItem { id: next_id, name: "Tattered Grimoire", slot: 1, weapon_class: 5, rarity: 0, set_id: 3, atk: 1, def: 2, mag: 7, hp_bonus: 0, mp_bonus: 12, status_proc: 0, upgrade_lvl: 0 }
+    }
+}
+
+pub fn create_starter_bag(c0: i32, c1: i32) -> Vec<GearItem> {
+    let bag = Vec.new<GearItem>()
+    bag.push(starter_weapon_for_class(c0, 1))
+    bag.push(starter_offhand_for_class(c0, 2))
+    bag.push(starter_weapon_for_class(c1, 3))
+    bag.push(starter_offhand_for_class(c1, 4))
+    bag.push(GearItem { id: 5, name: "Ashen Iron Helm", slot: 2, weapon_class: 6, rarity: 0, set_id: 1, atk: 0, def: 4, mag: 0, hp_bonus: 12, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(GearItem { id: 6, name: "Blood Choir Vestments", slot: 3, weapon_class: 6, rarity: 1, set_id: 2, atk: 2, def: 5, mag: 5, hp_bonus: 15, mp_bonus: 10, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(GearItem { id: 7, name: "Ring of Embers", slot: 5, weapon_class: 6, rarity: 1, set_id: 1, atk: 4, def: 2, mag: 4, hp_bonus: 10, mp_bonus: 5, status_proc: 2, upgrade_lvl: 0 })
+    bag
+}
+
+pub fn roll_loot_item(rng: u32, next_id: i32, tier: i32, is_boss: bool) -> GearItem {
+    let r_roll = (rng % 100u32).to_i32()
+    let rarity: i32 = if is_boss {
+        if r_roll < 45 { 3 } else { 2 }
+    } else if r_roll < 45 { 0 } else if r_roll < 78 { 1 } else if r_roll < 94 { 2 } else { 3 }
+
+    let slot = ((rng >> 4u32) % 6u32).to_i32()
+    let wclass = if slot == 0 { ((rng >> 8u32) % 5u32).to_i32() } else if slot == 1 { 5 } else { 6 }
+    let set_id = if is_boss { 5 } else { 1 + ((rng >> 12u32) % 4u32).to_i32() }
+    let proc = if rarity >= 1 { 1 + ((rng >> 16u32) % 4u32).to_i32() } else { 0 }
+    let scale = 1 + rarity + tier
+
+    let prefix = if rarity == 0 { "Weathered" } else if rarity == 1 { "Tainted" } else if rarity == 2 { "Eldritch" } else { "Cursed" }
+    let noun = if slot == 0 {
+        if wclass == 0 { "Greatsword" } else if wclass == 1 { "Void Staff" } else if wclass == 2 { "Blood Halberd" } else if wclass == 3 { "Shadow Daggers" } else { "Ashen Maul" }
+    } else if slot == 1 { "Relic Aegis" }
+    else if slot == 2 { "Crown" }
+    else if slot == 3 { "Mail" }
+    else if slot == 4 { "Greaves" }
+    else { "Signet" }
+
+    GearItem {
+        id: next_id,
+        name: "$prefix $noun",
+        slot,
+        weapon_class: wclass,
+        rarity,
+        set_id,
+        atk: if slot == 0 || slot == 5 { 6 + scale * 4 } else { scale },
+        def: if slot >= 1 && slot <= 4 { 3 + scale * 3 } else { scale },
+        mag: if wclass == 1 || slot == 1 || slot == 5 { 6 + scale * 4 } else { scale },
+        hp_bonus: if slot == 2 || slot == 3 || slot == 4 { scale * 10 } else { 0 },
+        mp_bonus: if wclass == 1 || slot == 5 { scale * 8 } else { 0 },
+        status_proc: proc,
+        upgrade_lvl: 0,
+    }
+}
+
+pub fn shard_value(item: GearItem) -> i32 {
+    if item.rarity == 0 { 5 } else if item.rarity == 1 { 12 } else if item.rarity == 2 { 25 } else { 45 }
+}
+
+pub fn upgrade_cost_shards(item: GearItem) -> i32 {
+    8 + item.upgrade_lvl * 10
+}
+
+pub fn weapon_class_name(wc: i32) -> str {
+    if wc == 0 { "Vanguard (Sword)" }
+    else if wc == 1 { "Occultist (Staff)" }
+    else if wc == 2 { "Reaper (Spear)" }
+    else if wc == 3 { "Nightblade (Daggers)" }
+    else if wc == 4 { "Inquisitor (Hammer)" }
+    else if wc == 5 { "Off-Hand" }
+    else { "Armor/Ring" }
+}
+
+pub fn can_hero_equip(class_id: i32, subjob: i32, item: GearItem) -> bool {
+    if item.slot != 0 { return true }
+    item.weapon_class == class_id || item.weapon_class == subjob
+}
+
+pub fn loadout_uses_index(lo: HeroLoadout, bag_idx: i32) -> bool {
+    lo.main_hand == bag_idx
+        || lo.off_hand == bag_idx
+        || lo.helm == bag_idx
+        || lo.chest == bag_idx
+        || lo.boots == bag_idx
+        || lo.ring1 == bag_idx
+        || lo.ring2 == bag_idx
+}
+
+pub fn unequip_index_from_loadout(lo: HeroLoadout, bag_idx: i32) -> HeroLoadout {
+    HeroLoadout {
+        main_hand: if lo.main_hand == bag_idx { -1 } else { lo.main_hand },
+        off_hand: if lo.off_hand == bag_idx { -1 } else { lo.off_hand },
+        helm: if lo.helm == bag_idx { -1 } else { lo.helm },
+        chest: if lo.chest == bag_idx { -1 } else { lo.chest },
+        boots: if lo.boots == bag_idx { -1 } else { lo.boots },
+        ring1: if lo.ring1 == bag_idx { -1 } else { lo.ring1 },
+        ring2: if lo.ring2 == bag_idx { -1 } else { lo.ring2 },
+    }
+}
+
+fn remap_slot_after_remove(slot_idx: i32, removed_idx: i32) -> i32 {
+    if slot_idx == removed_idx { -1 }
+    else if slot_idx > removed_idx { slot_idx - 1 }
+    else { slot_idx }
+}
+
+pub fn remap_loadout_after_remove(lo: HeroLoadout, removed_idx: i32) -> HeroLoadout {
+    HeroLoadout {
+        main_hand: remap_slot_after_remove(lo.main_hand, removed_idx),
+        off_hand: remap_slot_after_remove(lo.off_hand, removed_idx),
+        helm: remap_slot_after_remove(lo.helm, removed_idx),
+        chest: remap_slot_after_remove(lo.chest, removed_idx),
+        boots: remap_slot_after_remove(lo.boots, removed_idx),
+        ring1: remap_slot_after_remove(lo.ring1, removed_idx),
+        ring2: remap_slot_after_remove(lo.ring2, removed_idx),
+    }
+}
+
+pub fn remove_item_at(bag: Vec<GearItem>, removed_idx: i32) -> Vec<GearItem> {
+    let out = Vec.new<GearItem>()
+    let i: u64 = 0
+    while i < bag.len() {
+        if i.to_i32() != removed_idx {
+            out.push(bag[i].clone())
+        }
+        i = i + 1
+    }
+    out
+}
+
+pub fn simulate_equip(lo: HeroLoadout, bag_idx: i32, item: GearItem, ring_slot: i32) -> HeroLoadout {
+    if loadout_uses_index(lo, bag_idx) {
+        return unequip_index_from_loadout(lo, bag_idx)
+    }
+    let next = lo.clone()
+    if item.slot == 0 { next.main_hand = bag_idx }
+    else if item.slot == 1 { next.off_hand = bag_idx }
+    else if item.slot == 2 { next.helm = bag_idx }
+    else if item.slot == 3 { next.chest = bag_idx }
+    else if item.slot == 4 { next.boots = bag_idx }
+    else {
+        if ring_slot == 0 { next.ring1 = bag_idx } else { next.ring2 = bag_idx }
+    }
+    next
+}
+
+pub fn compute_loadout_totals(bag: Vec<GearItem>, lo: HeroLoadout) -> LoadoutTotals {
+    let atk: i32 = 0
+    let def: i32 = 0
+    let mag: i32 = 0
+    let hp: i32 = 0
+    let mp: i32 = 0
+    let proc: i32 = 0
+    let set_counts = Vec.filled<i32>(6, 0)
+
+    let idxs = [lo.main_hand, lo.off_hand, lo.helm, lo.chest, lo.boots, lo.ring1, lo.ring2]
+    let i: u64 = 0
+    while i < idxs.len() {
+        let idx = idxs[i]
+        if idx >= 0 && idx.to_u64() < bag.len() {
+            let it = bag[idx.to_u64()]
+            let up = it.upgrade_lvl
+            atk = atk + it.atk + up * 3
+            def = def + it.def + up * 2
+            mag = mag + it.mag + up * 3
+            hp = hp + it.hp_bonus + up * 6
+            mp = mp + it.mp_bonus + up * 4
+            if it.status_proc > 0 && (i == 0 || proc == 0) { proc = it.status_proc }
+            if it.set_id > 0 && it.set_id < 6 {
+                let s = it.set_id.to_u64()
+                set_counts[s] = set_counts[s] + 1
+            }
+        }
+        i = i + 1
+    }
+
+    let desc = ""
+    if set_counts[1] >= 2 {
+        def = def + 8; hp = hp + 25
+        let seg = "Ashen Knight (2pc: +8 DEF, +25 HP)"
+        desc = if desc.len() == 0 { seg } else { "$desc + $seg" }
+    }
+    if set_counts[2] >= 2 {
+        atk = atk + 8; if proc == 0 { proc = 1 }
+        let seg = "Blood Cultist (2pc: +8 ATK, Bleed)"
+        desc = if desc.len() == 0 { seg } else { "$desc + $seg" }
+    }
+    if set_counts[3] >= 2 {
+        mag = mag + 10; mp = mp + 25
+        let seg = "Void Scholar (2pc: +10 MAG, +25 MP)"
+        desc = if desc.len() == 0 { seg } else { "$desc + $seg" }
+    }
+    if set_counts[4] >= 2 {
+        atk = atk + 10
+        let seg = "Pale Stalker (2pc: +10 ATK)"
+        desc = if desc.len() == 0 { seg } else { "$desc + $seg" }
+    }
+    if set_counts[5] >= 2 {
+        atk = atk + 12; def = def + 10; mag = mag + 12
+        let seg = "Warden Boss Set (2pc: +12 ALL)"
+        desc = if desc.len() == 0 { seg } else { "$desc + $seg" }
+    }
+    if desc.len() == 0 { desc = "None" }
+
+    LoadoutTotals { atk, def, mag, hp, mp, status_proc: proc, set_bonus_desc: desc }
+}
+
+test "gear loadout and set bonus calculation" {
+    let bag = create_starter_bag(0, 1)
+    let lo = HeroLoadout { main_hand: 0, off_hand: 1, helm: 4, chest: -1, boots: -1, ring1: 6, ring2: -1 }
+    let tot = compute_loadout_totals(bag.clone(), lo.clone())
+    assert tot.atk >= 14
+    assert tot.def >= 20
+    assert tot.status_proc == 2 // Ring of Embers Ash Burn proc applies when main_hand has none!
+    assert tot.set_bonus_desc.contains("Ashen Knight")
+
+    // Two 2-piece sets stack both descriptions
+    bag.push(GearItem { id: 8, name: "Blood Cultist Boots", slot: 4, weapon_class: 6, rarity: 1, set_id: 2, atk: 1, def: 3, mag: 1, hp_bonus: 5, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    let lo_dual = HeroLoadout { main_hand: 0, off_hand: 1, helm: -1, chest: 5, boots: 7, ring1: -1, ring2: -1 }
+    let tot_dual = compute_loadout_totals(bag.clone(), lo_dual)
+    assert tot_dual.set_bonus_desc.contains("Ashen Knight")
+    assert tot_dual.set_bonus_desc.contains("Blood Cultist")
+
+    // Weapon class restriction allows primary class OR subjob
+    assert can_hero_equip(0, 4, bag[0]) == true
+    assert can_hero_equip(0, 4, bag[2]) == false
+    assert can_hero_equip(0, 1, bag[2]) == true
+
+    // Removing item at index 1 shifts indices > 1 down by 1 and clears slot 1
+    let bag2 = remove_item_at(bag, 1)
+    let lo2 = remap_loadout_after_remove(lo, 1)
+    assert bag2.len() == 7
+    assert lo2.main_hand == 0
+    assert lo2.off_hand == -1
+    assert lo2.helm == 3
+    assert lo2.ring1 == 5
+}

@@ -1,0 +1,35 @@
+spritekiln: 1
+name: wayfarer
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, use.hair, parts.belt]
+
+brief:
+  summary: Realm Wayfarer, cloaked gothic pilgrim guide wearing a hooded travel mantle, hip pouches, and carrying a pilgrim's walking spear
+  head: weathered cloth travel hood framing calm shadowed eyes
+  must_keep: [travel hood, flowing cloak, walking spear, hip pouch]
+
+ramps:
+  pilgrim: ["#101c1a", "#203934", "#33584f", "#4d7c6e", "#76a897", "#a8d2c0"]
+
+materials:
+  skin: {ramp: skin}
+  cloth: {ramp: pilgrim}
+  steel: {ramp: steel, finish: metal}
+  leather: {ramp: wood, bands: [1, 3]}
+
+use:
+  - {kit: hood}
+  - {kit: cape}
+  - {kit: spear}
+  - {kit: belt}
+  - {kit: pouch, as: pouch_L, with: {angle: 1.15}}
+
+review:
+  keep:
+    hood: {parts: [hood], min_px: 12}
+    cape: {parts: [cape], min_px: 16}
+    spear: {parts: [spear_shaft], min_px: 6}

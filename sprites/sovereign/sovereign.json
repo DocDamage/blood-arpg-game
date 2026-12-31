@@ -1,0 +1,4206 @@
+{
+ "frames": {
+  "idle_s_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_s_1": {
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_s_2": {
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_s_3": {
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_s_4": {
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_s_5": {
+   "frame": {
+    "x": 400,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_e_0": {
+   "frame": {
+    "x": 0,
+    "y": 80,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_e_1": {
+   "frame": {
+    "x": 80,
+    "y": 80,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_e_2": {
+   "frame": {
+    "x": 160,
+    "y": 80,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_e_3": {
+   "frame": {
+    "x": 240,
+    "y": 80,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_e_4": {
+   "frame": {
+    "x": 320,
+    "y": 80,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_e_5": {
+   "frame": {
+    "x": 400,
+    "y": 80,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_n_0": {
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_n_1": {
+   "frame": {
+    "x": 80,
+    "y": 160,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_n_2": {
+   "frame": {
+    "x": 160,
+    "y": 160,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_n_3": {
+   "frame": {
+    "x": 240,
+    "y": 160,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_n_4": {
+   "frame": {
+    "x": 320,
+    "y": 160,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_n_5": {
+   "frame": {
+    "x": 400,
+    "y": 160,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_w_0": {
+   "frame": {
+    "x": 0,
+    "y": 240,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_w_1": {
+   "frame": {
+    "x": 80,
+    "y": 240,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_w_2": {
+   "frame": {
+    "x": 160,
+    "y": 240,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_w_3": {
+   "frame": {
+    "x": 240,
+    "y": 240,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_w_4": {
+   "frame": {
+    "x": 320,
+    "y": 240,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "idle_w_5": {
+   "frame": {
+    "x": 400,
+    "y": 240,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 150
+  },
+  "walk_s_0": {
+   "frame": {
+    "x": 0,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_1": {
+   "frame": {
+    "x": 80,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_2": {
+   "frame": {
+    "x": 160,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_3": {
+   "frame": {
+    "x": 240,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_4": {
+   "frame": {
+    "x": 320,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_5": {
+   "frame": {
+    "x": 400,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_6": {
+   "frame": {
+    "x": 480,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_s_7": {
+   "frame": {
+    "x": 560,
+    "y": 320,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_0": {
+   "frame": {
+    "x": 0,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_1": {
+   "frame": {
+    "x": 80,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_2": {
+   "frame": {
+    "x": 160,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_3": {
+   "frame": {
+    "x": 240,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_4": {
+   "frame": {
+    "x": 320,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_5": {
+   "frame": {
+    "x": 400,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_6": {
+   "frame": {
+    "x": 480,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_e_7": {
+   "frame": {
+    "x": 560,
+    "y": 400,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_0": {
+   "frame": {
+    "x": 0,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_1": {
+   "frame": {
+    "x": 80,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_2": {
+   "frame": {
+    "x": 160,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_3": {
+   "frame": {
+    "x": 240,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_4": {
+   "frame": {
+    "x": 320,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_5": {
+   "frame": {
+    "x": 400,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_6": {
+   "frame": {
+    "x": 480,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_n_7": {
+   "frame": {
+    "x": 560,
+    "y": 480,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_0": {
+   "frame": {
+    "x": 0,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_1": {
+   "frame": {
+    "x": 80,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_2": {
+   "frame": {
+    "x": 160,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_3": {
+   "frame": {
+    "x": 240,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_4": {
+   "frame": {
+    "x": 320,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_5": {
+   "frame": {
+    "x": 400,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_6": {
+   "frame": {
+    "x": 480,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "walk_w_7": {
+   "frame": {
+    "x": 560,
+    "y": 560,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "attack_s_0": {
+   "frame": {
+    "x": 0,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_s_1": {
+   "frame": {
+    "x": 80,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 110
+  },
+  "attack_s_2": {
+   "frame": {
+    "x": 160,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 160
+  },
+  "attack_s_3": {
+   "frame": {
+    "x": 240,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 50
+  },
+  "attack_s_4": {
+   "frame": {
+    "x": 320,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_s_5": {
+   "frame": {
+    "x": 400,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "attack_s_6": {
+   "frame": {
+    "x": 480,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 120
+  },
+  "attack_s_7": {
+   "frame": {
+    "x": 560,
+    "y": 640,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 130
+  },
+  "attack_e_0": {
+   "frame": {
+    "x": 0,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_e_1": {
+   "frame": {
+    "x": 80,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 110
+  },
+  "attack_e_2": {
+   "frame": {
+    "x": 160,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 160
+  },
+  "attack_e_3": {
+   "frame": {
+    "x": 240,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 50
+  },
+  "attack_e_4": {
+   "frame": {
+    "x": 320,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_e_5": {
+   "frame": {
+    "x": 400,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "attack_e_6": {
+   "frame": {
+    "x": 480,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 120
+  },
+  "attack_e_7": {
+   "frame": {
+    "x": 560,
+    "y": 720,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 130
+  },
+  "attack_n_0": {
+   "frame": {
+    "x": 0,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_n_1": {
+   "frame": {
+    "x": 80,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 110
+  },
+  "attack_n_2": {
+   "frame": {
+    "x": 160,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 160
+  },
+  "attack_n_3": {
+   "frame": {
+    "x": 240,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 50
+  },
+  "attack_n_4": {
+   "frame": {
+    "x": 320,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_n_5": {
+   "frame": {
+    "x": 400,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "attack_n_6": {
+   "frame": {
+    "x": 480,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 120
+  },
+  "attack_n_7": {
+   "frame": {
+    "x": 560,
+    "y": 800,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 130
+  },
+  "attack_w_0": {
+   "frame": {
+    "x": 0,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_w_1": {
+   "frame": {
+    "x": 80,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 110
+  },
+  "attack_w_2": {
+   "frame": {
+    "x": 160,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 160
+  },
+  "attack_w_3": {
+   "frame": {
+    "x": 240,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 50
+  },
+  "attack_w_4": {
+   "frame": {
+    "x": 320,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 80
+  },
+  "attack_w_5": {
+   "frame": {
+    "x": 400,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 100
+  },
+  "attack_w_6": {
+   "frame": {
+    "x": 480,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 120
+  },
+  "attack_w_7": {
+   "frame": {
+    "x": 560,
+    "y": 880,
+    "w": 80,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 80
+   },
+   "duration": 130
+  }
+ },
+ "meta": {
+  "app": "spritekiln",
+  "version": "0.4.0",
+  "image": "sovereign.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 640,
+   "h": 960
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "idle_s",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   },
+   {
+    "name": "idle_e",
+    "from": 6,
+    "to": 11,
+    "direction": "forward"
+   },
+   {
+    "name": "idle_n",
+    "from": 12,
+    "to": 17,
+    "direction": "forward"
+   },
+   {
+    "name": "idle_w",
+    "from": 18,
+    "to": 23,
+    "direction": "forward"
+   },
+   {
+    "name": "walk_s",
+    "from": 24,
+    "to": 31,
+    "direction": "forward"
+   },
+   {
+    "name": "walk_e",
+    "from": 32,
+    "to": 39,
+    "direction": "forward"
+   },
+   {
+    "name": "walk_n",
+    "from": 40,
+    "to": 47,
+    "direction": "forward"
+   },
+   {
+    "name": "walk_w",
+    "from": 48,
+    "to": 55,
+    "direction": "forward"
+   },
+   {
+    "name": "attack_s",
+    "from": 56,
+    "to": 63,
+    "direction": "forward"
+   },
+   {
+    "name": "attack_e",
+    "from": 64,
+    "to": 71,
+    "direction": "forward"
+   },
+   {
+    "name": "attack_n",
+    "from": 72,
+    "to": 79,
+    "direction": "forward"
+   },
+   {
+    "name": "attack_w",
+    "from": 80,
+    "to": 87,
+    "direction": "forward"
+   }
+  ]
+ },
+ "spritekiln": {
+  "format": 1,
+  "generator": "spritekiln 0.4.0",
+  "name": "sovereign",
+  "frame_size": 80,
+  "pivot": {
+   "x": 40.0,
+   "y": 65.42
+  },
+  "directions": [
+   "s",
+   "e",
+   "n",
+   "w"
+  ],
+  "direction_yaw": {
+   "s": 0,
+   "e": 90,
+   "n": 180,
+   "w": -90
+  },
+  "view": "topdown",
+  "camera": {
+   "projection": "orthographic",
+   "pitch_deg": 38.0,
+   "world_units_per_px": 0.031,
+   "px_per_unit": 32.2581,
+   "ground_k": 0.6157,
+   "height_k": 0.788,
+   "center": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "normal_map": "sovereign_normal.png",
+  "emissive_map": "sovereign_emissive.png",
+  "animations": {
+   "idle": {
+    "loop": true,
+    "directions": {
+     "s": {
+      "row": 0,
+      "frames": [
+       "idle_s_0",
+       "idle_s_1",
+       "idle_s_2",
+       "idle_s_3",
+       "idle_s_4",
+       "idle_s_5"
+      ],
+      "durations": [
+       150,
+       150,
+       150,
+       150,
+       150,
+       150
+      ],
+      "events": {},
+      "sockets": {
+       "sword_tip": [
+        [
+         -10.39,
+         -12.25,
+         22.62
+        ],
+        [
+         -10.65,
+         -14.03,
+         22.45
+        ],
+        [
+         -10.95,
+         -14.93,
+         22.28
+        ],
+        [
+         -10.93,
+         -14.09,
+         22.29
+        ],
+        [
+         -10.63,
+         -12.34,
+         22.47
+        ],
+        [
+         -10.38,
+         -11.4,
+         22.62
+        ]
+       ],
+       "sword_hit": [
+        [
+         -10.18,
+         -13.94,
+         18.5
+        ],
+        [
+         -10.38,
+         -15.54,
+         18.4
+        ],
+        [
+         -10.59,
+         -16.29,
+         18.28
+        ],
+        [
+         -10.58,
+         -15.46,
+         18.28
+        ],
+        [
+         -10.36,
+         -13.89,
+         18.4
+        ],
+        [
+         -10.17,
+         -13.11,
+         18.5
+        ]
+       ],
+       "helmet_top": [
+        [
+         0.0,
+         -53.02,
+         1.18
+        ],
+        [
+         0.0,
+         -54.22,
+         0.45
+        ],
+        [
+         0.0,
+         -54.42,
+         0.09
+        ],
+        [
+         0.0,
+         -53.43,
+         0.47
+        ],
+        [
+         0.0,
+         -52.23,
+         1.2
+        ],
+        [
+         0.0,
+         -52.02,
+         1.56
+        ]
+       ],
+       "shield_block": [
+        [
+         14.58,
+         -22.77,
+         1.93
+        ],
+        [
+         14.61,
+         -23.82,
+         1.86
+        ],
+        [
+         14.63,
+         -24.09,
+         1.79
+        ],
+        [
+         14.64,
+         -23.32,
+         1.79
+        ],
+        [
+         14.61,
+         -22.28,
+         1.85
+        ],
+        [
+         14.58,
+         -22.0,
+         1.93
+        ]
+       ]
+      }
+     },
+     "e": {
+      "row": 1,
+      "frames": [
+       "idle_e_0",
+       "idle_e_1",
+       "idle_e_2",
+       "idle_e_3",
+       "idle_e_4",
+       "idle_e_5"
+      ],
+      "durations": [
+       150,
+       150,
+       150,
+       150,
+       150,
+       150
+      ],
+      "events": {},
+      "sockets": {
+       "sword_tip": [
+        [
+         22.62,
+         -19.77,
+         10.39
+        ],
+        [
+         22.45,
+         -21.3,
+         10.65
+        ],
+        [
+         22.28,
+         -21.91,
+         10.95
+        ],
+        [
+         22.29,
+         -21.09,
+         10.93
+        ],
+        [
+         22.47,
+         -19.63,
+         10.63
+        ],
+        [
+         22.62,
+         -18.94,
+         10.38
+        ]
+       ],
+       "sword_hit": [
+        [
+         18.5,
+         -19.06,
+         10.18
+        ],
+        [
+         18.4,
+         -20.47,
+         10.38
+        ],
+        [
+         18.28,
+         -21.02,
+         10.59
+        ],
+        [
+         18.28,
+         -20.2,
+         10.58
+        ],
+        [
+         18.4,
+         -18.84,
+         10.36
+        ],
+        [
+         18.5,
+         -18.24,
+         10.17
+        ]
+       ],
+       "helmet_top": [
+        [
+         1.18,
+         -53.75,
+         0.0
+        ],
+        [
+         0.45,
+         -54.5,
+         0.0
+        ],
+        [
+         0.09,
+         -54.48,
+         0.0
+        ],
+        [
+         0.47,
+         -53.72,
+         0.0
+        ],
+        [
+         1.2,
+         -52.97,
+         0.0
+        ],
+        [
+         1.56,
+         -52.98,
+         0.0
+        ]
+       ],
+       "shield_block": [
+        [
+         1.93,
+         -32.94,
+         -14.58
+        ],
+        [
+         1.86,
+         -33.96,
+         -14.61
+        ],
+        [
+         1.79,
+         -34.2,
+         -14.63
+        ],
+        [
+         1.79,
+         -33.43,
+         -14.64
+        ],
+        [
+         1.85,
+         -32.41,
+         -14.61
+        ],
+        [
+         1.93,
+         -32.16,
+         -14.58
+        ]
+       ]
+      }
+     },
+     "n": {
+      "row": 2,
+      "frames": [
+       "idle_n_0",
+       "idle_n_1",
+       "idle_n_2",
+       "idle_n_3",
+       "idle_n_4",
+       "idle_n_5"
+      ],
+      "durations": [
+       150,
+       150,
+       150,
+       150,
+       150,
+       150
+      ],
+      "events": {},
+      "sockets": {
+       "sword_tip": [
+        [
+         10.39,
+         -40.09,
+         -22.62
+        ],
+        [
+         10.65,
+         -41.68,
+         -22.45
+        ],
+        [
+         10.95,
+         -42.37,
+         -22.28
+        ],
+        [
+         10.93,
+         -41.54,
+         -22.29
+        ],
+        [
+         10.63,
+         -40.01,
+         -22.47
+        ],
+        [
+         10.38,
+         -39.25,
+         -22.62
+        ]
+       ],
+       "sword_hit": [
+        [
+         10.18,
+         -36.71,
+         -18.5
+        ],
+        [
+         10.38,
+         -38.19,
+         -18.4
+        ],
+        [
+         10.59,
+         -38.79,
+         -18.28
+        ],
+        [
+         10.58,
+         -37.97,
+         -18.28
+        ],
+        [
+         10.36,
+         -36.54,
+         -18.4
+        ],
+        [
+         10.17,
+         -35.89,
+         -18.5
+        ]
+       ],
+       "helmet_top": [
+        [
+         0.0,
+         -54.48,
+         -1.18
+        ],
+        [
+         0.0,
+         -54.78,
+         -0.45
+        ],
+        [
+         0.0,
+         -54.54,
+         -0.09
+        ],
+        [
+         0.0,
+         -54.01,
+         -0.47
+        ],
+        [
+         0.0,
+         -53.71,
+         -1.2
+        ],
+        [
+         0.0,
+         -53.93,
+         -1.56
+        ]
+       ],
+       "shield_block": [
+        [
+         -14.58,
+         -25.15,
+         -1.93
+        ],
+        [
+         -14.61,
+         -26.11,
+         -1.86
+        ],
+        [
+         -14.63,
+         -26.3,
+         -1.79
+        ],
+        [
+         -14.64,
+         -25.52,
+         -1.79
+        ],
+        [
+         -14.61,
+         -24.56,
+         -1.85
+        ],
+        [
+         -14.58,
+         -24.37,
+         -1.93
+        ]
+       ]
+      }
+     },
+     "w": {
+      "row": 3,
+      "frames": [
+       "idle_w_0",
+       "idle_w_1",
+       "idle_w_2",
+       "idle_w_3",
+       "idle_w_4",
+       "idle_w_5"
+      ],
+      "durations": [
+       150,
+       150,
+       150,
+       150,
+       150,
+       150
+      ],
+      "events": {},
+      "sockets": {
+       "sword_tip": [
+        [
+         -22.62,
+         -32.57,
+         -10.39
+        ],
+        [
+         -22.45,
+         -34.41,
+         -10.65
+        ],
+        [
+         -22.28,
+         -35.39,
+         -10.95
+        ],
+        [
+         -22.29,
+         -34.55,
+         -10.93
+        ],
+        [
+         -22.47,
+         -32.72,
+         -10.63
+        ],
+        [
+         -22.62,
+         -31.71,
+         -10.38
+        ]
+       ],
+       "sword_hit": [
+        [
+         -18.5,
+         -31.59,
+         -10.18
+        ],
+        [
+         -18.4,
+         -33.25,
+         -10.38
+        ],
+        [
+         -18.28,
+         -34.06,
+         -10.59
+        ],
+        [
+         -18.28,
+         -33.23,
+         -10.58
+        ],
+        [
+         -18.4,
+         -31.59,
+         -10.36
+        ],
+        [
+         -18.5,
+         -30.76,
+         -10.17
+        ]
+       ],
+       "helmet_top": [
+        [
+         -1.18,
+         -53.75,
+         0.0
+        ],
+        [
+         -0.45,
+         -54.5,
+         0.0
+        ],
+        [
+         -0.09,
+         -54.48,
+         0.0
+        ],
+        [
+         -0.47,
+         -53.72,
+         0.0
+        ],
+        [
+         -1.2,
+         -52.97,
+         0.0
+        ],
+        [
+         -1.56,
+         -52.98,
+         0.0
+        ]
+       ],
+       "shield_block": [
+        [
+         -1.93,
+         -14.98,
+         14.58
+        ],
+        [
+         -1.86,
+         -15.97,
+         14.61
+        ],
+        [
+         -1.79,
+         -16.19,
+         14.63
+        ],
+        [
+         -1.79,
+         -15.41,
+         14.64
+        ],
+        [
+         -1.85,
+         -14.42,
+         14.61
+        ],
+        [
+         -1.93,
+         -14.21,
+         14.58
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "walk": {
+    "loop": true,
+    "directions": {
+     "s": {
+      "row": 4,
+      "frames": [
+       "walk_s_0",
+       "walk_s_1",
+       "walk_s_2",
+       "walk_s_3",
+       "walk_s_4",
+       "walk_s_5",
+       "walk_s_6",
+       "walk_s_7"
+      ],
+      "durations": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "events": {
+       "0": [
+        "step_l"
+       ],
+       "4": [
+        "step_r"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         -7.17,
+         -6.78,
+         28.37
+        ],
+        [
+         -8.58,
+         -9.7,
+         26.51
+        ],
+        [
+         -10.59,
+         -12.99,
+         22.32
+        ],
+        [
+         -11.67,
+         -14.5,
+         18.21
+        ],
+        [
+         -11.77,
+         -14.07,
+         16.49
+        ],
+        [
+         -11.67,
+         -14.5,
+         18.21
+        ],
+        [
+         -10.59,
+         -12.99,
+         22.32
+        ],
+        [
+         -8.58,
+         -9.7,
+         26.51
+        ]
+       ],
+       "sword_hit": [
+        [
+         -7.51,
+         -8.7,
+         24.2
+        ],
+        [
+         -8.66,
+         -11.42,
+         22.38
+        ],
+        [
+         -10.33,
+         -14.85,
+         18.16
+        ],
+        [
+         -11.16,
+         -16.68,
+         14.01
+        ],
+        [
+         -11.21,
+         -16.51,
+         12.27
+        ],
+        [
+         -11.16,
+         -16.68,
+         14.01
+        ],
+        [
+         -10.33,
+         -14.85,
+         18.16
+        ],
+        [
+         -8.66,
+         -11.42,
+         22.38
+        ]
+       ],
+       "helmet_top": [
+        [
+         0.39,
+         -51.12,
+         3.03
+        ],
+        [
+         0.28,
+         -52.0,
+         3.04
+        ],
+        [
+         0.0,
+         -52.88,
+         3.05
+        ],
+        [
+         -0.28,
+         -52.0,
+         3.04
+        ],
+        [
+         -0.39,
+         -51.12,
+         3.03
+        ],
+        [
+         -0.28,
+         -52.0,
+         3.04
+        ],
+        [
+         0.0,
+         -52.88,
+         3.05
+        ],
+        [
+         0.28,
+         -52.0,
+         3.04
+        ]
+       ],
+       "shield_block": [
+        [
+         14.2,
+         -28.54,
+         -4.96
+        ],
+        [
+         14.47,
+         -27.75,
+         -2.99
+        ],
+        [
+         14.65,
+         -24.39,
+         2.02
+        ],
+        [
+         14.13,
+         -19.84,
+         7.33
+        ],
+        [
+         13.61,
+         -17.51,
+         9.7
+        ],
+        [
+         14.13,
+         -19.84,
+         7.33
+        ],
+        [
+         14.65,
+         -24.39,
+         2.02
+        ],
+        [
+         14.47,
+         -27.75,
+         -2.99
+        ]
+       ]
+      }
+     },
+     "e": {
+      "row": 5,
+      "frames": [
+       "walk_e_0",
+       "walk_e_1",
+       "walk_e_2",
+       "walk_e_3",
+       "walk_e_4",
+       "walk_e_5",
+       "walk_e_6",
+       "walk_e_7"
+      ],
+      "durations": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "events": {
+       "0": [
+        "step_l"
+       ],
+       "4": [
+        "step_r"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         28.37,
+         -19.83,
+         7.17
+        ],
+        [
+         26.51,
+         -20.74,
+         8.58
+        ],
+        [
+         22.32,
+         -20.21,
+         10.59
+        ],
+        [
+         18.21,
+         -18.53,
+         11.67
+        ],
+        [
+         16.49,
+         -16.97,
+         11.77
+        ],
+        [
+         18.21,
+         -18.53,
+         11.67
+        ],
+        [
+         22.32,
+         -20.21,
+         10.59
+        ],
+        [
+         26.51,
+         -20.74,
+         8.58
+        ]
+       ],
+       "sword_hit": [
+        [
+         24.2,
+         -18.98,
+         7.51
+        ],
+        [
+         22.38,
+         -19.87,
+         8.66
+        ],
+        [
+         18.16,
+         -19.68,
+         10.33
+        ],
+        [
+         14.01,
+         -18.43,
+         11.16
+        ],
+        [
+         12.27,
+         -17.16,
+         11.21
+        ],
+        [
+         14.01,
+         -18.43,
+         11.16
+        ],
+        [
+         18.16,
+         -19.68,
+         10.33
+        ],
+        [
+         22.38,
+         -19.87,
+         8.66
+        ]
+       ],
+       "helmet_top": [
+        [
+         3.03,
+         -53.22,
+         -0.39
+        ],
+        [
+         3.04,
+         -54.04,
+         -0.28
+        ],
+        [
+         3.05,
+         -54.76,
+         0.0
+        ],
+        [
+         3.04,
+         -53.7,
+         0.28
+        ],
+        [
+         3.03,
+         -52.74,
+         0.39
+        ],
+        [
+         3.04,
+         -53.7,
+         0.28
+        ],
+        [
+         3.05,
+         -54.76,
+         0.0
+        ],
+        [
+         3.04,
+         -54.04,
+         -0.28
+        ]
+       ],
+       "shield_block": [
+        [
+         -4.96,
+         -34.23,
+         -14.2
+        ],
+        [
+         -2.99,
+         -34.82,
+         -14.47
+        ],
+        [
+         2.02,
+         -34.66,
+         -14.65
+        ],
+        [
+         7.33,
+         -33.05,
+         -14.13
+        ],
+        [
+         9.7,
+         -31.86,
+         -13.61
+        ],
+        [
+         7.33,
+         -33.05,
+         -14.13
+        ],
+        [
+         2.02,
+         -34.66,
+         -14.65
+        ],
+        [
+         -2.99,
+         -34.82,
+         -14.47
+        ]
+       ]
+      }
+     },
+     "n": {
+      "row": 6,
+      "frames": [
+       "walk_n_0",
+       "walk_n_1",
+       "walk_n_2",
+       "walk_n_3",
+       "walk_n_4",
+       "walk_n_5",
+       "walk_n_6",
+       "walk_n_7"
+      ],
+      "durations": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "events": {
+       "0": [
+        "step_l"
+       ],
+       "4": [
+        "step_r"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         7.17,
+         -41.71,
+         -28.37
+        ],
+        [
+         8.58,
+         -42.34,
+         -26.51
+        ],
+        [
+         10.59,
+         -40.47,
+         -22.32
+        ],
+        [
+         11.67,
+         -36.92,
+         -18.21
+        ],
+        [
+         11.77,
+         -34.37,
+         -16.49
+        ],
+        [
+         11.67,
+         -36.92,
+         -18.21
+        ],
+        [
+         10.59,
+         -40.47,
+         -22.32
+        ],
+        [
+         8.58,
+         -42.34,
+         -26.51
+        ]
+       ],
+       "sword_hit": [
+        [
+         7.51,
+         -38.5,
+         -24.2
+        ],
+        [
+         8.66,
+         -38.98,
+         -22.38
+        ],
+        [
+         10.33,
+         -37.22,
+         -18.16
+        ],
+        [
+         11.16,
+         -33.93,
+         -14.01
+        ],
+        [
+         11.21,
+         -31.62,
+         -12.27
+        ],
+        [
+         11.16,
+         -33.93,
+         -14.01
+        ],
+        [
+         10.33,
+         -37.22,
+         -18.16
+        ],
+        [
+         8.66,
+         -38.98,
+         -22.38
+        ]
+       ],
+       "helmet_top": [
+        [
+         -0.39,
+         -54.84,
+         -3.03
+        ],
+        [
+         -0.28,
+         -55.74,
+         -3.04
+        ],
+        [
+         0.0,
+         -56.63,
+         -3.05
+        ],
+        [
+         0.28,
+         -55.74,
+         -3.04
+        ],
+        [
+         0.39,
+         -54.84,
+         -3.03
+        ],
+        [
+         0.28,
+         -55.74,
+         -3.04
+        ],
+        [
+         0.0,
+         -56.63,
+         -3.05
+        ],
+        [
+         -0.28,
+         -55.74,
+         -3.04
+        ]
+       ],
+       "shield_block": [
+        [
+         -14.2,
+         -22.43,
+         4.96
+        ],
+        [
+         -14.47,
+         -24.07,
+         2.99
+        ],
+        [
+         -14.65,
+         -26.88,
+         -2.02
+        ],
+        [
+         -14.13,
+         -28.87,
+         -7.33
+        ],
+        [
+         -13.61,
+         -29.45,
+         -9.7
+        ],
+        [
+         -14.13,
+         -28.87,
+         -7.33
+        ],
+        [
+         -14.65,
+         -26.88,
+         -2.02
+        ],
+        [
+         -14.47,
+         -24.07,
+         2.99
+        ]
+       ]
+      }
+     },
+     "w": {
+      "row": 7,
+      "frames": [
+       "walk_w_0",
+       "walk_w_1",
+       "walk_w_2",
+       "walk_w_3",
+       "walk_w_4",
+       "walk_w_5",
+       "walk_w_6",
+       "walk_w_7"
+      ],
+      "durations": [
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100,
+       100
+      ],
+      "events": {
+       "0": [
+        "step_l"
+       ],
+       "4": [
+        "step_r"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         -28.37,
+         -28.66,
+         -7.17
+        ],
+        [
+         -26.51,
+         -31.3,
+         -8.58
+        ],
+        [
+         -22.32,
+         -33.25,
+         -10.59
+        ],
+        [
+         -18.21,
+         -32.9,
+         -11.67
+        ],
+        [
+         -16.49,
+         -31.47,
+         -11.77
+        ],
+        [
+         -18.21,
+         -32.9,
+         -11.67
+        ],
+        [
+         -22.32,
+         -33.25,
+         -10.59
+        ],
+        [
+         -26.51,
+         -31.3,
+         -8.58
+        ]
+       ],
+       "sword_hit": [
+        [
+         -24.2,
+         -28.22,
+         -7.51
+        ],
+        [
+         -22.38,
+         -30.53,
+         -8.66
+        ],
+        [
+         -18.16,
+         -32.39,
+         -10.33
+        ],
+        [
+         -14.01,
+         -32.18,
+         -11.16
+        ],
+        [
+         -12.27,
+         -30.96,
+         -11.21
+        ],
+        [
+         -14.01,
+         -32.18,
+         -11.16
+        ],
+        [
+         -18.16,
+         -32.39,
+         -10.33
+        ],
+        [
+         -22.38,
+         -30.53,
+         -8.66
+        ]
+       ],
+       "helmet_top": [
+        [
+         -3.03,
+         -52.74,
+         0.39
+        ],
+        [
+         -3.04,
+         -53.7,
+         0.28
+        ],
+        [
+         -3.05,
+         -54.76,
+         0.0
+        ],
+        [
+         -3.04,
+         -54.04,
+         -0.28
+        ],
+        [
+         -3.03,
+         -53.22,
+         -0.39
+        ],
+        [
+         -3.04,
+         -54.04,
+         -0.28
+        ],
+        [
+         -3.05,
+         -54.76,
+         0.0
+        ],
+        [
+         -3.04,
+         -53.7,
+         0.28
+        ]
+       ],
+       "shield_block": [
+        [
+         4.96,
+         -16.74,
+         14.2
+        ],
+        [
+         2.99,
+         -17.0,
+         14.47
+        ],
+        [
+         -2.02,
+         -16.61,
+         14.65
+        ],
+        [
+         -7.33,
+         -15.65,
+         14.13
+        ],
+        [
+         -9.7,
+         -15.1,
+         13.61
+        ],
+        [
+         -7.33,
+         -15.65,
+         14.13
+        ],
+        [
+         -2.02,
+         -16.61,
+         14.65
+        ],
+        [
+         2.99,
+         -17.0,
+         14.47
+        ]
+       ]
+      }
+     }
+    }
+   },
+   "attack": {
+    "loop": false,
+    "directions": {
+     "s": {
+      "row": 8,
+      "frames": [
+       "attack_s_0",
+       "attack_s_1",
+       "attack_s_2",
+       "attack_s_3",
+       "attack_s_4",
+       "attack_s_5",
+       "attack_s_6",
+       "attack_s_7"
+      ],
+      "durations": [
+       80,
+       110,
+       160,
+       50,
+       80,
+       100,
+       120,
+       130
+      ],
+      "events": {
+       "2": [
+        "windup"
+       ],
+       "4": [
+        "hit"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         -10.64,
+         -13.19,
+         22.46
+        ],
+        [
+         -17.34,
+         -31.89,
+         6.49
+        ],
+        [
+         -16.06,
+         -44.89,
+         -1.35
+        ],
+        [
+         2.61,
+         -4.69,
+         35.05
+        ],
+        [
+         20.14,
+         -7.19,
+         20.19
+        ],
+        [
+         21.13,
+         -12.75,
+         8.37
+        ],
+        [
+         6.4,
+         -3.9,
+         24.69
+        ],
+        [
+         -9.12,
+         -12.29,
+         23.52
+        ]
+       ],
+       "sword_hit": [
+        [
+         -10.37,
+         -14.71,
+         18.4
+        ],
+        [
+         -15.8,
+         -34.56,
+         2.53
+        ],
+        [
+         -13.61,
+         -45.69,
+         -4.52
+        ],
+        [
+         2.78,
+         -6.76,
+         30.84
+        ],
+        [
+         17.92,
+         -10.25,
+         16.76
+        ],
+        [
+         17.92,
+         -15.45,
+         6.16
+        ],
+        [
+         5.11,
+         -6.85,
+         20.68
+        ],
+        [
+         -8.97,
+         -13.77,
+         19.46
+        ]
+       ],
+       "helmet_top": [
+        [
+         0.0,
+         -53.23,
+         0.83
+        ],
+        [
+         1.24,
+         -53.71,
+         -2.56
+        ],
+        [
+         2.32,
+         -53.26,
+         -3.39
+        ],
+        [
+         2.17,
+         -47.5,
+         7.01
+        ],
+        [
+         4.96,
+         -45.91,
+         7.26
+        ],
+        [
+         4.52,
+         -47.07,
+         5.37
+        ],
+        [
+         0.9,
+         -50.63,
+         2.91
+        ],
+        [
+         0.04,
+         -52.83,
+         0.82
+        ]
+       ],
+       "shield_block": [
+        [
+         14.61,
+         -23.05,
+         1.86
+        ],
+        [
+         2.35,
+         -19.4,
+         8.46
+        ],
+        [
+         -0.82,
+         -19.84,
+         8.44
+        ],
+        [
+         13.43,
+         -24.93,
+         -3.13
+        ],
+        [
+         11.7,
+         -27.24,
+         -8.23
+        ],
+        [
+         10.61,
+         -28.45,
+         -9.69
+        ],
+        [
+         14.58,
+         -24.31,
+         -2.31
+        ],
+        [
+         14.68,
+         -23.1,
+         1.12
+        ]
+       ]
+      }
+     },
+     "e": {
+      "row": 9,
+      "frames": [
+       "attack_e_0",
+       "attack_e_1",
+       "attack_e_2",
+       "attack_e_3",
+       "attack_e_4",
+       "attack_e_5",
+       "attack_e_6",
+       "attack_e_7"
+      ],
+      "durations": [
+       80,
+       110,
+       160,
+       50,
+       80,
+       100,
+       120,
+       130
+      ],
+      "events": {
+       "2": [
+        "windup"
+       ],
+       "4": [
+        "hit"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         22.46,
+         -20.46,
+         10.64
+        ],
+        [
+         6.49,
+         -25.21,
+         17.34
+        ],
+        [
+         -1.35,
+         -34.17,
+         16.06
+        ],
+        [
+         38.27,
+         -29.86,
+         -2.61
+        ],
+        [
+         24.71,
+         -34.8,
+         -20.14
+        ],
+        [
+         12.24,
+         -33.29,
+         -21.13
+        ],
+        [
+         26.62,
+         -24.23,
+         -6.4
+        ],
+        [
+         24.16,
+         -21.55,
+         9.12
+        ]
+       ],
+       "sword_hit": [
+        [
+         18.4,
+         -19.66,
+         10.37
+        ],
+        [
+         2.53,
+         -26.39,
+         15.8
+        ],
+        [
+         -4.52,
+         -34.53,
+         13.61
+        ],
+        [
+         34.07,
+         -29.45,
+         -2.78
+        ],
+        [
+         21.28,
+         -34.38,
+         -17.92
+        ],
+        [
+         10.03,
+         -32.65,
+         -17.92
+        ],
+        [
+         22.61,
+         -23.92,
+         -5.11
+        ],
+        [
+         20.11,
+         -20.63,
+         8.97
+        ]
+       ],
+       "helmet_top": [
+        [
+         0.83,
+         -53.74,
+         0.0
+        ],
+        [
+         -2.56,
+         -52.9,
+         -1.24
+        ],
+        [
+         -3.39,
+         -52.61,
+         -2.32
+        ],
+        [
+         10.23,
+         -55.13,
+         -2.17
+        ],
+        [
+         11.77,
+         -56.22,
+         -4.96
+        ],
+        [
+         9.24,
+         -55.55,
+         -4.52
+        ],
+        [
+         4.85,
+         -54.17,
+         -0.9
+        ],
+        [
+         1.47,
+         -53.76,
+         -0.04
+        ]
+       ],
+       "shield_block": [
+        [
+         1.86,
+         -33.18,
+         -14.61
+        ],
+        [
+         8.46,
+         -26.05,
+         -2.35
+        ],
+        [
+         8.44,
+         -24.53,
+         0.82
+        ],
+        [
+         0.09,
+         -33.25,
+         -13.43
+        ],
+        [
+         -3.71,
+         -32.16,
+         -11.7
+        ],
+        [
+         -5.82,
+         -31.4,
+         -10.61
+        ],
+        [
+         -0.37,
+         -33.06,
+         -14.58
+        ],
+        [
+         1.77,
+         -33.23,
+         -14.68
+        ]
+       ]
+      }
+     },
+     "n": {
+      "row": 10,
+      "frames": [
+       "attack_n_0",
+       "attack_n_1",
+       "attack_n_2",
+       "attack_n_3",
+       "attack_n_4",
+       "attack_n_5",
+       "attack_n_6",
+       "attack_n_7"
+      ],
+      "durations": [
+       80,
+       110,
+       160,
+       50,
+       80,
+       100,
+       120,
+       130
+      ],
+      "events": {
+       "2": [
+        "windup"
+       ],
+       "4": [
+        "hit"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         10.64,
+         -40.84,
+         -22.46
+        ],
+        [
+         17.34,
+         -39.89,
+         -6.49
+        ],
+        [
+         16.06,
+         -43.22,
+         1.35
+        ],
+        [
+         -2.61,
+         -51.81,
+         -35.05
+        ],
+        [
+         -20.14,
+         -37.61,
+         -20.19
+        ],
+        [
+         -21.13,
+         -27.82,
+         -8.37
+        ],
+        [
+         -6.4,
+         -36.68,
+         -24.69
+        ],
+        [
+         9.12,
+         -42.04,
+         -23.52
+        ]
+       ],
+       "sword_hit": [
+        [
+         10.37,
+         -37.37,
+         -18.4
+        ],
+        [
+         15.8,
+         -37.68,
+         -2.53
+        ],
+        [
+         13.61,
+         -40.12,
+         4.52
+        ],
+        [
+         -2.78,
+         -48.71,
+         -30.84
+        ],
+        [
+         -17.92,
+         -36.44,
+         -16.76
+        ],
+        [
+         -17.92,
+         -27.8,
+         -6.16
+        ],
+        [
+         -5.11,
+         -34.69,
+         -20.68
+        ],
+        [
+         8.97,
+         -38.53,
+         -19.46
+        ]
+       ],
+       "helmet_top": [
+        [
+         0.0,
+         -54.25,
+         -0.83
+        ],
+        [
+         -1.24,
+         -50.56,
+         2.56
+        ],
+        [
+         -2.32,
+         -49.09,
+         3.39
+        ],
+        [
+         -2.17,
+         -60.1,
+         -7.01
+        ],
+        [
+         -4.96,
+         -60.41,
+         -7.26
+        ],
+        [
+         -4.52,
+         -58.45,
+         -5.37
+        ],
+        [
+         -0.9,
+         -56.6,
+         -2.91
+        ],
+        [
+         -0.04,
+         -54.64,
+         -0.82
+        ]
+       ],
+       "shield_block": [
+        [
+         -14.61,
+         -25.33,
+         -1.86
+        ],
+        [
+         -2.35,
+         -29.81,
+         -8.46
+        ],
+        [
+         0.82,
+         -30.23,
+         -8.44
+        ],
+        [
+         -13.43,
+         -25.04,
+         3.13
+        ],
+        [
+         -11.7,
+         -22.67,
+         8.23
+        ],
+        [
+         -10.61,
+         -21.28,
+         9.69
+        ],
+        [
+         -14.58,
+         -23.85,
+         2.31
+        ],
+        [
+         -14.68,
+         -25.28,
+         -1.12
+        ]
+       ]
+      }
+     },
+     "w": {
+      "row": 11,
+      "frames": [
+       "attack_w_0",
+       "attack_w_1",
+       "attack_w_2",
+       "attack_w_3",
+       "attack_w_4",
+       "attack_w_5",
+       "attack_w_6",
+       "attack_w_7"
+      ],
+      "durations": [
+       80,
+       110,
+       160,
+       50,
+       80,
+       100,
+       120,
+       130
+      ],
+      "events": {
+       "2": [
+        "windup"
+       ],
+       "4": [
+        "hit"
+       ]
+      },
+      "sockets": {
+       "sword_tip": [
+        [
+         -22.46,
+         -33.57,
+         -10.64
+        ],
+        [
+         -6.49,
+         -46.56,
+         -17.34
+        ],
+        [
+         1.35,
+         -53.94,
+         -16.06
+        ],
+        [
+         -38.27,
+         -26.65,
+         2.61
+        ],
+        [
+         -24.71,
+         -10.0,
+         20.14
+        ],
+        [
+         -12.24,
+         -7.28,
+         21.13
+        ],
+        [
+         -26.62,
+         -16.35,
+         6.4
+        ],
+        [
+         -24.16,
+         -32.78,
+         -9.12
+        ]
+       ],
+       "sword_hit": [
+        [
+         -18.4,
+         -32.42,
+         -10.37
+        ],
+        [
+         -2.53,
+         -45.85,
+         -15.8
+        ],
+        [
+         4.52,
+         -51.29,
+         -13.61
+        ],
+        [
+         -34.07,
+         -26.02,
+         2.78
+        ],
+        [
+         -21.28,
+         -12.31,
+         17.92
+        ],
+        [
+         -10.03,
+         -10.6,
+         17.92
+        ],
+        [
+         -22.61,
+         -17.62,
+         5.11
+        ],
+        [
+         -20.11,
+         -31.67,
+         -8.97
+        ]
+       ],
+       "helmet_top": [
+        [
+         -0.83,
+         -53.74,
+         0.0
+        ],
+        [
+         2.56,
+         -51.37,
+         1.24
+        ],
+        [
+         3.39,
+         -49.75,
+         2.32
+        ],
+        [
+         -10.23,
+         -52.47,
+         2.17
+        ],
+        [
+         -11.77,
+         -50.1,
+         4.96
+        ],
+        [
+         -9.24,
+         -49.98,
+         4.52
+        ],
+        [
+         -4.85,
+         -53.06,
+         0.9
+        ],
+        [
+         -1.47,
+         -53.71,
+         0.04
+        ]
+       ],
+       "shield_block": [
+        [
+         -1.86,
+         -15.2,
+         14.61
+        ],
+        [
+         -8.46,
+         -23.16,
+         2.35
+        ],
+        [
+         -8.44,
+         -25.54,
+         -0.82
+        ],
+        [
+         -0.09,
+         -16.72,
+         13.43
+        ],
+        [
+         3.71,
+         -17.75,
+         11.7
+        ],
+        [
+         5.82,
+         -18.33,
+         10.61
+        ],
+        [
+         0.37,
+         -15.11,
+         14.58
+        ],
+        [
+         -1.77,
+         -15.15,
+         14.68
+        ]
+       ]
+      }
+     }
+    }
+   }
+  },
+  "sockets": [
+   "sword_tip",
+   "sword_hit",
+   "helmet_top",
+   "shield_block"
+  ]
+ }
+}

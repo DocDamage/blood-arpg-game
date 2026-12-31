@@ -1,0 +1,307 @@
+namespace ashen_veil.world
+
+pub fn tile_size() -> f32 { 48.0 }
+
+pub struct ZoneMap {
+    pub zone_id: i32
+    pub name: str
+    pub width: i32
+    pub height: i32
+    pub tiles: Vec<u8>
+    pub chest_opened: bool
+}
+
+pub fn load_zone_map(zone_id: i32, name: str, path: str) -> ZoneMap needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let raw = std.sys.Fs.read_text(path)?
+    let lines = raw.lines()
+    let tiles = Vec.new<u8>()
+    let width: i32 = 0
+    let height: i32 = 0
+    for line in lines {
+        let trimmed = line.trim()
+        if trimmed.len() == 0 {
+            continue
+        }
+        if width == 0 {
+            width = trimmed.len().to_i32()
+        }
+        let n = trimmed.len()
+        for i in 0..n {
+            tiles.push(trimmed.byte(i))
+        }
+        height = height + 1
+    }
+    ZoneMap {
+        zone_id,
+        name: name.clone(),
+        width,
+        height,
+        tiles,
+        chest_opened: false,
+    }
+}
+
+pub fn ZoneMap.tile_at(m: ZoneMap, tx: i32, ty: i32) -> u8 {
+    if tx < 0 || ty < 0 || tx >= m.width || ty >= m.height {
+        return 35u8 // '#'
+    }
+    let idx = (ty * m.width + tx).to_u64()
+    if idx >= m.tiles.len() {
+        return 35u8
+    }
+    m.tiles[idx]
+}
+
+pub fn is_path_tile(ch: u8) -> bool {
+    // Path/cobble/flagstone + walkable decals + switches + portals + hazards sit on terrain B
+    ch == 44u8 || ch == 65u8 || ch == 87u8 || ch == 78u8 || ch == 84u8 || ch == 68u8 || ch == 77u8 || ch == 82u8 || ch == 83u8 || ch == 115u8 || ch == 98u8 || ch == 114u8 || ch == 119u8 || ch == 62u8 || ch == 60u8 || ch == 126u8
+}
+
+pub fn is_solid_tile(ch: u8) -> bool {
+    // Walls, pillars, trees, forge, benches, fences, statues, cages, lamps, urns, barrels, locked gates ('g'), cracked secret walls ('x')
+    ch == 35u8 || ch == 67u8 || ch == 80u8 || ch == 66u8 || ch == 71u8 || ch == 87u8 || ch == 79u8 || ch == 85u8 || ch == 86u8 || ch == 69u8 || ch == 70u8 || ch == 75u8 || ch == 72u8 || ch == 73u8 || ch == 81u8 || ch == 76u8 || ch == 74u8 || ch == 89u8 || ch == 90u8 || ch == 99u8 || ch == 103u8 || ch == 120u8
+}
+
+pub fn ZoneMap.unlock_gates(mut m: ZoneMap) -> bool {
+    let opened = false
+    let i: u64 = 0
+    while i < m.tiles.len() {
+        if m.tiles[i] == 103u8 {
+            m.tiles[i] = 44u8
+            opened = true
+        }
+        i = i + 1
+    }
+    opened
+}
+
+pub fn ZoneMap.open_secret_walls(mut m: ZoneMap) -> bool {
+    let opened = false
+    let i: u64 = 0
+    while i < m.tiles.len() {
+        if m.tiles[i] == 120u8 {
+            m.tiles[i] = 44u8
+            opened = true
+        }
+        i = i + 1
+    }
+    opened
+}
+
+pub fn ZoneMap.break_secret_near(mut m: ZoneMap, wx: f32, wy: f32) -> (bool, f32, f32) {
+    let ts = tile_size()
+    let cx = (wx / ts).to_i32()
+    let cy = (wy / ts).to_i32()
+    let dy: i32 = -1
+    while dy <= 1 {
+        let dx: i32 = -1
+        while dx <= 1 {
+            let tx = cx + dx
+            let ty = cy + dy
+            if m.tile_at(tx, ty) == 120u8 {
+                let _ = m.open_secret_walls()
+                return (true, tx.to_f32() * ts + ts * 0.5, ty.to_f32() * ts + ts * 0.5)
+            }
+            dx = dx + 1
+        }
+        dy = dy + 1
+    }
+    (false, 0.0, 0.0)
+}
+
+pub fn ZoneMap.break_urn_near(mut m: ZoneMap, wx: f32, wy: f32) -> (bool, f32, f32) {
+    let ts = tile_size()
+    let cx = (wx / ts).to_i32()
+    let cy = (wy / ts).to_i32()
+    let dy: i32 = -1
+    while dy <= 1 {
+        let dx: i32 = -1
+        while dx <= 1 {
+            let tx = cx + dx
+            let ty = cy + dy
+            let ch = m.tile_at(tx, ty)
+            if ch == 85u8 || ch == 86u8 {
+                let idx = (ty * m.width + tx).to_u64()
+                if idx < m.tiles.len() {
+                    m.tiles[idx] = 44u8 // Shattered urn/barrel becomes floor
+                    return (true, tx.to_f32() * ts + ts * 0.5, ty.to_f32() * ts + ts * 0.5)
+                }
+            }
+            dx = dx + 1
+        }
+        dy = dy + 1
+    }
+    (false, 0.0, 0.0)
+}
+
+pub fn ZoneMap.is_solid_world(m: ZoneMap, wx: f32, wy: f32) -> bool {
+    let ts = tile_size()
+    let tx = (wx / ts).to_i32()
+    let ty = (wy / ts).to_i32()
+    if wx < 0.0 || wy < 0.0 {
+        return true
+    }
+    is_solid_tile(m.tile_at(tx, ty))
+}
+
+pub fn ZoneMap.can_stand(m: ZoneMap, wx: f32, wy: f32, radius: f32) -> bool {
+    if m.is_solid_world(wx - radius, wy - radius) { return false }
+    if m.is_solid_world(wx + radius, wy - radius) { return false }
+    if m.is_solid_world(wx - radius, wy + radius) { return false }
+    if m.is_solid_world(wx + radius, wy + radius) { return false }
+    true
+}
+
+// Compute Wang 16-mask (NW=1, NE=2, SE=4, SW=8) matching Pixel Studio's corner_guides
+pub fn ZoneMap.wang_mask(m: ZoneMap, tx: i32, ty: i32) -> i32 {
+    let c = is_path_tile(m.tile_at(tx, ty))
+    let n = is_path_tile(m.tile_at(tx, ty - 1))
+    let s = is_path_tile(m.tile_at(tx, ty + 1))
+    let w = is_path_tile(m.tile_at(tx - 1, ty))
+    let e = is_path_tile(m.tile_at(tx + 1, ty))
+    let nw_d = is_path_tile(m.tile_at(tx - 1, ty - 1))
+    let ne_d = is_path_tile(m.tile_at(tx + 1, ty - 1))
+    let sw_d = is_path_tile(m.tile_at(tx - 1, ty + 1))
+    let se_d = is_path_tile(m.tile_at(tx + 1, ty + 1))
+
+    let mask: i32 = 0
+    if c || (n && w && nw_d) { mask = mask + 1 }
+    if c || (n && e && ne_d) { mask = mask + 2 }
+    if c || (s && e && se_d) { mask = mask + 4 }
+    if c || (s && w && sw_d) { mask = mask + 8 }
+    mask
+}
+
+pub fn ZoneMap.near_tile(m: ZoneMap, wx: f32, wy: f32, target: u8) -> bool {
+    let ts = tile_size()
+    let cx = (wx / ts).to_i32()
+    let cy = (wy / ts).to_i32()
+    let dy: i32 = -1
+    while dy <= 1 {
+        let dx: i32 = -1
+        while dx <= 1 {
+            if m.tile_at(cx + dx, cy + dy) == target {
+                return true
+            }
+            dx = dx + 1
+        }
+        dy = dy + 1
+    }
+    false
+}
+
+// ---------------------------------------------------------------------------
+// 20-Realm Interconnected Pilgrimage Graph, Hazards & Wayfarer Lore
+// ---------------------------------------------------------------------------
+
+pub fn next_realm_for(zone: i32) -> i32 {
+    // North Ashen Path: 1 -> 4 -> 6 -> 15 -> 16 -> 17 -> 0
+    if zone == 1 { 4 }
+    else if zone == 4 { 6 }
+    else if zone == 6 { 15 }
+    else if zone == 15 { 16 }
+    else if zone == 16 { 17 }
+    // West Sylvan & Sea Path: 2 -> 11 -> 10 -> 12 -> 14 -> 19 -> 0
+    else if zone == 2 { 11 }
+    else if zone == 11 { 10 }
+    else if zone == 10 { 12 }
+    else if zone == 12 { 14 }
+    else if zone == 14 { 19 }
+    // NE Celestial & Frozen Path: 3 -> 5 -> 7 -> 8 -> 9 -> 13 -> 18 -> 0
+    else if zone == 3 { 5 }
+    else if zone == 5 { 7 }
+    else if zone == 7 { 8 }
+    else if zone == 8 { 9 }
+    else if zone == 9 { 13 }
+    else if zone == 13 { 18 }
+    else { 0 }
+}
+
+pub fn realm_hazard_kind(zone: i32) -> i32 {
+    // 1=Molten Lava, 2=Glacial Ice, 3=Venomous Bog, 4=Void Spikes
+    if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 1 }
+    else if zone == 8 || zone == 9 { 2 }
+    else if zone == 2 || zone == 4 || zone == 10 || zone == 11 || zone == 13 { 3 }
+    else { 4 }
+}
+
+pub fn realm_wayfarer_name(zone: i32) -> str {
+    if zone == 1 { "Brother Corvus" }
+    else if zone == 2 { "Fen-Witch Sybil" }
+    else if zone == 3 { "Cantor Vaelen" }
+    else if zone == 4 { "Matron Elspeth" }
+    else if zone == 5 { "Oracle Kassandra" }
+    else if zone == 6 { "Drake-Squire Torin" }
+    else if zone == 7 { "Star-Scribe Lyra" }
+    else if zone == 8 { "Skald Bjorn" }
+    else if zone == 9 { "Thane Astrid" }
+    else if zone == 10 { "Tracker Korr" }
+    else if zone == 11 { "Warden Faelan" }
+    else if zone == 12 { "Quartermaster Vane" }
+    else if zone == 13 { "The Hollowed Witness" }
+    else if zone == 14 { "Shrine Maiden Hana" }
+    else if zone == 15 { "Artificer Bram" }
+    else if zone == 16 { "Runesmith Dain" }
+    else if zone == 17 { "Cinder-Monk Ignis" }
+    else if zone == 18 { "Lunar Seer Selene" }
+    else { "Arch-Ranger Elowen" }
+}
+
+pub fn realm_wayfarer_lore1(zone: i32) -> str {
+    if zone == 1 { "The Ashen Warden sealed this Cloister after the First Eclipse. Find the West Rune Switch to raise the Sanctum Gate!" }
+    else if zone == 2 { "Blood Matriarch Vespera drowned these marshes in mire. Avoid the toxic bogs and trigger the East Rune Switch!" }
+    else if zone == 3 { "The Hollow Sovereign holds the Void Seal beyond the nave gate. Strike the cracked vault wall for hidden relics!" }
+    else if zone == 4 { "These asylum corridors echo with plague-miasma. The Warden of the Ward guards the onward rift to Draconic Citadel." }
+    else if zone == 5 { "Olympus fell when the Fallen Archon broke the sun-pillars. Time your steps across the pulsing arcane spikes!" }
+    else if zone == 6 { "Molten magma fissures split the Draconic Citadel. Slay the Ashen Wyrmknight to unseal the path to Steamforged Foundry." }
+    else if zone == 7 { "Aetheria's sky-bridges crackle with void traps. The Celestial Arbiter awaits beyond the locked sanctuary gate." }
+    else if zone == 8 { "Frostbound Village froze in a single night. Watch your footing on glacial ice and defeat the Jarl of Ash!" }
+    else if zone == 9 { "Glacial Keep's bitter frost numbs the unprepared. Break the cracked ice-wall vault before facing the Frostbound King." }
+    else if zone == 10 { "Venomous tar pools coat the Primordial Basin. Slay the Obsidian Stalker to open the rift to Corsair's Reach." }
+    else if zone == 11 { "The Verdant Glade rots beneath Blighted Dryad's curse. Activate the Rune Switch and cleanse the grove!" }
+    else if zone == 12 { "Drowned Captain's crew still guards Corsair's Reach. Smash the cracked warehouse wall for smuggled treasure!" }
+    else if zone == 13 { "Few return sane from the Labyrinth of Dread. Vanquish the Echo of Madness to reach Moonfall Terrace!" }
+    else if zone == 14 { "Crimson petals drift over the Cursed Shogun's shrine. Flip the switch and shatter the hidden reliquary wall." }
+    else if zone == 15 { "Molten slag floods Steamforged Foundry's walkways. Destroy the Iron Automaton to reach Emberforge Holds." }
+    else if zone == 16 { "The Runesmith Thane forged the Veil's chains here. Brave the magma grates to unseal Volcanic Inferno!" }
+    else if zone == 17 { "The Cinder Lord rules the heart of Volcanic Inferno—one of the Three Outer Citadel Lords!" }
+    else if zone == 18 { "Moonfall Terrace is the Pinnacle of the Veil. Vanquish the Lunar Matriarch to claim the Celestial Crown!" }
+    else { "The Veiled Highlord awaits in Sylvan Citadel—one of the Three Outer Citadel Lords holding the Greater Veil!" }
+}
+
+pub fn realm_wayfarer_lore2(zone: i32) -> str {
+    let nxt = next_realm_for(zone)
+    let h_str = if realm_hazard_kind(zone) == 1 { "Hazard: Molten Lava (dodge over magma!)" }
+        else if realm_hazard_kind(zone) == 2 { "Hazard: Glacial Ice (slippery frost!)" }
+        else if realm_hazard_kind(zone) == 3 { "Hazard: Venomous Mire (slows & poisons!)" }
+        else { "Hazard: Pulsing Void Spikes (wait for safe cycle!)" }
+    if nxt > 0 {
+        "$h_str  |  Slay this realm's Lord to unseal the North Portal & claim my Bounty!"
+    } else {
+        "$h_str  |  Outer Citadel Terminus! Slay this Lord & return to Aldric in Sanctuary!"
+    }
+}
+
+test "realm pilgrimage graph, locked gates, and secret walls" {
+    assert next_realm_for(1) == 4
+    assert next_realm_for(16) == 17
+    assert next_realm_for(17) == 0
+    assert next_realm_for(2) == 11
+    assert next_realm_for(14) == 19
+    assert next_realm_for(3) == 5
+    assert next_realm_for(13) == 18
+    assert realm_hazard_kind(17) == 1
+    assert realm_hazard_kind(9) == 2
+    assert realm_hazard_kind(2) == 3
+
+    let tiles = Vec.filled<u8>(9, 44u8)
+    tiles[1] = 103u8 // locked gate 'g'
+    tiles[5] = 120u8 // cracked secret wall 'x'
+    let m = ZoneMap { zone_id: 1, name: "Test", width: 3, height: 3, tiles, chest_opened: false }
+    assert is_solid_tile(m.tile_at(1, 0)) == true
+    assert m.unlock_gates() == true
+    assert is_solid_tile(m.tile_at(1, 0)) == false
+    let br = m.break_secret_near(96.0, 72.0)
+    assert br.0 == true
+    assert is_solid_tile(m.tile_at(2, 1)) == false
+}

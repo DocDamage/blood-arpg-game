@@ -1,0 +1,36 @@
+# Build outputs & distribution staging
+/ashen_veil.exe
+/raylib.dll
+/*.pdb
+/*.obj
+/dist/
+/target/
+/build/
+/smoke_*.png
+
+# Runtime saves & user config
+/saves/
+
+# Local virtual environments & Python caches
+/.venv-spritekiln/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Large raw asset archives & external tool clones
+/downloads/
+/tools/
+
+# Scratch / intermediate art generation outputs
+art/tileset_inspect/
+art/pixel_studio_work/
+
+# SpriteKiln: renders and caches are regenerated; exported files live in sprites/
+art/specs/**/out/
+art/specs/**/.kilncache/
+art/specs/**/*_ref/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

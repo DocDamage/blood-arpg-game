@@ -1,0 +1,383 @@
+namespace ashen_veil.types
+
+pub struct SpriteAssets {
+    pub vanguard: i32
+    pub occultist: i32
+    pub reaper: i32
+    pub nightblade: i32
+    pub inquisitor: i32
+    pub aldric: i32
+    pub maren: i32
+    pub thrall: i32
+    pub acolyte: i32
+    pub hound: i32
+    pub brute: i32
+    pub hexer: i32
+    pub warden: i32
+    pub vespera: i32
+    pub sovereign: i32
+    pub architect: i32
+    pub wayfarer: i32
+    pub cloister_tiles: i32
+    pub crypt_tiles: i32
+    pub floor_variants: i32
+    pub props_tiles: i32
+    pub training_dummy: i32
+    pub item_icons: i32
+    pub vfx_slash: i32
+    pub vfx_parry: i32
+    pub vfx_void: i32
+    pub vfx_fire: i32
+    pub vfx_blood: i32
+    pub realm_tiles: Vec<i32>
+    pub realm_props: Vec<i32>
+}
+
+pub struct VfxInstance {
+    pub x: f32
+    pub y: f32
+    pub kind: i32      // 0=slash, 1=parry, 2=void, 3=fire, 4=blood
+    pub time: f32
+    pub duration: f32
+    pub scale: f32
+    pub tint: u32
+}
+
+pub struct TrainingDummy {
+    pub x: f32
+    pub y: f32
+    pub hits: i32
+    pub total_dmg: i32
+    pub dps_timer: f32
+    pub dps_value: i32
+    pub hurt_timer: f32
+    pub strike_back: bool
+    pub atk_cd: f32
+    pub telegraph: f32
+}
+
+pub struct Hero {
+    pub id: i32            // 0 = Hero 1, 1 = Hero 2
+    pub name: str
+    pub race: i32
+    pub class_id: i32      // 0=Vanguard, 1=Occultist, 2=Reaper, 3=Nightblade, 4=Inquisitor
+    pub subjob: i32
+    pub promo_branch: i32  // 0=Base, 1=BranchA, 2=BranchB (unlocked at Lv.5)
+    pub x: f32
+    pub y: f32
+    pub facing: i32
+    pub anim: i32
+    pub anim_time: f32
+    pub hp: i32
+    pub max_hp: i32
+    pub mp: i32
+    pub max_mp: i32
+    pub level: i32
+    pub xp: i32
+    pub next_xp: i32
+    pub base_atk: i32
+    pub base_def: i32
+    pub base_mag: i32
+    pub bonus_atk: i32
+    pub bonus_def: i32
+    pub bonus_mag: i32
+    pub bonus_hp: i32
+    pub bonus_mp: i32
+    pub active_proc: i32   // 0=None, 1=Bleed, 2=AshBurn, 3=VoidSlow, 4=LifeLeech
+    pub set_bonus_desc: str
+    pub loadout: ashen_veil.gear.HeroLoadout
+    pub combo_step: i32
+    pub combo_window: f32
+    pub attack_timer: f32
+    pub attack_hit_done: bool
+    pub dodge_timer: f32
+    pub dodge_cd: f32
+    pub dodge_dx: f32
+    pub dodge_dy: f32
+    pub dodge_buff_timer: f32
+    pub guarding: bool
+    pub parry_timer: f32
+    pub skill_cd: f32
+    pub hurt_timer: f32
+    pub invuln_timer: f32
+    pub bleed_buildup: i32
+    pub burn_timer: f32
+    pub burn_tick: f32
+    pub slow_timer: f32
+    pub mp_regen_acc: f32
+    pub tex_id: i32
+    pub ecs_id: u64
+}
+
+pub fn Hero.total_atk(h: Hero) -> i32 { h.base_atk + h.bonus_atk }
+pub fn Hero.total_def(h: Hero) -> i32 { h.base_def + h.bonus_def }
+pub fn Hero.total_mag(h: Hero) -> i32 { h.base_mag + h.bonus_mag }
+pub fn Hero.eff_max_hp(h: Hero) -> i32 { h.max_hp + h.bonus_hp }
+pub fn Hero.eff_max_mp(h: Hero) -> i32 { h.max_mp + h.bonus_mp }
+
+pub struct Familiar {
+    pub active: bool
+    pub ttl: f32
+    pub orbit_angle: f32
+    pub x: f32
+    pub y: f32
+    pub fire_cd: f32
+}
+
+pub struct Enemy {
+    pub id: i32
+    pub kind: i32          // 0=Thrall, 1=Acolyte, 2=Hound, 3=BossWarden
+    pub name: str
+    pub x: f32
+    pub y: f32
+    pub home_x: f32
+    pub home_y: f32
+    pub vx: f32
+    pub vy: f32
+    pub facing: i32
+    pub anim: i32
+    pub anim_time: f32
+    pub hp: i32
+    pub max_hp: i32
+    pub poise: i32
+    pub max_poise: i32
+    pub stagger_timer: f32
+    pub bleed_buildup: i32
+    pub burn_timer: f32
+    pub burn_tick: f32
+    pub slow_timer: f32
+    pub atk: i32
+    pub speed: f32
+    pub xp_reward: i32
+    pub gold_reward: i32
+    pub atk_cd: f32
+    pub telegraph: f32
+    pub telegraph_kind: i32
+    pub lunge_dx: f32
+    pub lunge_dy: f32
+    pub hurt_timer: f32
+    pub death_timer: f32
+    pub alive: bool
+    pub is_boss: bool
+    pub tint: u32
+    pub attack_proc: i32
+    pub tex_id: i32
+    pub frame_size: i32
+    pub ecs_id: u64
+}
+
+pub struct Projectile {
+    pub x: f32
+    pub y: f32
+    pub vx: f32
+    pub vy: f32
+    pub damage: i32
+    pub radius: f32
+    pub from_player: bool
+    pub proc: i32
+    pub color: u32
+    pub ttl: f32
+}
+
+pub struct Particle {
+    pub x: f32
+    pub y: f32
+    pub vx: f32
+    pub vy: f32
+    pub size: f32
+    pub color: u32
+    pub ttl: f32
+    pub max_ttl: f32
+}
+
+pub struct FloatingText {
+    pub x: f32
+    pub y: f32
+    pub text: str
+    pub color: u32
+    pub ttl: f32
+}
+
+pub struct LootDrop {
+    pub x: f32
+    pub y: f32
+    pub kind: i32    // 0=gold, 1=hp flask, 2=mp tincture, 3=ash shards, 4=gear piece
+    pub amount: i32
+    pub bob: f32
+}
+
+pub struct Npc {
+    pub id: i32      // 0=Aldric, 1=Maren
+    pub name: str
+    pub title: str
+    pub x: f32
+    pub y: f32
+    pub tex_id: i32
+}
+
+pub struct Inventory {
+    pub gold: i32
+    pub ash_shards: i32
+    pub hp_potions: i32
+    pub mp_potions: i32
+    pub ash_bombs: i32
+    pub elixirs: i32
+    pub bag: Vec<ashen_veil.gear.GearItem>
+    pub next_item_id: i32
+}
+
+pub struct QuestState {
+    pub status: i32      // 0=NotStarted, 1=Active(ActI), 2=ActII, 3=ActIIIReady, 4=Complete
+    pub kills: i32
+    pub boss_slain: bool
+}
+
+// Screen: 0=Title, 1=CharCreate, 2=InGame, 3=Options
+// UI Mode (when InGame): 0=Playing, 1=Dialogue, 2=Shop, 3=OoT Pause Menu, 4=Victory, 5=GameOver
+pub struct GameState {
+    pub screen: i32
+    pub prev_screen: i32
+    pub title_cursor: i32
+    pub opt_cursor: i32
+    pub active_slot: i32
+    pub char_create: ashen_veil.party_gen.CharCreateState
+    pub cfg: ashen_veil.config.GameConfig
+    pub zone: i32
+    pub active_hero: i32
+    pub heroes: Vec<Hero>
+    pub familiar: Familiar
+    pub enemies: Vec<Enemy>
+    pub npcs: Vec<Npc>
+    pub realm_npcs: Vec<Npc>
+    pub projectiles: Vec<Projectile>
+    pub particles: Vec<Particle>
+    pub vfx: Vec<VfxInstance>
+    pub dummy: TrainingDummy
+    pub selected_spell: i32     // 0=Void Fan, 1=Blood Lance, 2=Ashen Pyre, 3=Sanctuary Smite
+    pub wheel_open: bool
+    pub wheel_hold_time: f32
+    pub texts: Vec<FloatingText>
+    pub drops: Vec<LootDrop>
+    pub inv: Inventory
+    pub quest: QuestState
+    pub ui_mode: i32
+    pub oot_page: i32          // 0=Items, 1=Equipment, 2=Elden Ring Map, 3=Quests/Jobs/Bestiary
+    pub oot_cursor: i32
+    pub oot_hero_idx: i32
+    pub oot_ring_slot: i32     // 0=Ring 1, 1=Ring 2
+    pub equip_msg: str
+    pub bestiary_cursor: i32
+    pub map_cursor: i32
+    pub travel_target: i32
+    pub dialogue_speaker: str
+    pub dialogue_line1: str
+    pub dialogue_line2: str
+    pub shop_cursor: i32
+    pub banner_text: str
+    pub banner_timer: f32
+    pub sound_cue_text: str
+    pub sound_cue_timer: f32
+    pub cam_x: f32
+    pub cam_y: f32
+    pub shake_timer: f32
+    pub shake_mag: f32
+    pub hit_stop: f32
+    pub parry_flash: f32
+    pub resonance: f32         // 0..100 (50=Solo Ult, 100=Dual-Hero Synergy Ult)
+    pub companion_stance: i32  // 0=Balanced, 1=Aggressive, 2=Defensive, 3=Support
+    pub lock_target: i32       // -1 = unlocked, >=0 = enemy index
+    pub realm_map_revealed: Vec<bool>
+    pub bestiary_kills: Vec<i32> // [thrall, acolyte, hound, boss, brute, hexer]
+    pub clock: f32
+    pub playtime: f32
+    pub rng_state: u32
+    pub boss_engaged: bool
+    pub boss_summoned_add: bool
+    pub hazard_cd: f32
+    pub realm_discovered: Vec<bool>
+    pub realm_boss_slain: Vec<bool>
+    pub realm_gate_open: Vec<bool>
+    pub realm_secret_open: Vec<bool>
+    pub realm_bounty_claimed: Vec<bool>
+    pub realm_cleared: Vec<bool>
+    pub ecs_active_count: i32
+    pub crypt_floor: i32
+    pub deepest_crypt: i32
+    pub seal_ash: bool
+    pub seal_blood: bool
+    pub seal_void: bool
+    pub faction: i32          // 0=None, 1=Ashen Order, 2=Blood Choir, 3=Hollowed Court
+    pub forge_tier: i32       // 1..3
+    pub apothecary_tier: i32  // 1..3
+    pub ng_plus: i32          // 0=Base, 1=NG+1...
+    pub jukebox_track: i32    // -1=Auto, 0..24=Manual OST
+    pub ng_plus_requested: bool
+    pub return_to_title: bool
+    pub quit_requested: bool
+}
+
+pub fn next_rand(mut gs: GameState) -> u32 {
+    let s = wrap_lcg(gs.rng_state)
+    gs.rng_state = s
+    s
+}
+
+@overflow(wrap)
+fn wrap_lcg(s: u32) -> u32 {
+    s * 1664525u32 + 1013904223u32
+}
+
+pub fn rand_range(mut gs: GameState, lo: i32, hi: i32) -> i32 {
+    if hi <= lo { return lo }
+    let r = next_rand(mut gs)
+    let span = (hi - lo + 1).to_u32()
+    lo + (r % span).to_i32()
+}
+
+pub fn sqrt_f32(x: f32) -> f32 {
+    if x <= 0.0 { return 0.0 }
+    let g = x * 0.5 + 0.5
+    let i: i32 = 0
+    while i < 8 {
+        g = 0.5 * (g + x / g)
+        i = i + 1
+    }
+    g
+}
+
+pub fn sin_approx(rad: f32) -> f32 {
+    let pi: f32 = 3.14159265
+    let two_pi: f32 = 6.2831853
+    let x = rad
+    while x > pi { x = x - two_pi }
+    while x < -pi { x = x + two_pi }
+    let b: f32 = 1.27323954
+    let c: f32 = -0.405284735
+    let ax = if x < 0.0 { -x } else { x }
+    let y = b * x + c * x * ax
+    let ay = if y < 0.0 { -y } else { y }
+    0.225 * (y * ay - y) + y
+}
+
+pub fn cos_approx(rad: f32) -> f32 {
+    sin_approx(rad + 1.5707963)
+}
+
+pub fn dir_from_vec(dx: f32, dy: f32, fallback: i32) -> i32 {
+    let adx = if dx < 0.0 { -dx } else { dx }
+    let ady = if dy < 0.0 { -dy } else { dy }
+    if adx < 0.01 && ady < 0.01 { return fallback }
+    if adx > ady {
+        if dx > 0.0 { 1 } else { 3 }
+    } else {
+        if dy > 0.0 { 0 } else { 2 }
+    }
+}
+
+pub fn facing_dx(f: i32) -> f32 {
+    if f == 1 { 1.0 } else if f == 3 { -1.0 } else { 0.0 }
+}
+
+pub fn facing_dy(f: i32) -> f32 {
+    if f == 0 { 1.0 } else if f == 2 { -1.0 } else { 0.0 }
+}

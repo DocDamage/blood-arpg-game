@@ -1,0 +1,22 @@
+spritekiln: 1
+name: reaper
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, parts.belt]
+
+brief:
+  summary: dark gothic Reaper Lancer in hooded crimson-black cloak wielding a long gothic spear
+  must_keep: [hood, long spear, dark cape]
+
+materials:
+  cloth: {ramp: wing}
+  steel: {ramp: steel, finish: metal}
+
+use:
+  - {kit: hood}
+  - {kit: cape}
+  - {kit: spear}
+  - {kit: belt}

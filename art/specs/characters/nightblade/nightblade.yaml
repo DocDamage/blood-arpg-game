@@ -1,0 +1,22 @@
+spritekiln: 1
+name: nightblade
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [parts.belt, parts.coat]
+
+brief:
+  summary: sleek dark gothic Nightblade assassin in shadow hood, scarf-cape, and dark steel blade
+  must_keep: [shadow hood, agile silhouette, dark blade]
+
+materials:
+  cloth: {ramp: cloth}
+  steel: {ramp: blood, finish: metal}
+
+use:
+  - {kit: hood}
+  - {kit: cape}
+  - {kit: belt}
+  - {kit: pouch, as: pouch_L, with: {angle: 1.15}}

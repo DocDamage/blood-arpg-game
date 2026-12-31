@@ -1,0 +1,33 @@
+spritekiln: 1
+name: architect
+extends: humanoid
+size: 80
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.031, center: [0, 1.00, 0]}
+remove: [use.sword, use.hair, parts.belt]
+
+brief:
+  summary: The Veiled Architect, towering bone-and-gold celestial void superboss in hooded mantle, gilded cape, arcane staff and radiant shield
+  head: deep gilded-bone hood framing shadowed eldritch eyes
+  must_keep: [bone hood, royal cape, arcane staff, gilded shield, towering scale]
+
+materials:
+  skin: {ramp: cloth, gamma: 0.72}
+  cloth: {ramp: bone}
+  steel: {ramp: gold, finish: metal}
+  leather: {ramp: wing, bands: [2, 4]}
+
+use:
+  - {kit: hood}
+  - {kit: cape}
+  - {kit: staff}
+  - {kit: shield}
+  - {kit: belt}
+
+review:
+  keep:
+    hood: {parts: [hood], min_px: 16}
+    staff: {parts: [staff_orb], min_px: 6}
+    shield: {parts: [shield_kite], min_px: 16}
+    cape: {parts: [cape], min_px: 20}

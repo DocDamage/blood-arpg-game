@@ -1,0 +1,146 @@
+namespace ashen_veil.ldtk
+
+pub struct LdtkEntity {
+    pub kind: str
+    pub x: f32
+    pub y: f32
+}
+
+pub struct LdtkLevel {
+    pub map: ashen_veil.world.ZoneMap
+    pub boss_title: str
+    pub entities: Vec<LdtkEntity>
+}
+
+fn int_grid_to_tile(v: i64) -> u8 {
+    if v == 1 { 35u8 }       // '#' stone wall
+    else if v == 2 { 67u8 }  // 'C' crypt wall
+    else if v == 3 { 46u8 }  // '.' terrain A
+    else if v == 4 { 44u8 }  // ',' terrain B
+    else if v == 5 { 80u8 }  // 'P' pillar
+    else if v == 6 { 66u8 }  // 'B' street lamp / brazier
+    else if v == 7 { 71u8 }  // 'G' gravestone
+    else if v == 8 { 87u8 }  // 'W' well
+    else if v == 9 { 79u8 }  // 'O' obelisk
+    else if v == 10 { 84u8 } // 'T' chest
+    else if v == 11 { 65u8 } // 'A' altar
+    else if v == 12 { 78u8 } // 'N' north portal
+    else if v == 13 { 68u8 } // 'D' east abyssal crypt portal
+    else if v == 14 { 85u8 } // 'U' breakable urn
+    else if v == 15 { 86u8 } // 'V' breakable barrel
+    else if v == 16 { 69u8 } // 'E' oak tree
+    else if v == 17 { 70u8 } // 'F' pine tree
+    else if v == 18 { 75u8 } // 'K' blacksmith forge
+    else if v == 19 { 72u8 } // 'H' wooden bench
+    else if v == 20 { 73u8 } // 'I' wooden fence
+    else if v == 21 { 81u8 } // 'Q' town statue
+    else if v == 22 { 83u8 } // 'S' crossroad signpost
+    else if v == 23 { 76u8 } // 'L' hanging lantern
+    else if v == 24 { 115u8 } // 's' skeleton bones (walkable decal)
+    else if v == 25 { 98u8 }  // 'b' blood splatter (walkable decal)
+    else if v == 26 { 74u8 }  // 'J' hanging iron cage
+    else if v == 27 { 89u8 }  // 'Y' gargoyle statue
+    else if v == 28 { 90u8 }  // 'Z' hooded reaper statue
+    else if v == 29 { 114u8 } // 'r' ritual circle (walkable decal)
+    else if v == 30 { 99u8 }  // 'c' gothic candelabra
+    else if v == 31 { 77u8 }  // 'M' west Weeping Marsh portal
+    else if v == 32 { 82u8 }  // 'R' northeast Crimson Cathedral portal
+    else if v == 33 { 103u8 } // 'g' locked sanctum gate
+    else if v == 34 { 119u8 } // 'w' rune switch
+    else if v == 35 { 120u8 } // 'x' cracked secret wall
+    else if v == 36 { 126u8 } // '~' biome environmental hazard
+    else if v == 37 { 62u8 }  // '>' onward realm portal
+    else if v == 38 { 60u8 }  // '<' return portal
+    else { 35u8 }
+}
+
+pub fn load_ldtk_levels(path: str) -> Vec<LdtkLevel> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let raw = std.sys.Fs.read_text(path)?
+    let bytes = std.bytes.of_str(raw)
+    let root = std.json.Cursor.new(bytes.view_of())
+    let levels_cur = root.field("levels")?
+    let out = Vec.new<LdtkLevel>()
+    let zone_idx: i32 = 0
+
+    while true {
+        let .Some(lv) = levels_cur.next_elem()? else { break }
+        let ident = lv.str_or("identifier", "Zone")?
+        let display_name = ident.clone()
+        let boss_title = "The Ashen Warden"
+        if lv.opt_field("fieldInstances")? is .Some(fi_cur) {
+            let fc = fi_cur
+            while true {
+                let .Some(fobj) = fc.next_elem()? else { break }
+                let fid = fobj.str_or("__identifier", "")?
+                if fid == "DisplayName" {
+                    display_name = fobj.str_or("__value", ident.clone())?
+                } else if fid == "BossTitle" {
+                    boss_title = fobj.str_or("__value", "The Ashen Warden")?
+                }
+            }
+        }
+
+        let width: i32 = 0
+        let height: i32 = 0
+        let tiles = Vec.new<u8>()
+        let entities = Vec.new<LdtkEntity>()
+
+        let layers_cur = lv.field("layerInstances")?
+        while true {
+            let .Some(layer) = layers_cur.next_elem()? else { break }
+            let ltype = layer.str_or("__type", "")?
+            if ltype == "IntGrid" {
+                width = layer.i64_or("__cWid", 0)?.to_i32()
+                height = layer.i64_or("__cHei", 0)?.to_i32()
+                let csv_cur = layer.field("intGridCsv")?
+                while true {
+                    let .Some(cell) = csv_cur.next_elem()? else { break }
+                    let v = cell.as_i64()?
+                    tiles.push(int_grid_to_tile(v))
+                }
+            } else if ltype == "Entities" {
+                let ents_cur = layer.field("entityInstances")?
+                while true {
+                    let .Some(ent) = ents_cur.next_elem()? else { break }
+                    let ekind = ent.str_or("__identifier", "")?
+                    let px_cur = ent.field("px")?
+                    let px0: f32 = 0.0
+                    let px1: f32 = 0.0
+                    if px_cur.next_elem()? is .Some(c0) {
+                        px0 = c0.as_i64()?.to_f32()
+                    }
+                    if px_cur.next_elem()? is .Some(c1) {
+                        px1 = c1.as_i64()?.to_f32()
+                    }
+                    entities.push(LdtkEntity { kind: ekind, x: px0, y: px1 })
+                }
+            }
+        }
+
+        out.push(LdtkLevel {
+            map: ashen_veil.world.ZoneMap {
+                zone_id: zone_idx,
+                name: display_name,
+                width,
+                height,
+                tiles,
+                chest_opened: false,
+            },
+            boss_title,
+            entities,
+        })
+        zone_idx = zone_idx + 1
+    }
+
+    out
+}
+
+test "ldtk json world loader" {
+    provide { std.sys.Host } {
+        let levels = load_ldtk_levels("assets/levels/ashen_veil.ldtk")?
+        assert levels.len() == 20
+        assert levels[0].map.width == 36
+        assert levels[0].map.height == 20
+        assert levels[19].map.width == 36
+    }
+}
