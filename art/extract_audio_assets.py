@@ -30,15 +30,15 @@ def find_first_wav(folder: str, keywords: list[str]) -> Path | None:
 def extract_sfx() -> dict[str, str]:
     SFX_OUT.mkdir(parents=True, exist_ok=True)
     mapping = {
-        "slash.wav": ("Fight", ["sword", "slash", "whoosh", "swing", "punch"]),
-        "hit.wav": ("Fight", ["hit", "impact", "smack", "strike"]),
+        "slash.wav": ("UI", ["whoosh_metal", "whoosh", "slash", "swing"]),
+        "hit.wav": ("Fight", ["hit_hard", "hit", "impact", "smack", "strike"]),
         "dodge.wav": ("Movements", ["dash", "whoosh", "jump", "step", "run"]),
         "spell.wav": ("Effect", ["magic", "cast", "spell", "whoosh"]),
         "hurt.wav": ("Gore", ["hit", "flesh", "hurt", "blood"]),
-        "levelup.wav": ("UI", ["level", "fanfare", "chime", "success", "confirm"]),
+        "levelup.wav": ("UI", ["confirm_long", "level", "fanfare", "chime", "success"]),
         "pickup.wav": ("Item", ["coin", "pickup", "gold", "loot", "item"]),
         "boss_roar.wav": ("Creature", ["roar", "long_growl", "growl", "beast"]),
-        "ui_click.wav": ("UI", ["click", "select", "button", "menu"]),
+        "ui_click.wav": ("UI", ["basic_navigate", "click", "select", "button", "menu"]),
         "summon.wav": ("Electricity", ["spark", "zap", "charge", "magic"]),
         "parry.wav": ("Metal", ["clang", "parry", "sword", "ring", "clink"]),
         "ceramic.wav": ("Ceramics", ["break", "tile", "shatter"]),
@@ -104,7 +104,7 @@ def main():
     ost_plan = [
         ("Echoes Below", "hub", ["town", "village", "sanctuary", "calm", "theme", "title", "menu"]),
         ("Haunted Manor", "cloister", ["hall", "manor", "crypt", "dungeon", "dark", "loop"]),
-        ("Crimson Nocturne", "boss", ["boss", "battle", "combat", "vampire", "blood", "crimson"]),
+        ("Crimson Nocturne", "boss", ["final boss", "boss", "battle", "combat", "vampire", "blood", "crimson"]),
         ("Arcane Chronicles", "crypt", ["arcane", "dungeon", "mystery", "dark", "tower"]),
         ("Moonfall Kingdom", "marsh", ["moon", "night", "forest", "mist", "twilight"]),
     ]

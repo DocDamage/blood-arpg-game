@@ -68,10 +68,11 @@ pub fn save_exists(slot: i32) -> bool needs { std.sys.Fs } {
     try { std.sys.Fs.exists(slot_path(slot))? } catch { _ => false }
 }
 
-pub fn write_save(data: SaveData) needs { std.sys.Fs } {
-    let _ = try { std.sys.Fs.make_dir_all("saves")? } catch { _ => () }
+pub fn write_save(data: SaveData) -> bool needs { std.sys.Fs } {
+    let dir_ok = try { std.sys.Fs.make_dir_all("saves")?; true } catch { _ => false }
+    if !dir_ok { return false }
     let json = std.json.encode<SaveData>(data)
-    let _ = try { std.sys.write_text(slot_path(data.slot), json)? } catch { _ => () }
+    try { std.sys.write_text(slot_path(data.slot), json)?; true } catch { _ => false }
 }
 
 pub fn read_save(slot: i32) -> Option<SaveData> needs { std.sys.Fs } {

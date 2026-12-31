@@ -6,7 +6,7 @@
 #include <string.h>
 
 #define MAX_TEXTURES 256
-#define MAX_SFX 16
+#define MAX_SFX 32
 #define MAX_MUSIC 26
 #define MAX_LIGHTS 8
 #define VIRTUAL_W 1280

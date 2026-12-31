@@ -297,7 +297,7 @@ fn build_hero_from_save(id: i32, sh: ashen_veil.saves.SavedHero, x: f32, y: f32,
     }
 }
 
-fn save_current_game(gs: ashen_veil.types.GameState, realm_maps: Vec<ashen_veil.world.ZoneMap>) needs { std.sys.Fs } {
+fn save_current_game(gs: ashen_veil.types.GameState, realm_maps: Vec<ashen_veil.world.ZoneMap>) -> bool needs { std.sys.Fs } {
     let h0 = gs.heroes[0]
     let h1 = gs.heroes[1]
     let chests = Vec.new<bool>()
@@ -778,10 +778,16 @@ fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_veil.w
             gs.heroes[i].slow_timer = 0.0
             i = i + 1
         }
-        save_current_game(gs, realm_maps)
-        ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RESTORED & SAVED (SLOT ${gs.active_slot})!", 0x66FF99FFu32)
+        if save_current_game(gs, realm_maps) {
+            ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RESTORED & SAVED (SLOT ${gs.active_slot})!", 0x66FF99FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else {
+            ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RESTORED — SAVE FAILED!", 0xFF5555FFu32)
+            gs.banner_text = "SAVE FAILED (SLOT ${gs.active_slot})!"
+            gs.banner_timer = 3.0
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+        }
         ashen_veil.combat.spawn_particles(mut gs, hx, hy, 18, 0xFFCC66FFu32, 90.0)
-        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
         return
     }
 
@@ -1068,10 +1074,15 @@ fn handle_oot_menu_input(mut gs: ashen_veil.types.GameState, realm_maps: Vec<ash
             ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
         }
         if ok || click_save {
-            save_current_game(gs, realm_maps)
-            gs.banner_text = "SAVED TO SLOT ${gs.active_slot}!"
-            gs.banner_timer = 2.5
-            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            if save_current_game(gs, realm_maps) {
+                gs.banner_text = "SAVED TO SLOT ${gs.active_slot}!"
+                gs.banner_timer = 2.5
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.banner_text = "SAVE FAILED (SLOT ${gs.active_slot})!"
+                gs.banner_timer = 3.0
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
         }
 
         // Gamepad L3 / R3 quick promotion for the first unpromoted Lv.5 hero!
@@ -1210,7 +1221,10 @@ fn handle_options_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.r
     let left = ashen_veil.rl.menu_left()
 
     if back || mouse_save || ((confirm || right) && gs.opt_cursor == 18) {
-        ashen_veil.config.save_config(gs.cfg)
+        if !ashen_veil.config.save_config(gs.cfg) {
+            gs.banner_text = "FAILED TO SAVE SETTINGS!"
+            gs.banner_timer = 3.0
+        }
         ashen_veil.rl.Rl.set_volumes(gs.cfg.master_vol.to_f32() / 100.0, gs.cfg.ost_vol.to_f32() / 100.0, gs.cfg.sfx_vol.to_f32() / 100.0)
         gs.screen = gs.prev_screen
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())

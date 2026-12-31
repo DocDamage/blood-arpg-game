@@ -2199,3 +2199,173 @@ pub fn update_projectiles_and_fx(mut gs: ashen_veil.types.GameState, m: ashen_ve
     }
     gs.drops = move next_drops
 }
+
+fn make_test_hero(id: i32, race: i32, class_id: i32, subjob: i32, promo: i32) -> ashen_veil.types.Hero {
+    ashen_veil.types.Hero {
+        id, name: "Tester", race, class_id, subjob, promo_branch: promo,
+        x: 100.0, y: 100.0, facing: 0, anim: 0, anim_time: 0.0,
+        hp: 100, max_hp: 100, mp: 50, max_mp: 50,
+        level: 1, xp: 0, next_xp: 100,
+        base_atk: 20, base_def: 10, base_mag: 10,
+        bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
+        active_proc: 0, set_bonus_desc: "",
+        loadout: ashen_veil.gear.empty_loadout(),
+        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 0.0, dodge_buff_timer: 0.0,
+        guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
+        tex_id: 0, ecs_id: 0u64,
+    }
+}
+
+fn make_test_enemy(id: i32, hp: i32, poise: i32) -> ashen_veil.types.Enemy {
+    ashen_veil.types.Enemy {
+        id, kind: 0, name: "Thrall",
+        x: 140.0, y: 100.0, home_x: 140.0, home_y: 100.0, vx: 0.0, vy: 0.0,
+        facing: 0, anim: 0, anim_time: 0.0,
+        hp, max_hp: hp, poise, max_poise: poise, stagger_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+        atk: 15, speed: 60.0, xp_reward: 25, gold_reward: 10,
+        atk_cd: 0.0, telegraph: 0.5, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+        hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+        tint: 0xFFFFFFFFu32, attack_proc: 0, tex_id: 0, frame_size: 64, ecs_id: 0u64,
+    }
+}
+
+fn make_test_gs() -> ashen_veil.types.GameState {
+    let heroes: Vec<ashen_veil.types.Hero> = Vec.new()
+    heroes.push(make_test_hero(0, 0, 0, 0, 0))
+    heroes.push(make_test_hero(1, 2, 1, 1, 0))
+    let enemies: Vec<ashen_veil.types.Enemy> = Vec.new()
+    enemies.push(make_test_enemy(0, 80, 30))
+    ashen_veil.types.GameState {
+        screen: 2, prev_screen: 2, title_cursor: 0, opt_cursor: 0, active_slot: 1,
+        char_create: ashen_veil.party_gen.default_char_create(),
+        cfg: ashen_veil.config.default_config(),
+        zone: 1, active_hero: 0,
+        heroes,
+        familiar: ashen_veil.types.Familiar { active: false, ttl: 0.0, orbit_angle: 0.0, x: 0.0, y: 0.0, fire_cd: 0.0 },
+        enemies,
+        npcs: Vec.new(), realm_npcs: Vec.new(),
+        projectiles: Vec.new(), particles: Vec.new(), vfx: Vec.new(),
+        dummy: ashen_veil.types.TrainingDummy {
+            x: 0.0, y: 0.0, hits: 0, total_dmg: 0, dps_timer: 0.0, dps_value: 0,
+            hurt_timer: 0.0, strike_back: false, atk_cd: 0.0, telegraph: 0.0,
+        },
+        selected_spell: 0, wheel_open: false, wheel_hold_time: 0.0,
+        texts: Vec.new(), drops: Vec.new(),
+        inv: ashen_veil.types.Inventory {
+            gold: 0, ash_shards: 0, hp_potions: 2, mp_potions: 2, ash_bombs: 1, elixirs: 1,
+            bag: Vec.new(), next_item_id: 1,
+        },
+        quest: ashen_veil.types.QuestState { status: 0, kills: 0, boss_slain: false },
+        ui_mode: 0, oot_page: 0, oot_cursor: 0, oot_hero_idx: 0, oot_ring_slot: 0,
+        equip_msg: "", bestiary_cursor: 0, map_cursor: 0, travel_target: 0,
+        dialogue_speaker: "", dialogue_line1: "", dialogue_line2: "", shop_cursor: 0,
+        banner_text: "", banner_timer: 0.0, sound_cue_text: "", sound_cue_timer: 0.0,
+        cam_x: 0.0, cam_y: 0.0, shake_timer: 0.0, shake_mag: 0.0, hit_stop: 0.0, parry_flash: 0.0,
+        resonance: 0.0, companion_stance: 0, lock_target: -1,
+        realm_map_revealed: Vec.filled<bool>(20, false),
+        bestiary_kills: Vec.filled<i32>(6, 0),
+        clock: 0.0, playtime: 0.0, rng_state: 12345u32,
+        boss_engaged: false, boss_summoned_add: false, hazard_cd: 0.0,
+        realm_discovered: Vec.filled<bool>(20, false),
+        realm_boss_slain: Vec.filled<bool>(20, false),
+        realm_gate_open: Vec.filled<bool>(20, false),
+        realm_secret_open: Vec.filled<bool>(20, false),
+        realm_bounty_claimed: Vec.filled<bool>(20, false),
+        realm_cleared: Vec.filled<bool>(20, false),
+        ecs_active_count: 0, crypt_floor: 0, deepest_crypt: 0,
+        seal_ash: false, seal_blood: false, seal_void: false,
+        faction: 0, forge_tier: 1, apothecary_tier: 1, ng_plus: 0, jukebox_track: -1,
+        ng_plus_requested: false, return_to_title: false, quit_requested: false,
+    }
+}
+
+test "combat accessibility guards" {
+    let gs = make_test_gs()
+    gs.cfg.reduced_motion = true
+    trigger_shake(mut gs, 0.3, 8.0)
+    assert gs.shake_timer == 0.0
+
+    gs.cfg.show_dmg_nums = false
+    add_text(mut gs, 10.0, 10.0, "-42", 0xFFFFFFFFu32)
+    assert gs.texts.len() == 0u64
+    add_text(mut gs, 10.0, 10.0, "PARRY!", 0xFFFFFFFFu32)
+    assert gs.texts.len() == 1u64
+
+    gs.cfg.visual_sound_cues = false
+    emit_sound_cue(mut gs, "[TEST]")
+    assert gs.sound_cue_timer == 0.0
+    gs.cfg.visual_sound_cues = true
+    emit_sound_cue(mut gs, "[TEST]")
+    assert gs.sound_cue_timer > 0.0
+}
+
+test "combat equipment, forge, and faction bonuses" {
+    let gs = make_test_gs()
+    gs.forge_tier = 3       // +10 ATK
+    gs.faction = 2          // Blood Choir: +6 ATK and bleed proc (1)
+    apply_equipment_bonuses(mut gs)
+    assert gs.heroes[0].bonus_atk >= 16
+    assert gs.heroes[0].active_proc == 1
+}
+
+test "combat hero damage, guard, perfect parry, and bleed immunity" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        // Perfect parry on Templar (class 0, promo 2) heals, grants MP/resonance, and staggers attacker
+        gs.heroes[0].promo_branch = 2
+        gs.heroes[0].hp = 70
+        gs.heroes[0].mp = 10
+        gs.heroes[0].parry_timer = 0.2
+        damage_hero(mut gs, 0u64, 30, 0, 0)
+        assert gs.heroes[0].hp == 88
+        assert gs.heroes[0].mp == 28
+        assert gs.resonance == 32.0
+        assert gs.enemies[0].stagger_timer > 2.0
+
+        // Guarding mitigates incoming damage vs unguarded
+        let gs2 = make_test_gs()
+        gs2.heroes[0].guarding = true
+        damage_hero(mut gs2, 0u64, 40, -1, 0)
+        let guarded_hp = gs2.heroes[0].hp
+
+        let gs3 = make_test_gs()
+        damage_hero(mut gs3, 0u64, 40, -1, 0)
+        assert guarded_hp > gs3.heroes[0].hp
+
+        // Hollowed Revenant (race 2, hero 1) is immune to bleed buildup
+        gs3.heroes[1].invuln_timer = 0.0
+        damage_hero(mut gs3, 1u64, 20, -1, 1)
+        assert gs3.heroes[1].bleed_buildup == 0
+    }
+}
+
+test "combat enemy damage, poise break, burn proc, and kill" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        damage_enemy(mut gs, 0u64, 25, 0.0, 0.0, 35, 2)
+        assert gs.enemies[0].hp == 55
+        assert gs.enemies[0].stagger_timer > 0.0
+        assert gs.enemies[0].burn_timer > 0.0
+
+        // Lethal hit kills enemy and increments bestiary kills
+        damage_enemy(mut gs, 0u64, 100, 0.0, 0.0, 10, 0)
+        assert !gs.enemies[0].alive
+        assert gs.bestiary_kills[0] == 1
+    }
+}
+
+test "combat xp grant and human passive level-up" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        // Hero 0 is Human (race 0 -> +10% XP: 100 -> 110 -> levels up with 10 overflow)
+        // Hero 1 is Revenant (race 2 -> 100 XP -> levels up with 0 overflow)
+        grant_xp(mut gs, 100)
+        assert gs.heroes[0].level == 2
+        assert gs.heroes[0].xp == 10
+        assert gs.heroes[1].level == 2
+        assert gs.heroes[1].xp == 0
+    }
+}

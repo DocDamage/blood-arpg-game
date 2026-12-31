@@ -50,10 +50,11 @@ pub fn load_config() -> GameConfig needs { std.sys.Fs } {
     try { std.json.decode<GameConfig>(raw)? } catch { _ => default_config() }
 }
 
-pub fn save_config(cfg: GameConfig) needs { std.sys.Fs } {
-    let _ = try { std.sys.Fs.make_dir_all("saves")? } catch { _ => () }
+pub fn save_config(cfg: GameConfig) -> bool needs { std.sys.Fs } {
+    let dir_ok = try { std.sys.Fs.make_dir_all("saves")?; true } catch { _ => false }
+    if !dir_ok { return false }
     let encoded = std.json.encode<GameConfig>(cfg)
-    let _ = try { std.sys.write_text("saves/config.json", encoded)? } catch { _ => () }
+    try { std.sys.write_text("saves/config.json", encoded)?; true } catch { _ => false }
 }
 
 pub fn GameConfig.enemy_dmg_mult(cfg: GameConfig) -> f32 {
