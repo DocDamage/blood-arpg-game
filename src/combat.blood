@@ -466,7 +466,7 @@ fn make_test_gs() -> ashen_veil.types.GameState {
     let enemies: Vec<ashen_veil.types.Enemy> = Vec.new()
     enemies.push(make_test_enemy(0, 80, 30))
     ashen_veil.types.GameState {
-        screen: 2, prev_screen: 2, title_cursor: 0, opt_cursor: 0, active_slot: 1,
+        screen: 2, prev_screen: 2, title_cursor: 0, opt_cursor: 0, opt_tab: 0, rebind_slot: -1, active_slot: 1,
         char_create: ashen_veil.party_gen.default_char_create(),
         cfg: ashen_veil.config.default_config(),
         zone: 1, active_hero: 0,

@@ -20,6 +20,16 @@ pub struct GameConfig {
     pub master_vol: i32          // 0..100
     pub ost_vol: i32             // 0..100
     pub sfx_vol: i32             // 0..100
+    pub key_attack: i32          // Default 74 (J)
+    pub key_skill: i32           // Default 75 (K)
+    pub key_guard: i32           // Default 340 (L-SHIFT)
+    pub key_dodge: i32           // Default 32 (SPACE)
+    pub key_interact: i32        // Default 69 (E)
+    pub key_swap: i32            // Default 258 (TAB)
+    pub key_familiar: i32        // Default 76 (L)
+    pub key_ult: i32             // Default 82 (R)
+    pub key_map: i32             // Default 77 (M)
+    pub key_crypt: i32           // Default 80 (P)
 }
 
 pub fn default_config() -> GameConfig {
@@ -42,7 +52,107 @@ pub fn default_config() -> GameConfig {
         master_vol: 85,
         ost_vol: 55,
         sfx_vol: 80,
+        key_attack: 74,
+        key_skill: 75,
+        key_guard: 340,
+        key_dodge: 32,
+        key_interact: 69,
+        key_swap: 258,
+        key_familiar: 76,
+        key_ult: 82,
+        key_map: 77,
+        key_crypt: 80,
     }
+}
+
+pub fn GameConfig.reset_keybinds(mut cfg: GameConfig) {
+    cfg.key_attack = 74
+    cfg.key_skill = 75
+    cfg.key_guard = 340
+    cfg.key_dodge = 32
+    cfg.key_interact = 69
+    cfg.key_swap = 258
+    cfg.key_familiar = 76
+    cfg.key_ult = 82
+    cfg.key_map = 77
+    cfg.key_crypt = 80
+}
+
+pub fn key_name(code: i32) -> str {
+    if code == 32 { "SPACE" }
+    else if code == 258 { "TAB" }
+    else if code == 257 { "ENTER" }
+    else if code == 259 { "BKSP" }
+    else if code == 340 { "L-SHIFT" }
+    else if code == 344 { "R-SHIFT" }
+    else if code == 341 { "L-CTRL" }
+    else if code == 345 { "R-CTRL" }
+    else if code == 342 { "L-ALT" }
+    else if code == 346 { "R-ALT" }
+    else if code == 265 { "UP" }
+    else if code == 264 { "DOWN" }
+    else if code == 263 { "LEFT" }
+    else if code == 262 { "RIGHT" }
+    else if code == 65 { "A" } else if code == 66 { "B" } else if code == 67 { "C" }
+    else if code == 68 { "D" } else if code == 69 { "E" } else if code == 70 { "F" }
+    else if code == 71 { "G" } else if code == 72 { "H" } else if code == 73 { "I" }
+    else if code == 74 { "J" } else if code == 75 { "K" } else if code == 76 { "L" }
+    else if code == 77 { "M" } else if code == 78 { "N" } else if code == 79 { "O" }
+    else if code == 80 { "P" } else if code == 81 { "Q" } else if code == 82 { "R" }
+    else if code == 83 { "S" } else if code == 84 { "T" } else if code == 85 { "U" }
+    else if code == 86 { "V" } else if code == 87 { "W" } else if code == 88 { "X" }
+    else if code == 89 { "Y" } else if code == 90 { "Z" }
+    else if code == 48 { "0" } else if code == 49 { "1" } else if code == 50 { "2" }
+    else if code == 51 { "3" } else if code == 52 { "4" } else if code == 53 { "5" }
+    else if code == 54 { "6" } else if code == 55 { "7" } else if code == 56 { "8" }
+    else if code == 57 { "9" }
+    else if code >= 290 && code <= 301 { "F${code - 289}" }
+    else { "KEY#$code" }
+}
+
+pub fn GameConfig.get_keybind(cfg: GameConfig, slot: i32) -> i32 {
+    if slot == 0 { cfg.key_attack }
+    else if slot == 1 { cfg.key_skill }
+    else if slot == 2 { cfg.key_guard }
+    else if slot == 3 { cfg.key_dodge }
+    else if slot == 4 { cfg.key_interact }
+    else if slot == 5 { cfg.key_swap }
+    else if slot == 6 { cfg.key_familiar }
+    else if slot == 7 { cfg.key_ult }
+    else if slot == 8 { cfg.key_map }
+    else { cfg.key_crypt }
+}
+
+pub fn GameConfig.set_keybind(mut cfg: GameConfig, slot: i32, code: i32) {
+    if slot == 0 { cfg.key_attack = code }
+    else if slot == 1 { cfg.key_skill = code }
+    else if slot == 2 { cfg.key_guard = code }
+    else if slot == 3 { cfg.key_dodge = code }
+    else if slot == 4 { cfg.key_interact = code }
+    else if slot == 5 { cfg.key_swap = code }
+    else if slot == 6 { cfg.key_familiar = code }
+    else if slot == 7 { cfg.key_ult = code }
+    else if slot == 8 { cfg.key_map = code }
+    else if slot == 9 { cfg.key_crypt = code }
+}
+
+pub fn GameConfig.glyph_for(cfg: GameConfig, mode: i32, action: str) -> str {
+    if mode == 1 || mode == 2 {
+        return glyph_label_preset(mode, cfg.controller_preset, action)
+    }
+    if action == "confirm" { "ENTER" }
+    else if action == "attack" { "${key_name(cfg.key_attack)}/LMB" }
+    else if action == "skill" { "${key_name(cfg.key_skill)}/RMB" }
+    else if action == "guard" { key_name(cfg.key_guard) }
+    else if action == "dodge" { key_name(cfg.key_dodge) }
+    else if action == "interact" { key_name(cfg.key_interact) }
+    else if action == "swap" { key_name(cfg.key_swap) }
+    else if action == "familiar" { key_name(cfg.key_familiar) }
+    else if action == "ult" { key_name(cfg.key_ult) }
+    else if action == "pause" { "ESC" }
+    else if action == "map" { key_name(cfg.key_map) }
+    else if action == "crypt" { key_name(cfg.key_crypt) }
+    else { "MMB" }
 }
 
 pub fn load_config() -> GameConfig needs { std.sys.Fs } {
@@ -225,6 +335,29 @@ pub fn glyph_label_preset(mode: i32, preset: i32, action: str) -> str {
 
 pub fn glyph_label(mode: i32, action: str) -> str {
     glyph_label_preset(mode, 0, action)
+}
+
+test "keybind get, set, reset, and glyph_for" {
+    let c = default_config()
+    assert key_name(c.key_attack) == "J"
+    assert key_name(c.key_dodge) == "SPACE"
+    assert c.glyph_for(3, "attack") == "J/LMB"
+
+    c.set_keybind(0, 70) // F
+    c.set_keybind(3, 341) // L-CTRL
+    assert c.get_keybind(0) == 70
+    assert c.get_keybind(3) == 341
+    assert c.glyph_for(3, "attack") == "F/LMB"
+    assert c.glyph_for(3, "dodge") == "L-CTRL"
+
+    let s = std.json.encode<GameConfig>(c)
+    let c2 = std.json.decode<GameConfig>(s)?
+    assert c2.key_attack == 70
+    assert c2.key_dodge == 341
+
+    c2.reset_keybinds()
+    assert c2.key_attack == 74
+    assert c2.key_dodge == 32
 }
 
 test "config defaults and json roundtrip" {

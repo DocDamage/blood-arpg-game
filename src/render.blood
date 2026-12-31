@@ -281,7 +281,67 @@ pub fn render_options_screen(gs: ashen_veil.types.GameState) needs { ashen_veil.
     ashen_veil.rl.Rl.begin_drawing()
     ashen_veil.rl.Rl.clear(0x0A0712FFu32)
 
-    ashen_veil.rl.draw_str("OPTIONS & FULL ACCESSIBILITY SUITE", 60, 28, c.text_scale_px(26), 0xE8C04EFFu32)
+    ashen_veil.rl.draw_str("OPTIONS & ACCESSIBILITY", 60, 26, c.text_scale_px(26), 0xE8C04EFFu32)
+
+    // Tab pills: General & Accessibility | Keybindings
+    let t0_sel = gs.opt_tab == 0
+    let t1_sel = gs.opt_tab == 1
+    ashen_veil.rl.Rl.draw_rect(660.0, 22.0, 275.0, 38.0, if t0_sel { 0x3A2454F5u32 } else { c.panel_bg() })
+    ashen_veil.rl.Rl.draw_rect_lines(660.0, 22.0, 275.0, 38.0, if t0_sel { 2.0 } else { 1.0 }, if t0_sel { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 })
+    ashen_veil.rl.draw_str("General & Accessibility", 682, 32, c.text_scale_px(15), if t0_sel { 0xFFE699FFu32 } else { 0xB8ACC8FFu32 })
+
+    ashen_veil.rl.Rl.draw_rect(948.0, 22.0, 272.0, 38.0, if t1_sel { 0x3A2454F5u32 } else { c.panel_bg() })
+    ashen_veil.rl.Rl.draw_rect_lines(948.0, 22.0, 272.0, 38.0, if t1_sel { 2.0 } else { 1.0 }, if t1_sel { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 })
+    ashen_veil.rl.draw_str("Keybindings (TAB)", 998, 32, c.text_scale_px(15), if t1_sel { 0xFFE699FFu32 } else { 0xB8ACC8FFu32 })
+
+    if gs.opt_tab == 1 {
+        let labels = [
+            "Light Attack",
+            "Heavy / Class Skill",
+            "Guard / Parry",
+            "Dodge Roll",
+            "Interact",
+            "Swap Active Hero",
+            "Summon Familiar",
+            "Resonance Ultimate",
+            "Quick World Map",
+            "Endless Crypt",
+        ]
+        let ki: u64 = 0
+        while ki < labels.len() {
+            let idx = ki.to_i32()
+            let col = idx / 5
+            let row = idx % 5
+            let sel = idx == gs.opt_cursor
+            let listening = idx == gs.rebind_slot
+            let rx: f32 = if col == 0 { 60.0 } else { 660.0 }
+            let ry = 92.0 + row.to_f32() * 72.0
+            let bg = if listening { 0x4E1B2CF5u32 } else if sel { 0x322048F0u32 } else { c.panel_bg() }
+            let border = if listening { 0xFF6677FFu32 } else if sel { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 }
+            ashen_veil.rl.Rl.draw_rect(rx, ry, 560.0, 56.0, bg)
+            ashen_veil.rl.Rl.draw_rect_lines(rx, ry, 560.0, 56.0, if sel || listening { 2.5 } else { 1.0 }, border)
+            ashen_veil.rl.draw_str(labels[ki].clone(), rx.to_i32() + 18, ry.to_i32() + 17, c.text_scale_px(16), if sel || listening { 0xFFE699FFu32 } else { 0xE0D8ECFFu32 })
+            let kstr = if listening { "PRESS ANY KEY... (ESC cancel)" } else { "[ ${ashen_veil.config.key_name(c.get_keybind(idx))} ]" }
+            ashen_veil.rl.draw_str(kstr, rx.to_i32() + 290, ry.to_i32() + 17, c.text_scale_px(15), if listening { 0xFF99AAFFu32 } else { 0x88DDFFFFu32 })
+            ki = ki + 1
+        }
+
+        // Row 10: Reset Keybinds to Defaults
+        let rst_sel = gs.opt_cursor == 10
+        ashen_veil.rl.Rl.draw_rect(140.0, 588.0, 400.0, 46.0, if rst_sel { 0x462030F5u32 } else { c.panel_bg() })
+        ashen_veil.rl.Rl.draw_rect_lines(140.0, 588.0, 400.0, 46.0, if rst_sel { 2.5 } else { 1.0 }, if rst_sel { 0xFF8877FFu32 } else { 0x5D4F6CAAu32 })
+        ashen_veil.rl.draw_str("[ Reset Keybinds to Defaults ]", 200, 601, c.text_scale_px(16), if rst_sel { 0xFFCCAAFFu32 } else { 0xE0D8ECFFu32 })
+
+        // Row 11: Save & Return
+        let save_sel = gs.opt_cursor == 11
+        ashen_veil.rl.Rl.draw_rect(580.0, 588.0, 520.0, 46.0, if save_sel { 0x3A2454F5u32 } else { c.panel_bg() })
+        ashen_veil.rl.Rl.draw_rect_lines(580.0, 588.0, 520.0, 46.0, if save_sel { 2.5 } else { 1.0 }, if save_sel { 0xE8C04EFFu32 } else { 0x5D4F6CAAu32 })
+        ashen_veil.rl.draw_str("[ Save & Return to Game (ESC / B) ]", 650, 601, c.text_scale_px(17), if save_sel { 0xFFE699FFu32 } else { 0xE0D8ECFFu32 })
+
+        ashen_veil.rl.draw_str("W/S: Navigate | ENTER/Click: Rebind Key | TAB: Switch Tab | ESC/B: Save & Return", 60, sh - 36, 15, 0x9AA6B6FFu32)
+        ashen_veil.rl.Rl.end_drawing()
+        return
+    }
 
     let diff_s = if c.difficulty == 0 { "Wanderer (Story)" } else if c.difficulty == 1 { "Ashen (Standard)" } else { "Eldritch (Hard)" }
     let cb_s = if c.colorblind == 0 { "Off" } else if c.colorblind == 1 { "Protanopia" } else if c.colorblind == 2 { "Deuteranopia" } else { "Tritanopia" }
@@ -330,7 +390,7 @@ pub fn render_options_screen(gs: ashen_veil.types.GameState) needs { ashen_veil.
     ashen_veil.rl.Rl.draw_rect_lines(380.0, 588.0, 520.0, 46.0, if save_sel { 2.5 } else { 1.0 }, if save_sel { 0xE8C04EFFu32 } else { 0x5D4F6CAAu32 })
     ashen_veil.rl.draw_str("[ Save & Return to Game (ESC / B) ]", 450, 601, c.text_scale_px(17), if save_sel { 0xFFE699FFu32 } else { 0xE0D8ECFFu32 })
 
-    ashen_veil.rl.draw_str("W/S: Navigate | A/D or Left/Right: Adjust Setting | ENTER/A: Next/Save | ESC/B: Save & Return", 60, sh - 36, 15, 0x9AA6B6FFu32)
+    ashen_veil.rl.draw_str("W/S: Navigate | A/D: Adjust | TAB: Keybindings | ENTER/A: Next/Save | ESC/B: Save & Return", 60, sh - 36, 15, 0x9AA6B6FFu32)
     ashen_veil.rl.Rl.end_drawing()
 }
 
@@ -1180,18 +1240,17 @@ fn render_hud(gs: ashen_veil.types.GameState, m: ashen_veil.world.ZoneMap, asset
         }
     }
 
-    // Auto-switching Xbox / PlayStation / Keyboard bottom prompt bar (respects Controller Preset & text_scale!)
+    // Auto-switching Xbox / PlayStation / Keyboard bottom prompt bar (respects custom keybinds, Controller Preset & text_scale!)
     let gm = gs.cfg.effective_glyphs(ashen_veil.rl.Rl.using_gamepad() != 0)
-    let cp = gs.cfg.controller_preset
-    let atk_g = ashen_veil.config.glyph_label_preset(gm, cp, "attack")
-    let skl_g = ashen_veil.config.glyph_label_preset(gm, cp, "skill")
-    let grd_g = ashen_veil.config.glyph_label_preset(gm, cp, "guard")
-    let ddg_g = ashen_veil.config.glyph_label_preset(gm, cp, "dodge")
-    let swp_g = ashen_veil.config.glyph_label_preset(gm, cp, "swap")
-    let fam_g = ashen_veil.config.glyph_label_preset(gm, cp, "familiar")
-    let ult_g = ashen_veil.config.glyph_label_preset(gm, cp, "ult")
-    let pau_g = ashen_veil.config.glyph_label_preset(gm, cp, "pause")
-    let cry_g = ashen_veil.config.glyph_label_preset(gm, cp, "crypt")
+    let atk_g = gs.cfg.glyph_for(gm, "attack")
+    let skl_g = gs.cfg.glyph_for(gm, "skill")
+    let grd_g = gs.cfg.glyph_for(gm, "guard")
+    let ddg_g = gs.cfg.glyph_for(gm, "dodge")
+    let swp_g = gs.cfg.glyph_for(gm, "swap")
+    let fam_g = gs.cfg.glyph_for(gm, "familiar")
+    let ult_g = gs.cfg.glyph_for(gm, "ult")
+    let pau_g = gs.cfg.glyph_for(gm, "pause")
+    let cry_g = gs.cfg.glyph_for(gm, "crypt")
     let bar_h = if gs.cfg.text_scale == 2 { 36 } else { 30 }
     let by = sh - bar_h
     ashen_veil.rl.Rl.draw_rect(0.0, by.to_f32(), sw.to_f32(), bar_h.to_f32(), 0x0C0814E6u32)

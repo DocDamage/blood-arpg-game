@@ -33,6 +33,7 @@ static float g_sfx_vol = 0.80f;
 static RenderTexture2D g_canvas;
 static int g_canvas_ready = 0;
 static int g_using_gamepad = 0;
+static int g_last_key_pressed = 0;
 static int g_stick_nav_x = 0;
 static int g_stick_nav_y = 0;
 static float g_stick_rep_x = 0.0f;
@@ -387,8 +388,9 @@ int32_t rlb_should_close(void) {
 float rlb_get_frame_time(void) {
     float dt = GetFrameTime();
     if (dt > 0.05f) dt = 0.05f;
-    // Update last-input device tracker
-    if (GetKeyPressed() != 0 || IsMouseButtonPressed(0) || IsMouseButtonPressed(1)) {
+    // Update last-input device tracker and capture single-frame key press for rebinding
+    g_last_key_pressed = GetKeyPressed();
+    if (g_last_key_pressed != 0 || IsMouseButtonPressed(0) || IsMouseButtonPressed(1)) {
         g_using_gamepad = 0;
     }
     g_stick_pulse[0] = 0;
@@ -663,6 +665,10 @@ int32_t rlb_is_key_down(int32_t key) {
 
 int32_t rlb_is_key_pressed(int32_t key) {
     return IsKeyPressed(key) ? 1 : 0;
+}
+
+int32_t rlb_last_key_pressed(void) {
+    return g_last_key_pressed;
 }
 
 int32_t rlb_mouse_x(void) {

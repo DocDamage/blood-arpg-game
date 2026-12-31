@@ -239,6 +239,8 @@ pub struct GameState {
     pub prev_screen: i32
     pub title_cursor: i32
     pub opt_cursor: i32
+    pub opt_tab: i32
+    pub rebind_slot: i32
     pub active_slot: i32
     pub char_create: ashen_veil.party_gen.CharCreateState
     pub cfg: ashen_veil.config.GameConfig

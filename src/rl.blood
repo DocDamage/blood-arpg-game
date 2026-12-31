@@ -47,6 +47,7 @@ pub extern service Rl {
     fn measure_text(text: std.ffi.CStr, size: i32) -> i32 = "rlb_measure_text"
     fn is_key_down(key: i32) -> i32 = "rlb_is_key_down"
     fn is_key_pressed(key: i32) -> i32 = "rlb_is_key_pressed"
+    fn last_key_pressed() -> i32 = "rlb_last_key_pressed"
     fn mouse_x() -> i32 = "rlb_mouse_x"
     fn mouse_y() -> i32 = "rlb_mouse_y"
     fn is_mouse_pressed(btn: i32) -> i32 = "rlb_is_mouse_pressed"

@@ -574,11 +574,109 @@ pub fn handle_oot_menu_input(mut gs: ashen_veil.types.GameState, realm_maps: Vec
 }
 
 pub fn handle_options_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl, std.sys.Fs } {
-    let total_rows: i32 = 19
+    // Active key-capture mode when rebinding a keyboard action
+    if gs.rebind_slot >= 0 {
+        let pressed = ashen_veil.rl.Rl.last_key_pressed()
+        if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+            gs.rebind_slot = -1
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        } else if pressed != 0 && pressed != ashen_veil.rl.key_escape() {
+            gs.cfg.set_keybind(gs.rebind_slot, pressed)
+            gs.rebind_slot = -1
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        }
+        return
+    }
+
     let mx = ashen_veil.rl.Rl.mouse_x()
     let my = ashen_veil.rl.Rl.mouse_y()
     let lclick = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
     let rclick = ashen_veil.rl.Rl.is_mouse_pressed(1) != 0
+
+    // Tab switching via TAB / LB / RB or clicking tab pills
+    let tab_toggle = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_tab()) != 0
+        || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0
+        || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rb()) != 0
+    if lclick && my >= 22 && my <= 60 {
+        if mx >= 660 && mx <= 935 && gs.opt_tab != 0 {
+            gs.opt_tab = 0
+            gs.opt_cursor = 0
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            return
+        } else if mx >= 948 && mx <= 1220 && gs.opt_tab != 1 {
+            gs.opt_tab = 1
+            gs.opt_cursor = 0
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            return
+        }
+    }
+    if tab_toggle {
+        gs.opt_tab = if gs.opt_tab == 0 { 1 } else { 0 }
+        gs.opt_cursor = 0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+
+    if gs.opt_tab == 1 {
+        let total_krows: i32 = 12
+        let mouse_act = false
+        if my >= 92 && my < 92 + 5 * 72 {
+            let row = (my - 92) / 72
+            if (my - 92) % 72 <= 56 && row >= 0 && row < 5 {
+                if lclick && mx >= 60 && mx <= 620 {
+                    gs.opt_cursor = row
+                    mouse_act = true
+                } else if lclick && mx >= 660 && mx <= 1220 {
+                    gs.opt_cursor = 5 + row
+                    mouse_act = true
+                }
+            }
+        } else if lclick && my >= 588 && my <= 634 {
+            if mx >= 140 && mx <= 540 {
+                gs.opt_cursor = 10
+                mouse_act = true
+            } else if mx >= 580 && mx <= 1100 {
+                gs.opt_cursor = 11
+                mouse_act = true
+            }
+        }
+
+        if ashen_veil.rl.menu_up() {
+            gs.opt_cursor = (gs.opt_cursor + total_krows - 1) % total_krows
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ashen_veil.rl.menu_down() {
+            gs.opt_cursor = (gs.opt_cursor + 1) % total_krows
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        let back = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
+        let confirm = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+
+        if back || ((confirm || mouse_act) && gs.opt_cursor == 11) {
+            if !ashen_veil.config.save_config(gs.cfg) {
+                gs.banner_text = "FAILED TO SAVE SETTINGS!"
+                gs.banner_timer = 3.0
+            }
+            ashen_veil.rl.Rl.set_volumes(gs.cfg.master_vol.to_f32() / 100.0, gs.cfg.ost_vol.to_f32() / 100.0, gs.cfg.sfx_vol.to_f32() / 100.0)
+            gs.opt_tab = 0
+            gs.rebind_slot = -1
+            gs.screen = gs.prev_screen
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            return
+        }
+        if confirm || mouse_act {
+            if gs.opt_cursor >= 0 && gs.opt_cursor < 10 {
+                gs.rebind_slot = gs.opt_cursor
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            } else if gs.opt_cursor == 10 {
+                gs.cfg.reset_keybinds()
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            }
+        }
+        return
+    }
+
+    let total_rows: i32 = 19
     let mouse_delta: i32 = 0
     let mouse_save = false
 

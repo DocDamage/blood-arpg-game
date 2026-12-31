@@ -67,7 +67,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     let gp_fam_btn = if classic_gp { ashen_veil.rl.gp_lt() } else { ashen_veil.rl.gp_x() }
 
     // Swap Hero (Tab / Q / Gamepad A or RB)
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_tab()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_q()) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_swap_btn) != 0 {
+    if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_swap) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_q()) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_swap_btn) != 0 {
         if gs.heroes[comp].hp > 0 {
             gs.active_hero = comp.to_i32()
             act = comp
@@ -100,8 +100,8 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Guard & Perfect Parry (Left Shift / Gamepad LB)
-    let guard_pressed = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_left_shift()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0
-    let guard_down = ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_left_shift()) != 0 || ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0
+    let guard_pressed = ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_guard) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0
+    let guard_down = ashen_veil.rl.Rl.is_key_down(gs.cfg.key_guard) != 0 || ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0
     if guard_pressed {
         gs.heroes[act].parry_timer = gs.cfg.parry_window_sec()
         if gs.cfg.toggle_guard {
@@ -113,13 +113,13 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Resonance Ultimate (R / LB+RB)
-    let ult_press = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_r()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rb()) != 0)
+    let ult_press = ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_ult) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rb()) != 0)
     if ult_press {
         ashen_veil.combat_skills.trigger_resonance_ultimate(mut gs)
     }
 
     // Dodge Roll (Space / Gamepad B)
-    let dodge_press = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_space()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
+    let dodge_press = ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_dodge) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
     if dodge_press && gs.heroes[act].dodge_cd <= 0.0 && gs.heroes[act].dodge_timer <= 0.0 {
         let ddx = if ilen > 0.01 { ix } else { ashen_veil.types.facing_dx(gs.heroes[act].facing) }
         let ddy = if ilen > 0.01 { iy } else { ashen_veil.types.facing_dy(gs.heroes[act].facing) }
@@ -139,9 +139,9 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
 
     // Light Combo (J / LMB / Gamepad Attack; supports Hold-to-Combo & Auto-Target Assist!)
     let atk_trig = if gs.cfg.hold_to_combo {
-        ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_j()) != 0 || ashen_veil.rl.Rl.is_mouse_down(0) != 0 || ashen_veil.rl.Rl.gp_down(gp_atk_btn) != 0
+        ashen_veil.rl.Rl.is_key_down(gs.cfg.key_attack) != 0 || ashen_veil.rl.Rl.is_mouse_down(0) != 0 || ashen_veil.rl.Rl.gp_down(gp_atk_btn) != 0
     } else {
-        ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_j()) != 0 || ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_atk_btn) != 0
+        ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_attack) != 0 || ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_atk_btn) != 0
     }
     if atk_trig && !ult_press {
         // Face locked target if locked, or auto-target nearest enemy within 180px if auto_target_assist is ON
@@ -170,7 +170,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Slow-Mo 4-Slot Spell/Skill Radial Wheel (Hold K / Skill btn to select, tap to quick-cast!)
-    let skill_down = ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_k()) != 0 || ashen_veil.rl.Rl.gp_down(gp_skill_btn) != 0
+    let skill_down = ashen_veil.rl.Rl.is_key_down(gs.cfg.key_skill) != 0 || ashen_veil.rl.Rl.gp_down(gp_skill_btn) != 0
     if skill_down {
         gs.wheel_hold_time = gs.wheel_hold_time + dt
         if gs.wheel_hold_time > 0.18 {
@@ -208,7 +208,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Summon Spectral Familiar (L / Gamepad Familiar)
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_l()) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_fam_btn) != 0 {
+    if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_familiar) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_fam_btn) != 0 {
         ashen_veil.combat_skills.trigger_summon_familiar(mut gs)
     }
 

@@ -297,11 +297,11 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                             if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_i()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_start()) != 0 {
                                 gs.ui_mode = 3
                                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
-                            } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_m()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_select()) != 0 {
+                            } else if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_map) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_select()) != 0 {
                                 gs.ui_mode = 3
                                 gs.oot_page = 2
                                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
-                            } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_e()) != 0 || ashen_veil.rl.Rl.gp_pressed(if gs.cfg.controller_preset == 1 { ashen_veil.rl.gp_a() } else { ashen_veil.rl.gp_y() }) != 0 {
+                            } else if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_interact) != 0 || ashen_veil.rl.Rl.gp_pressed(if gs.cfg.controller_preset == 1 { ashen_veil.rl.gp_a() } else { ashen_veil.rl.gp_y() }) != 0 {
                                 if gs.zone >= 0 && gs.zone.to_u64() < realm_maps.len() {
                                     let zi = gs.zone.to_u64()
                                     let cm = realm_maps[zi].clone()
@@ -312,7 +312,7 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 } else {
                                     ashen_veil.menus.handle_interact(mut gs, mut cold_map, realm_maps.clone())
                                 }
-                            } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_p()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_l3()) != 0 {
+                            } else if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_crypt) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_l3()) != 0 {
                                 gs.crypt_floor = gs.crypt_floor + 1
                                 if gs.crypt_floor > gs.deepest_crypt { gs.deepest_crypt = gs.crypt_floor }
                                 let seed = ashen_veil.types.next_rand(mut gs)
@@ -400,7 +400,7 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 }
                             }
                         } else if gs.ui_mode == 1 {
-                            if ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_e()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0 {
+                            if ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 || ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_interact) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0 {
                                 gs.ui_mode = 0
                                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
                             }

@@ -517,6 +517,8 @@ pub fn create_initial_state(
         prev_screen: 0,
         title_cursor: 0,
         opt_cursor: 0,
+        opt_tab: 0,
+        rebind_slot: -1,
         active_slot: 1,
         char_create: ashen_veil.party_gen.default_char_create(),
         cfg: cfg.clone(),
