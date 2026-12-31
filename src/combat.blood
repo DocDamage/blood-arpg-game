@@ -348,6 +348,7 @@ pub fn damage_enemy_ext(
     let leg_k = ashen_veil.builds.legendary_ability_kind(gs.heroes[act], gs.inv.bag.clone())
     if leg_k == 3 { mult_pct = mult_pct + 20 }
     let actual = (dmg * mult_pct) / 100
+    actual = (actual * ashen_veil.endgame.mutator_hero_dmg_pct(gs.veil_mutator)) / 100
     if leg_k == 1 { actual = actual + 8 }
     else if leg_k == 2 {
         gs.heroes[act].mp = gs.heroes[act].mp + 5
@@ -608,7 +609,8 @@ pub fn damage_enemy_ext(
         }
         spawn_particles(mut gs, ex, ey, 22, 0xA3182AFFu32, 140.0)
         gs.drops.push(ashen_veil.types.LootDrop { x: ex, y: ey, kind: 0, amount: gold, bob: 0.0 })
-        gs.drops.push(ashen_veil.types.LootDrop { x: ex - 14.0, y: ey + 6.0, kind: 3, amount: if was_boss { 25 } else { 4 }, bob: 0.6 })
+        let shard_drop = (if was_boss { 25 } else { 4 }) * ashen_veil.endgame.mutator_shard_mult(gs.veil_mutator)
+        gs.drops.push(ashen_veil.types.LootDrop { x: ex - 14.0, y: ey + 6.0, kind: 3, amount: shard_drop, bob: 0.6 })
         let roll = ashen_veil.types.rand_range(mut gs, 0, 100)
         if roll < 42 || was_boss {
             let gear_drop = ashen_veil.types.LootDrop { x: ex + 18.0, y: ey + 8.0, kind: 4, amount: if was_boss { 1 } else { 0 }, bob: 1.5 }
@@ -726,6 +728,7 @@ pub fn damage_hero(mut gs: ashen_veil.types.GameState, hi: u64, raw_dmg: i32, at
     }
 
     let scaled = (raw_dmg.to_f32() * gs.cfg.enemy_dmg_mult()).to_i32()
+    scaled = (scaled * ashen_veil.endgame.mutator_enemy_dmg_pct(gs.veil_mutator)) / 100
     if gs.zone == 5 && gs.realm_mech_state == 1 { scaled = (scaled * 75) / 100 }
     let def = gs.heroes[hi].total_def()
     let dmg = scaled - (def / 2)
@@ -806,6 +809,8 @@ pub fn damage_hero(mut gs: ashen_veil.types.GameState, hi: u64, raw_dmg: i32, at
             gs.heroes[1].hp = gs.heroes[1].eff_max_hp()
             gs.heroes[1].mp = gs.heroes[1].eff_max_mp()
             gs.enemies = Vec.new<ashen_veil.types.Enemy>()
+            gs.gauntlet_wave = 0
+            gs.boss_engaged = false
             gs.banner_text = "SPARRING KO - RECOVERED!"
             gs.banner_timer = 2.4
         } else {
@@ -934,6 +939,9 @@ fn make_test_gs() -> ashen_veil.types.GameState {
         moral_alignment: 0, story_choices: Vec.filled<i32>(3, 0), companion_quest_stage: 0, lore_found: 0,
         banter_speaker: 0, banter_text: "", banter_timer: 0.0, banter_cd: 8.0,
         story_scene_id: 0, story_cursor: 0, realm_corrupted: Vec.filled<bool>(20, false),
+        veil_mutator: 0, gauntlet_wave: 0, gauntlet_best: 0, endgame_cursor: 0, endgame_msg: "",
+        show_profiler: false, fps_cap: 120, prof_ms: 8.3, prof_peak_ms: 8.3,
+        prof_samples: Vec.filled<f32>(40, 8.3), prof_head: 0,
     }
 }
 

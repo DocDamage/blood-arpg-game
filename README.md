@@ -4,10 +4,17 @@ A top-down dark-fantasy action RPG written in **Blood**, powered by **raylib** (
 
 ## Features
 
-- **Dual-hero party system** with class/subjob/promotion branches, companion stances, and instant hero swapping
-- **20 handcrafted realms** (`assets/levels/ashen_veil.ldtk`) plus a procedural endless crypt with A* pathfinding
-- **Action combat** with light/heavy attacks, class arts, resonance ultimates, poise breaks, parrying, dodge rolls, and status effects
-- **2D normal-mapped & emissive sprite lighting** via a custom raylib fragment shader (`csrc/rl_bridge.c`)
+- **10 distinct weapon movesets** (Sword, Greatsword, Daggers, Spear, Warhammer, Scythe, Bow, Staff, Whip, Gauntlets) with 8-direction aiming/attacks, L/H branching combos, Lv.1-3 charged attacks, launchers/aerials/ground slams, wall slams, perfect-dodge slow-mo, staggered executions, swept weapon trails, hit-stop, shake/rumble, and destructible props
+- **Signature dual-hero combat system** with tag attacks, companion assist attacks (`F`), lethal rescue counters, combo transfers, 5 cross-hero combined spells, Bond Ranks 1-5, and pairing-specific choreographed Dual Ultimates
+- **8-direction character rendering & living environments**: SpriteKiln 8-dir hero atlases with normal & emissive maps, 16 dynamic lights, 180s day/night cycle, biome weather, swaying grass/foliage, water ripples, directional shadows, and foreground prop occlusion fade
+- **Dark-fantasy HUD & menus**: gothic ornate gauges, hero portraits, vertical Resonance conduit, contextual floating prompts, hold-to-open radial ability wheel, toggleable `[H]` controls reference card, aged Parchment World Atlas (with Corrupted Realms toggle), and animated Bestiary Specimen Chamber
+- **Living Ashen Sanctuary** with 11 interactive town stations (Blacksmith Forge, Training Arena, Fishing Pond, Ashen Tankard Tavern, Adventurers' Guild, Alchemist Garden, Church & Shrine, Monster Lab, Player Cottage, Familiar Sanctuary, Underground Black Market), day/night NPC schedules, affinity, and 5 Town Restoration tiers
+- **Deep enemy ecosystem & 3-phase bosses**: patrols, sleeping ambushes, sound investigation, shield bearers, flanking hounds, retreating healers, morale flee, rival factions, 5 elite mutations, and bosses with destructible armor, severable limbs, transformations, and unique boss weapons
+- **Metroidvania traversal (11 abilities)** including Double Jump, Air Dash, Veil Gliding, Grappling Hook, Boulder Break, Wall Climb, Swim & Dive, Spirit Walk, Shadow Blink, Time Field, and Creature Morph
+- **20 mechanically unique realms** (`assets/levels/ashen_veil.ldtk`) with per-realm mechanics & `[G]` actions (plus Corrupted Realm variants) and a procedural endless crypt with A* pathfinding
+- **Deep character builds (`[B]`)**: 10-weapon mastery trees, 4 skill tree branches (`Warfare`, `Bastion`, `Arcana`, `Veilcraft`), socketable runes, legendary ability modifiers, `+5` weapon evolution, and Tier-3 / hidden / NG+ promotions
+- **Story Chronicle (`[N]`) & replayability**: Beneath-One awakening meter, companion pact questline, live party banter, environmental lore, moral choices that physically shift the Sanctuary, and 3 distinct endings
+- **Endgame Veil Gate (`[F2]`) & 120 FPS performance**: 4-wave Boss Rush Gauntlet culminating in secret superboss *The Crownless Beneath-One*, 4 Veil Mutators, `128px` spatial partitioning, object pool budget guards, 120 FPS default target, and `[F3]` live performance profiler
 - **Accessibility & QOL options**: colorblind palettes, high-contrast mode, text scaling, reduced motion, configurable combat speed & parry windows, auto-target assist, visual sound cues, and Xbox/PlayStation/Keyboard glyph modes
 
 ## Prerequisites
@@ -47,25 +54,35 @@ Runs `blood check`, `blood test`, builds `ashen_veil.exe` in release mode, and p
 | --- | --- | --- | --- |
 | Move | `W A S D` | Left Stick | Left Stick |
 | Light Attack | `J` / `LMB` | `RB` / `R1` | `X` / `Square` |
-| Skill / Heavy Art | `K` / `RMB` | `RT` / `R2` | `Y` / `Triangle` |
+| Heavy / Charge Attack (Lv.1-3) | `U` / `RMB` | `RT` / `R2` | `Y` / `Triangle` |
+| Skill / Hold Radial Wheel | `K` | `RT` (hold) | `Y` (hold) |
 | Guard / Parry | `Shift` | `LB` / `L1` | `LB` / `L1` |
-| Dodge | `Space` | `B` / `Circle` | `B` / `Circle` |
-| Interact | `E` | `Y` / `Triangle` | `A` / `Cross` |
-| Swap Hero | `Tab` | `A` / `Cross` | `RB` / `R1` |
+| Dodge / Air Dash | `Space` | `B` / `Circle` | `B` / `Circle` |
+| Interact / Execute Staggered | `E` | `Y` / `Triangle` | `A` / `Cross` |
+| Companion Assist | `F` | — | — |
+| Tag Attack & Swap Hero | `Tab` / `Q` | `A` / `Cross` | `RB` / `R1` |
+| Solo / Dual Ultimate | `R` | `LB + RB` / `L1 + R1` | `LB + RB` / `L1 + R1` |
 | Summon Familiar | `L` | `X` / `Square` | `LT` / `L2` |
-| Resonance Ultimate | `R` | `LB + RB` / `L1 + R1` | `LB + RB` / `L1 + R1` |
+| Jump / Double Jump / Glide | `Z` | — | — |
+| Cycle / Use Veil Relic | `C` / `V` | — | — |
+| Realm Mechanic Action | `G` | — | — |
+| Builds & Mastery Sheet | `B` | — | — |
+| Story Chronicle & Decisions | `N` | — | — |
+| Toggle Controls Reference | `H` | — | — |
 | Lock-On | `MMB` | `R3` | `R3` |
 | Quick Map | `M` | `View` / `Touchpad` | `View` / `Touchpad` |
 | Endless Crypt | `P` | `L3` | `L3` |
 | Pause Menu | `Esc` | `Start` / `Options` | `Start` / `Options` |
+| Endgame Veil Gate | `F2` | — | — |
+| Performance Profiler | `F3` | — | — |
 | Toggle Fullscreen | `F11` | — | — |
 
 ## Project Structure
 
-- `src/` — Game source in Blood (`main.blood`, `spawning.blood`, `menus.blood`, `combat.blood`, `combat_skills.blood`, `combat_heroes.blood`, `combat_enemies.blood`, `render.blood`, `world.blood`, `procgen.blood`, `gear.blood`, `party_gen.blood`, `ldtk.blood`, `saves.blood`, `config.blood`, `types.blood`, `rl.blood`, `ecs.blood`)
+- `src/` — 33 modular game source files in Blood (`builds.blood`, `combat.blood`, `combat_ai.blood`, `combat_dual.blood`, `combat_enemies.blood`, `combat_heroes.blood`, `combat_skills.blood`, `combat_weapons.blood`, `combat_weapons_ext.blood`, `config.blood`, `ecs.blood`, `endgame.blood`, `gear.blood`, `ldtk.blood`, `main.blood`, `menus.blood`, `narrative.blood`, `party_gen.blood`, `perf.blood`, `procgen.blood`, `realm_mechanics.blood`, `render.blood`, `render_env.blood`, `render_menus.blood`, `render_sanctuary.blood`, `render_ui.blood`, `rl.blood`, `sanctuary.blood`, `saves.blood`, `spawning.blood`, `traversal.blood`, `types.blood`, `world.blood`)
 - `csrc/` — Native C FFI bridges for raylib (`rl_bridge.c`) and flecs (`ecs_bridge.c`)
 - `vendor/` — Vendored C dependencies (`raylib`, `flecs`)
-- `sprites/` — Exported 4-direction sprite atlases, JSON metadata, normal maps, and emissive maps
+- `sprites/` — Exported 8-direction hero sprite atlases (and 4-direction NPC/enemy atlases), JSON metadata, normal maps, and emissive maps
 - `art/` — SpriteKiln character YAML specs (`art/specs/`) and asset pipeline scripts
 - `assets/` — Runtime level data (`ashen_veil.ldtk`), realm tilesets/props, UI font/icons, VFX sheets, SFX, and OST tracks
 - `scripts/` — Release packaging script (`package_release.ps1`)

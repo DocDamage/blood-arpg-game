@@ -27,6 +27,15 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
     }
 
     if gs.zone == 0 {
+        // Check Endgame Veil Gate at the central Sanctuary Well (Boss Rush & Mutators)
+        if ashen_veil.endgame.near_sanctuary_well(gs) {
+            gs.ui_mode = 9
+            gs.endgame_cursor = 0
+            gs.endgame_msg = ""
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            return
+        }
+
         // Check Living Sanctuary stations (Blacksmith, Arena, Pond, Tavern, Guild, Garden, Church, Lab, Cottage, Familiar, Black Market)
         let sid = ashen_veil.sanctuary.nearest_sanctuary_station(gs)
         if sid >= 0 {

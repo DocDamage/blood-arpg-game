@@ -734,6 +734,17 @@ pub fn create_initial_state(
         story_scene_id: 0,
         story_cursor: 0,
         realm_corrupted: Vec.filled<bool>(20, false),
+        veil_mutator: 0,
+        gauntlet_wave: 0,
+        gauntlet_best: 0,
+        endgame_cursor: 0,
+        endgame_msg: "",
+        show_profiler: false,
+        fps_cap: 120,
+        prof_ms: 8.3,
+        prof_peak_ms: 8.3,
+        prof_samples: Vec.filled<f32>(40, 8.3),
+        prof_head: 0,
     }
     ashen_veil.combat.apply_equipment_bonuses(mut gs)
     gs.heroes[0].hp = gs.heroes[0].eff_max_hp()

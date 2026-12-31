@@ -1,0 +1,255 @@
+namespace ashen_veil.endgame
+
+// ---------------------------------------------------------------------------
+// Veil Replayability Mutators (Unit Tested)
+// ---------------------------------------------------------------------------
+
+pub fn mutator_name(m: i32) -> str {
+    if m == 1 { "Glass Cannon (+50% Hero & Enemy DMG)" }
+    else if m == 2 { "Turbo Veil (1.25x Speed)" }
+    else if m == 3 { "Boss Chaos (2x Ash Shards)" }
+    else { "None (Standard)" }
+}
+
+pub fn mutator_hero_dmg_pct(m: i32) -> i32 {
+    if m == 1 { 150 } else { 100 }
+}
+
+pub fn mutator_enemy_dmg_pct(m: i32) -> i32 {
+    if m == 1 { 150 } else { 100 }
+}
+
+pub fn mutator_speed_mult(m: i32) -> f32 {
+    if m == 2 { 1.25 } else { 1.0 }
+}
+
+pub fn mutator_shard_mult(m: i32) -> i32 {
+    if m == 3 { 2 } else { 1 }
+}
+
+// ---------------------------------------------------------------------------
+// Boss Rush Gauntlet & Secret Superboss ("The Crownless Beneath-One")
+// ---------------------------------------------------------------------------
+
+pub fn gauntlet_wave_name(wave: i32) -> str {
+    if wave == 1 { "The Ashen Warden" }
+    else if wave == 2 { "Blood Matriarch Vespera" }
+    else if wave == 3 { "The Hollow Sovereign" }
+    else if wave == 4 { "The Crownless Beneath-One" }
+    else { "Inactive" }
+}
+
+pub fn near_sanctuary_well(gs: ashen_veil.types.GameState) -> bool {
+    if gs.zone != 0 { return false }
+    let act = gs.active_hero.to_u64()
+    if act >= gs.heroes.len() { return false }
+    let ts = ashen_veil.world.tile_size()
+    let dx = gs.heroes[act].x - (17.5 * ts)
+    let dy = gs.heroes[act].y - (8.5 * ts)
+    ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 70.0
+}
+
+pub fn spawn_gauntlet_wave(
+    mut gs: ashen_veil.types.GameState,
+    wave: i32,
+    assets: ashen_veil.types.SpriteAssets
+) needs { ashen_veil.ecs.Ecs, ashen_veil.rl.Rl } {
+    let ts = ashen_veil.world.tile_size()
+    let bx = 17.5 * ts
+    let by = 11.2 * ts
+    ashen_veil.spawning.despawn_enemy_ecs(gs.enemies.clone())
+    gs.enemies = Vec.new<ashen_veil.types.Enemy>()
+
+    let bname = gauntlet_wave_name(wave)
+    let hp: i32 = if wave == 4 { 820 } else if wave == 3 { 560 } else if wave == 2 { 460 } else { 380 }
+    let atk: i32 = if wave == 4 { 34 } else if wave == 3 { 28 } else if wave == 2 { 25 } else { 22 }
+    let tex: i32 = if wave == 4 { assets.architect } else if wave == 3 { assets.sovereign } else if wave == 2 { assets.vespera } else { assets.warden }
+    let bid: i32 = if wave == 4 { 102 } else if wave == 3 { 101 } else if wave == 2 { 100 } else { 99 }
+    let arm: i32 = if wave == 4 { 260 } else { hp / 3 }
+    let limb: i32 = if wave == 4 { 200 } else { hp / 4 }
+    let tint: u32 = if wave == 4 { 0xFF88CCFFu32 } else { 0xFFFFFFFFu32 }
+    let eid = ashen_veil.ecs.Ecs.spawn(bx, by, hp, hp, 2, 1, atk, 12)
+
+    gs.enemies.push(ashen_veil.types.Enemy {
+        id: bid, kind: 3, name: bname.clone(),
+        x: bx, y: by, home_x: bx, home_y: by,
+        vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+        hp, max_hp: hp, poise: 150 + wave * 20, max_poise: 150 + wave * 20, stagger_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+        atk, speed: 96.0 + wave.to_f32() * 5.0, xp_reward: 180 + wave * 80, gold_reward: 120 + wave * 60,
+        atk_cd: 1.2, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+        hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: true,
+        tint, attack_proc: if wave == 4 { 3 } else if wave == 2 { 1 } else { 2 },
+        z: 0.0, vz: 0.0, air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0,
+        suspend_timer: 0.0, last_hit_hero: -1,
+        ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+        faction: 0, mutation: if gs.veil_mutator == 3 { 3 } else { 0 }, heal_cd: 0.0,
+        boss_phase: 1, boss_armor: arm, boss_max_armor: arm,
+        boss_limb_hp: limb, boss_max_limb_hp: limb, boss_weakness: 5,
+        tex_id: tex, frame_size: 80, ecs_id: eid,
+    })
+
+    gs.gauntlet_wave = wave
+    gs.boss_engaged = true
+    gs.boss_summoned_add = false
+    gs.ui_mode = 0
+    gs.banner_text = "GAUNTLET WAVE $wave/4: $bname!"
+    gs.banner_timer = 3.2
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+}
+
+pub fn update_gauntlet(
+    mut gs: ashen_veil.types.GameState,
+    assets: ashen_veil.types.SpriteAssets
+) needs { ashen_veil.ecs.Ecs, ashen_veil.rl.Rl } {
+    if gs.gauntlet_wave < 1 { return }
+    if ashen_veil.render_ui.has_alive_enemy(gs.enemies.clone()) { return }
+
+    let w = gs.gauntlet_wave
+    if w > gs.gauntlet_best { gs.gauntlet_best = w }
+
+    if w < 4 {
+        let hi: u64 = 0
+        while hi < gs.heroes.len() {
+            let mhp = gs.heroes[hi].eff_max_hp()
+            let mmp = gs.heroes[hi].eff_max_mp()
+            gs.heroes[hi].hp = gs.heroes[hi].hp + mhp / 2
+            if gs.heroes[hi].hp > mhp { gs.heroes[hi].hp = mhp }
+            gs.heroes[hi].mp = gs.heroes[hi].mp + mmp / 2
+            if gs.heroes[hi].mp > mmp { gs.heroes[hi].mp = mmp }
+            hi = hi + 1
+        }
+        spawn_gauntlet_wave(mut gs, w + 1, assets)
+    } else {
+        gs.gauntlet_wave = 0
+        gs.boss_engaged = false
+        ashen_veil.sanctuary.heal_party_full(mut gs)
+        gs.inv.gold = gs.inv.gold + 500
+        gs.inv.ash_shards = gs.inv.ash_shards + 100
+        let nid = gs.inv.next_item_id
+        gs.inv.next_item_id = nid + 1
+        gs.inv.bag.push(ashen_veil.gear.GearItem {
+            id: nid, name: "Crown of the Beneath-One", slot: 2, weapon_class: 0,
+            rarity: 3, set_id: 2, atk: 10, def: 10, mag: 10, hp_bonus: 60, mp_bonus: 40,
+            status_proc: 5, upgrade_lvl: 1,
+        })
+        gs.banner_text = "SUPERBOSS VANQUISHED! Claimed Crown of the Beneath-One!"
+        gs.banner_timer = 4.5
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Endgame Veil Gate Modal (ui_mode == 9, [F2] or [E] at Sanctuary Well)
+// ---------------------------------------------------------------------------
+
+pub fn handle_endgame_modal_input(
+    mut gs: ashen_veil.types.GameState,
+    assets: ashen_veil.types.SpriteAssets
+) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_f2()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        gs.ui_mode = 0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.menu_up() {
+        gs.endgame_cursor = (gs.endgame_cursor + 3) % 4
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.endgame_cursor = (gs.endgame_cursor + 1) % 4
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let click_ok = false
+    if ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 && mx >= 300 && mx <= 980 && my >= 248 && my < 248 + 4 * 48 {
+        let row = (my - 248) / 48
+        if row >= 0 && row < 4 {
+            gs.endgame_cursor = row
+            click_ok = true
+        }
+    }
+    let ok = click_ok || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+    if !ok { return }
+
+    if gs.endgame_cursor == 0 {
+        spawn_gauntlet_wave(mut gs, 1, assets)
+    } else if gs.endgame_cursor == 1 {
+        spawn_gauntlet_wave(mut gs, 4, assets)
+    } else if gs.endgame_cursor == 2 {
+        gs.veil_mutator = (gs.veil_mutator + 1) % 4
+        gs.endgame_msg = "Active Mutator: ${mutator_name(gs.veil_mutator)}"
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    } else {
+        ashen_veil.perf.toggle_target_fps(mut gs)
+        gs.show_profiler = true
+        gs.endgame_msg = "FPS Target set to ${gs.fps_cap} FPS (Profiler ON [F3])"
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+}
+
+pub fn render_endgame_modal(
+    gs: ashen_veil.types.GameState,
+    assets: ashen_veil.types.SpriteAssets,
+    sw: i32,
+    sh: i32
+) needs { ashen_veil.rl.Rl } {
+    let bw: f32 = 680.0
+    let bh: f32 = 390.0
+    let bx = (sw.to_f32() - bw) * 0.5
+    let by = (sh.to_f32() - bh) * 0.5
+
+    ashen_veil.rl.Rl.draw_rect(0.0, 0.0, sw.to_f32(), sh.to_f32(), 0x05030BD4u32)
+    ashen_veil.render_ui.draw_gothic_panel(bx, by, bw, bh, gs.cfg.panel_bg(), 0xE8C04EFFu32, 0xFF88CCFFu32)
+    ashen_veil.render_ui.draw_portrait_medallion(assets.architect, 80, gs.clock, bx + bw - 52.0, by + 44.0, 28.0, true, false, false)
+
+    ashen_veil.render.draw_str_shadow("VEIL GATE: ENDGAME & PERFORMANCE", bx.to_i32() + 24, by.to_i32() + 16, 18, 0xF0CC66FFu32)
+    ashen_veil.rl.draw_str("Best Gauntlet Wave: ${gs.gauntlet_best}/4  |  Target FPS: ${gs.fps_cap}  |  [F3] Profiler", bx.to_i32() + 24, by.to_i32() + 40, 12, 0xCCA0FFFFu32)
+    ashen_veil.rl.draw_str("Mutator: ${mutator_name(gs.veil_mutator)}", bx.to_i32() + 24, by.to_i32() + 58, 12, 0xFFE699FFu32)
+    ashen_veil.rl.Rl.draw_line(bx + 20.0, by + 78.0, bx + bw - 20.0, by + 78.0, 1.0, 0xE8C04E66u32)
+
+    let opts = [
+        "1. Launch 4-Wave Boss Rush Gauntlet (Sanctuary Arena)",
+        "2. Challenge Secret Superboss: Crownless Beneath-One",
+        "3. Cycle Veil Mutator (${mutator_name(gs.veil_mutator)})",
+        "4. Toggle FPS Target (60 / 120 FPS) & Open Profiler [F3]",
+    ]
+    let oi: u64 = 0
+    while oi < 4 {
+        let sel = oi.to_i32() == gs.endgame_cursor
+        let ry = by + 83.0 + oi.to_f32() * 48.0
+        ashen_veil.render_ui.draw_gothic_panel(
+            bx + 20.0, ry, bw - 40.0, 40.0,
+            if sel { 0x3A2454EEu32 } else { 0x160F24CCu32 },
+            if sel { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 },
+            if sel { 0xFFE699FFu32 } else { 0x8A789866u32 }
+        )
+        ashen_veil.render.draw_str_shadow(opts[oi].clone(), bx.to_i32() + 34, ry.to_i32() + 12, 13, if sel { 0xFFE699FFu32 } else { 0xF1E6C2FFu32 })
+        oi = oi + 1
+    }
+
+    if gs.endgame_msg.len() > 0 {
+        ashen_veil.render_ui.draw_gothic_panel(bx + 20.0, by + 292.0, bw - 40.0, 42.0, 0x120A1EEEu32, 0x86C2B0AAu32, 0x86C2B0FFu32)
+        ashen_veil.render.draw_str_shadow(gs.endgame_msg.clone(), bx.to_i32() + 32, by.to_i32() + 305, 13, 0x88FFEEFFu32)
+    }
+    ashen_veil.rl.draw_str("W/S or Click: Select  |  ENTER/A: Confirm  |  ESC/F2: Close", bx.to_i32() + 24, by.to_i32() + 356, 13, 0x9AA6B6FFu32)
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "veil mutator multipliers and names" {
+    assert mutator_hero_dmg_pct(0) == 100
+    assert mutator_hero_dmg_pct(1) == 150
+    assert mutator_enemy_dmg_pct(1) == 150
+    assert mutator_speed_mult(2) > 1.2
+    assert mutator_shard_mult(3) == 2
+}
+
+test "gauntlet waves and secret superboss naming" {
+    assert gauntlet_wave_name(1) == "The Ashen Warden"
+    assert gauntlet_wave_name(4) == "The Crownless Beneath-One"
+    assert gauntlet_wave_name(0) == "Inactive"
+}

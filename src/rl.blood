@@ -155,6 +155,8 @@ pub fn key_down() -> i32 { 264 }
 pub fn key_left() -> i32 { 263 }
 pub fn key_right() -> i32 { 262 }
 pub fn key_left_shift() -> i32 { 340 }
+pub fn key_f2() -> i32 { 291 }
+pub fn key_f3() -> i32 { 292 }
 pub fn key_f11() -> i32 { 300 }
 
 // Raylib Gamepad Button constants (standard Xbox/PS layout)

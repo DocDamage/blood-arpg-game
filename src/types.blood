@@ -475,6 +475,17 @@ pub struct GameState {
     pub story_scene_id: i32
     pub story_cursor: i32
     pub realm_corrupted: Vec<bool>
+    pub veil_mutator: i32
+    pub gauntlet_wave: i32
+    pub gauntlet_best: i32
+    pub endgame_cursor: i32
+    pub endgame_msg: str
+    pub show_profiler: bool
+    pub fps_cap: i32
+    pub prof_ms: f32
+    pub prof_peak_ms: f32
+    pub prof_samples: Vec<f32>
+    pub prof_head: i32
 }
 
 pub fn next_rand(mut gs: GameState) -> u32 {

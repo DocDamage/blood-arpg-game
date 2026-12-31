@@ -1,0 +1,253 @@
+namespace ashen_veil.perf
+
+// ---------------------------------------------------------------------------
+// Spatial Partitioning Query (128px buckets)
+// ---------------------------------------------------------------------------
+
+pub fn spatial_cell(coord: f32) -> i32 {
+    (coord / 128.0).to_i32()
+}
+
+pub fn query_enemies_near(gs: ashen_veil.types.GameState, x: f32, y: f32, radius: f32) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    let min_cx = spatial_cell(x - radius)
+    let max_cx = spatial_cell(x + radius)
+    let min_cy = spatial_cell(y - radius)
+    let max_cy = spatial_cell(y + radius)
+    let r2 = radius * radius
+    let i: u64 = 0
+    while i < gs.enemies.len() {
+        if gs.enemies[i].alive {
+            let ex = gs.enemies[i].x
+            let ey = gs.enemies[i].y
+            let ecx = spatial_cell(ex)
+            let ecy = spatial_cell(ey)
+            if ecx >= min_cx && ecx <= max_cx && ecy >= min_cy && ecy <= max_cy {
+                let dx = ex - x
+                let dy = ey - y
+                if dx * dx + dy * dy <= r2 {
+                    out.push(i)
+                }
+            }
+        }
+        i = i + 1
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Object Pool Budget Guards (Target: 60-120 FPS Smoothness)
+// ---------------------------------------------------------------------------
+
+pub fn enforce_pool_budgets(mut gs: ashen_veil.types.GameState) {
+    if gs.particles.len() > 140u64 {
+        let start = gs.particles.len() - 140u64
+        let next = Vec.new<ashen_veil.types.Particle>()
+        let i = start
+        while i < gs.particles.len() {
+            next.push(gs.particles[i].clone())
+            i = i + 1
+        }
+        gs.particles = move next
+    }
+    if gs.projectiles.len() > 64u64 {
+        let start = gs.projectiles.len() - 64u64
+        let next = Vec.new<ashen_veil.types.Projectile>()
+        let i = start
+        while i < gs.projectiles.len() {
+            next.push(gs.projectiles[i].clone())
+            i = i + 1
+        }
+        gs.projectiles = move next
+    }
+    if gs.trails.len() > 48u64 {
+        let start = gs.trails.len() - 48u64
+        let next = Vec.new<ashen_veil.types.WeaponTrailSeg>()
+        let i = start
+        while i < gs.trails.len() {
+            next.push(gs.trails[i].clone())
+            i = i + 1
+        }
+        gs.trails = move next
+    }
+    if gs.texts.len() > 36u64 {
+        let start = gs.texts.len() - 36u64
+        let next = Vec.new<ashen_veil.types.FloatingText>()
+        let i = start
+        while i < gs.texts.len() {
+            next.push(gs.texts[i].clone())
+            i = i + 1
+        }
+        gs.texts = move next
+    }
+}
+
+// ---------------------------------------------------------------------------
+// In-Game Performance Profiler ([F3])
+// ---------------------------------------------------------------------------
+
+pub fn record_frame_sample(mut gs: ashen_veil.types.GameState, raw_dt: f32) {
+    let ms = raw_dt * 1000.0
+    if ms < 0.5 { ms = 0.5 }
+    if ms > 100.0 { ms = 100.0 }
+    gs.prof_ms = gs.prof_ms * 0.90 + ms * 0.10
+    if ms > gs.prof_peak_ms { gs.prof_peak_ms = ms }
+    else { gs.prof_peak_ms = gs.prof_peak_ms * 0.992 + ms * 0.008 }
+    if gs.prof_samples.len() >= 40u64 {
+        let h = ((gs.prof_head % 40) + 40) % 40
+        gs.prof_samples[h.to_u64()] = ms
+        gs.prof_head = (h + 1) % 40
+    }
+}
+
+pub fn toggle_target_fps(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    gs.fps_cap = if gs.fps_cap >= 120 { 60 } else { 120 }
+    ashen_veil.rl.Rl.set_target_fps(gs.fps_cap)
+}
+
+pub fn render_profiler_overlay(gs: ashen_veil.types.GameState, sw: i32, sh: i32) needs { ashen_veil.rl.Rl } {
+    if !gs.show_profiler { return }
+    let pw: f32 = 272.0
+    let ph: f32 = 128.0
+    let px = sw.to_f32() - pw - 16.0
+    let py = sh.to_f32() - ph - 122.0
+    ashen_veil.render_ui.draw_gothic_panel(px, py, pw, ph, 0x0A0714EAu32, 0x86C2B0CCu32, 0x88EEFFFFu32)
+
+    let fps_i = if gs.prof_ms > 0.5 { (1000.0 / gs.prof_ms).to_i32() } else { gs.fps_cap }
+    let ms_i = gs.prof_ms.to_i32()
+    let pk_i = gs.prof_peak_ms.to_i32()
+    let fps_col: u32 = if gs.prof_ms <= 9.0 { 0x66FFAAFFu32 } else if gs.prof_ms <= 17.0 { 0xFFE666FFu32 } else { 0xFF5566FFu32 }
+    ashen_veil.render.draw_str_shadow("PROFILER [F3]  FPS: $fps_i / ${gs.fps_cap}", px.to_i32() + 10, py.to_i32() + 8, 11, fps_col)
+    ashen_veil.rl.draw_str("Frame: ${ms_i}ms  Peak: ${pk_i}ms", px.to_i32() + 10, py.to_i32() + 26, 10, 0xF1E6C2FFu32)
+    ashen_veil.rl.draw_str("ECS:${gs.ecs_active_count} En:${gs.enemies.len()} Pt:${gs.particles.len()} Pr:${gs.projectiles.len()} Tr:${gs.trails.len()}", px.to_i32() + 10, py.to_i32() + 42, 9, 0xCCA0FFFFu32)
+
+    // 40-bar live frame-time sparkline
+    let gx = px + 10.0
+    let gy = py + 114.0
+    let gw: f32 = 252.0
+    let gh: f32 = 52.0
+    ashen_veil.rl.Rl.draw_rect(gx, gy - gh, gw, gh, 0x05030CBBu32)
+    let n = gs.prof_samples.len()
+    let i: u64 = 0
+    while i < n && i < 40 {
+        let idx = ((gs.prof_head.to_u64() + i) % 40)
+        let s = gs.prof_samples[idx]
+        let frac = s / 25.0
+        if frac > 1.0 { frac = 1.0 }
+        let bh = frac * gh
+        let bcol: u32 = if s <= 8.6 { 0x55EE88FFu32 } else if s <= 16.8 { 0xFFE066FFu32 } else { 0xFF4466FFu32 }
+        ashen_veil.rl.Rl.draw_rect(gx + i.to_f32() * 6.3, gy - bh, 5.0, bh, bcol)
+        i = i + 1
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Automated Regression Unit Tests
+// ---------------------------------------------------------------------------
+
+test "spatial grid query finds only nearby alive enemies" {
+    let e_near = ashen_veil.types.Enemy {
+        id: 1, kind: 0, name: "Near", x: 100.0, y: 100.0, home_x: 100.0, home_y: 100.0,
+        vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+        hp: 50, max_hp: 50, poise: 30, max_poise: 30, stagger_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+        atk: 10, speed: 60.0, xp_reward: 10, gold_reward: 5, atk_cd: 0.0,
+        telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+        hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+        tint: 0xFFFFFFFFu32, attack_proc: 0, z: 0.0, vz: 0.0,
+        air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0,
+        suspend_timer: 0.0, last_hit_hero: -1,
+        ai_state: 0, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+        faction: 0, mutation: 0, heal_cd: 0.0,
+        boss_phase: 1, boss_armor: 0, boss_max_armor: 0, boss_limb_hp: 0, boss_max_limb_hp: 0, boss_weakness: 0,
+        tex_id: 0, frame_size: 64, ecs_id: 0u64,
+    }
+    let e_far = e_near.clone()
+    e_far.id = 2
+    e_far.x = 900.0
+    e_far.y = 900.0
+    let enemies = Vec.new<ashen_veil.types.Enemy>()
+    enemies.push(e_near)
+    enemies.push(e_far)
+    let gs = make_perf_test_gs(enemies)
+    let res = query_enemies_near(gs, 110.0, 100.0, 60.0)
+    assert res.len() == 1u64
+    assert res[0] == 0u64
+}
+
+test "object pool budget caps oversized vectors" {
+    let gs = make_perf_test_gs(Vec.new<ashen_veil.types.Enemy>())
+    let i: i32 = 0
+    while i < 180 {
+        gs.particles.push(ashen_veil.types.Particle { x: 0.0, y: 0.0, vx: 0.0, vy: 0.0, size: 2.0, color: 0xFFFFFFFFu32, ttl: 1.0, max_ttl: 1.0 })
+        i = i + 1
+    }
+    enforce_pool_budgets(mut gs)
+    assert gs.particles.len() == 140u64
+}
+
+test "profiler frame sample smoothing and ring wrap" {
+    let gs = make_perf_test_gs(Vec.new<ashen_veil.types.Enemy>())
+    let i: i32 = 0
+    while i < 45 {
+        record_frame_sample(mut gs, 0.008)
+        i = i + 1
+    }
+    assert gs.prof_head == 5
+    assert gs.prof_ms >= 7.5 && gs.prof_ms <= 9.0
+}
+
+fn make_perf_test_gs(enemies: Vec<ashen_veil.types.Enemy>) -> ashen_veil.types.GameState {
+    ashen_veil.types.GameState {
+        screen: 2, prev_screen: 2, title_cursor: 0, opt_cursor: 0, opt_tab: 0, rebind_slot: -1, active_slot: 1,
+        char_create: ashen_veil.party_gen.default_char_create(), cfg: ashen_veil.config.default_config(),
+        zone: 1, active_hero: 0, heroes: Vec.new(),
+        familiar: ashen_veil.types.Familiar { active: false, ttl: 0.0, orbit_angle: 0.0, x: 0.0, y: 0.0, fire_cd: 0.0 },
+        enemies: enemies.clone(), npcs: Vec.new(), realm_npcs: Vec.new(),
+        projectiles: Vec.new(), particles: Vec.new(), vfx: Vec.new(),
+        dummy: ashen_veil.types.TrainingDummy { x: 0.0, y: 0.0, hits: 0, total_dmg: 0, dps_timer: 0.0, dps_value: 0, hurt_timer: 0.0, strike_back: false, atk_cd: 0.0, telegraph: 0.0 },
+        selected_spell: 0, wheel_open: false, wheel_hold_time: 0.0,
+        texts: Vec.new(), drops: Vec.new(),
+        inv: ashen_veil.types.Inventory { gold: 0, ash_shards: 0, hp_potions: 1, mp_potions: 1, ash_bombs: 1, elixirs: 1, bag: Vec.new(), next_item_id: 1 },
+        quest: ashen_veil.types.QuestState { status: 0, kills: 0, boss_slain: false },
+        ui_mode: 0, oot_page: 0, oot_cursor: 0, oot_hero_idx: 0, oot_ring_slot: 0,
+        equip_msg: "", bestiary_cursor: 0, map_cursor: 0, travel_target: 0,
+        dialogue_speaker: "", dialogue_line1: "", dialogue_line2: "", shop_cursor: 0,
+        banner_text: "", banner_timer: 0.0, sound_cue_text: "", sound_cue_timer: 0.0,
+        cam_x: 0.0, cam_y: 0.0, shake_timer: 0.0, shake_mag: 0.0, hit_stop: 0.0, parry_flash: 0.0,
+        slowmo_timer: 0.0, slowmo_scale: 1.0, perfect_dodge_cd: 0.0,
+        trails: Vec.new(), decals: Vec.new(),
+        bond_xp: 0, bond_rank: 1, tag_cd: 0.0, assist_cd: 0.0, rescue_cd: 0.0,
+        combo_transfer_count: 0, dual_ult_timer: 0.0, dual_ult_phase: 0, dual_ult_kind: 0, dual_ult_x: 0.0, dual_ult_y: 0.0,
+        time_of_day: 0.30, weather_kind: 0,
+        resonance: 0.0, companion_stance: 0, lock_target: -1,
+        realm_map_revealed: Vec.filled<bool>(20, false), bestiary_kills: Vec.filled<i32>(6, 0),
+        clock: 0.0, playtime: 0.0, rng_state: 1u32,
+        boss_engaged: false, boss_summoned_add: false, hazard_cd: 0.0,
+        realm_discovered: Vec.filled<bool>(20, false), realm_boss_slain: Vec.filled<bool>(20, false),
+        realm_gate_open: Vec.filled<bool>(20, false), realm_secret_open: Vec.filled<bool>(20, false),
+        realm_bounty_claimed: Vec.filled<bool>(20, false), realm_cleared: Vec.filled<bool>(20, false),
+        ecs_active_count: 0, crypt_floor: 0, deepest_crypt: 0,
+        seal_ash: false, seal_blood: false, seal_void: false,
+        faction: 0, forge_tier: 1, apothecary_tier: 1, ng_plus: 0, jukebox_track: -1,
+        ng_plus_requested: false, return_to_title: false, quit_requested: false,
+        show_controls_help: false,
+        town_station: -1, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
+        church_blessing: 0, research_tier: 0, familiar_species: 0, familiar_rank: 1,
+        bounty_claimed: Vec.filled<bool>(4, false), npc_affinity: Vec.filled<i32>(6, 10),
+        fish_caught: 0, house_rested: false,
+        noise_x: 0.0, noise_y: 0.0, noise_radius: 0.0, noise_timer: 0.0,
+        traversal_unlocks: 23, active_relic: 0, jump_count: 0, air_dash_used: false,
+        gliding: false, grapple_timer: 0.0, grapple_tx: 0.0, grapple_ty: 0.0,
+        spirit_timer: 0.0, dive_timer: 0.0, morph_timer: 0.0, relic_cd: 0.0,
+        realm_mech_timer: 0.0, realm_mech_state: 0, realm_meter: 100.0, realm_hazard_x: 0.0, realm_hazard_y: 0.0,
+        skill_points: 2, skill_tree: Vec.filled<i32>(4, 0), weapon_mastery_xp: Vec.filled<i32>(10, 0),
+        hero_runes: Vec.filled<i32>(2, 0), hero_tier3: Vec.filled<i32>(2, 0), build_cursor: 0, build_msg: "",
+        moral_alignment: 0, story_choices: Vec.filled<i32>(3, 0), companion_quest_stage: 0, lore_found: 0,
+        banter_speaker: 0, banter_text: "", banter_timer: 0.0, banter_cd: 8.0,
+        story_scene_id: 0, story_cursor: 0, realm_corrupted: Vec.filled<bool>(20, false),
+        veil_mutator: 0, gauntlet_wave: 0, gauntlet_best: 0, endgame_cursor: 0, endgame_msg: "",
+        show_profiler: false, fps_cap: 120, prof_ms: 8.3, prof_peak_ms: 8.3,
+        prof_samples: Vec.filled<f32>(40, 8.3), prof_head: 0,
+    }
+}

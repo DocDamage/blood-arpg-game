@@ -1218,6 +1218,7 @@ pub fn render_game(gs: ashen_veil.types.GameState, m: ashen_veil.world.ZoneMap, 
     // 8. HUD & Modals
     ashen_veil.render_ui.render_hud(gs, m, assets, sw, sh)
     ashen_veil.narrative.render_banter_bubble(gs, sw, sh)
+    ashen_veil.perf.render_profiler_overlay(gs, sw, sh)
     if gs.ui_mode == 1 { ashen_veil.render_ui.render_dialogue(gs, assets, sw, sh) }
     else if gs.ui_mode == 2 { ashen_veil.render_ui.render_shop(gs, assets, sw, sh) }
     else if gs.ui_mode == 3 { ashen_veil.render_menus.render_oot_pause_menu(gs, m, assets, sw, sh) }
@@ -1229,6 +1230,7 @@ pub fn render_game(gs: ashen_veil.types.GameState, m: ashen_veil.world.ZoneMap, 
     else if gs.ui_mode == 6 { ashen_veil.render_sanctuary.render_town_station_modal(gs, assets, sw, sh) }
     else if gs.ui_mode == 7 { ashen_veil.builds.render_build_menu(gs, assets, sw, sh) }
     else if gs.ui_mode == 8 { ashen_veil.narrative.render_story_modal(gs, assets, sw, sh) }
+    else if gs.ui_mode == 9 { ashen_veil.endgame.render_endgame_modal(gs, assets, sw, sh) }
 
     ashen_veil.rl.Rl.end_drawing()
 }

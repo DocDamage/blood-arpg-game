@@ -146,6 +146,9 @@ pub fn detect_contextual_prompt(gs: ashen_veil.types.GameState, m: ashen_veil.wo
         if ashen_veil.types.sqrt_f32(ddx * ddx + ddy * ddy) < 76.0 {
             return "[E] Toggle Parry Practice"
         }
+        if ashen_veil.endgame.near_sanctuary_well(gs) {
+            return "[E] Veil Gate (Boss Rush & Mutators)"
+        }
         let sid = ashen_veil.sanctuary.nearest_sanctuary_station(gs)
         if sid >= 0 {
             return ashen_veil.sanctuary.station_prompt_text(gs, sid)
@@ -791,6 +794,9 @@ test "contextual prompt states" {
         moral_alignment: 0, story_choices: Vec.filled<i32>(3, 0), companion_quest_stage: 0, lore_found: 0,
         banter_speaker: 0, banter_text: "", banter_timer: 0.0, banter_cd: 8.0,
         story_scene_id: 0, story_cursor: 0, realm_corrupted: Vec.filled<bool>(20, false),
+        veil_mutator: 0, gauntlet_wave: 0, gauntlet_best: 0, endgame_cursor: 0, endgame_msg: "",
+        show_profiler: false, fps_cap: 120, prof_ms: 8.3, prof_peak_ms: 8.3,
+        prof_samples: Vec.filled<f32>(40, 8.3), prof_head: 0,
     }
 
     // Open ground with nothing nearby -> empty prompt (no wall of text!)
