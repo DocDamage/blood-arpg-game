@@ -1,0 +1,427 @@
+namespace ashen_veil.combat_weapons
+
+// All 10 Weapon Type IDs
+pub fn wt_sword() -> i32 { 0 }
+pub fn wt_greatsword() -> i32 { 1 }
+pub fn wt_daggers() -> i32 { 2 }
+pub fn wt_spear() -> i32 { 3 }
+pub fn wt_warhammer() -> i32 { 4 }
+pub fn wt_scythe() -> i32 { 5 }
+pub fn wt_bow() -> i32 { 6 }
+pub fn wt_staff() -> i32 { 7 }
+pub fn wt_whip() -> i32 { 8 }
+pub fn wt_gauntlets() -> i32 { 9 }
+
+pub fn weapon_type_for_hero(h: ashen_veil.types.Hero, bag: Vec<ashen_veil.gear.GearItem>) -> i32 {
+    let idx = h.loadout.main_hand
+    if idx >= 0 && idx.to_u64() < bag.len() {
+        let it = bag[idx.to_u64()]
+        if it.weapon_class == 0 {
+            if it.name.contains("Greatsword") || it.name.contains("Claymore") {
+                return wt_greatsword()
+            }
+            return wt_sword()
+        } else if it.weapon_class == 1 {
+            if it.name.contains("Whip") || it.name.contains("Chain") || it.name.contains("Lash") {
+                return wt_whip()
+            }
+            return wt_staff()
+        } else if it.weapon_class == 2 {
+            if it.name.contains("Scythe") || it.name.contains("Reaper") {
+                return wt_scythe()
+            }
+            return wt_spear()
+        } else if it.weapon_class == 3 {
+            if it.name.contains("Bow") || it.name.contains("Longbow") {
+                return wt_bow()
+            }
+            return wt_daggers()
+        } else if it.weapon_class == 4 {
+            if it.name.contains("Gauntlet") || it.name.contains("Cestus") || it.name.contains("Fist") {
+                return wt_gauntlets()
+            }
+            return wt_warhammer()
+        }
+    }
+    // Unarmed fallback maps from class_id
+    if h.class_id == 1 { wt_staff() }
+    else if h.class_id == 2 { wt_spear() }
+    else if h.class_id == 3 { wt_daggers() }
+    else if h.class_id == 4 { wt_warhammer() }
+    else { wt_sword() }
+}
+
+pub fn weapon_type_name(wt: i32) -> str {
+    if wt == 0 { "Sword" }
+    else if wt == 1 { "Greatsword" }
+    else if wt == 2 { "Daggers" }
+    else if wt == 3 { "Spear" }
+    else if wt == 4 { "Warhammer" }
+    else if wt == 5 { "Scythe" }
+    else if wt == 6 { "Bow" }
+    else if wt == 7 { "Staff" }
+    else if wt == 8 { "Whip" }
+    else if wt == 9 { "Gauntlets" }
+    else { "Blade" }
+}
+
+pub struct WeaponMove {
+    pub duration: f32
+    pub active_start: f32
+    pub active_end: f32
+    pub dmg_pct: i32
+    pub poise: i32
+    pub reach: f32
+    pub arc_half: f32
+    pub lunge_speed: f32
+    pub knockback: f32
+    pub launch_vz: f32
+    pub hit_stop: f32
+    pub shake_mag: f32
+    pub rumble: f32
+    pub sweep_start: f32
+    pub sweep_end: f32
+    pub trail_inner: f32
+    pub trail_outer: f32
+    pub trail_color: u32
+    pub heavy_break: bool
+    pub shockwave: bool
+    pub is_thrust: bool
+    pub multi_hit: i32
+    pub label: str
+}
+
+pub fn make_move(
+    duration: f32, active_start: f32, active_end: f32,
+    dmg_pct: i32, poise: i32, reach: f32, arc_half: f32,
+    lunge_speed: f32, knockback: f32, launch_vz: f32,
+    hit_stop: f32, shake_mag: f32, rumble: f32,
+    sweep_start: f32, sweep_end: f32,
+    trail_inner: f32, trail_outer: f32, trail_color: u32,
+    heavy_break: bool, shockwave: bool, is_thrust: bool, multi_hit: i32,
+    label: str
+) -> WeaponMove {
+    WeaponMove {
+        duration, active_start, active_end,
+        dmg_pct, poise, reach, arc_half,
+        lunge_speed, knockback, launch_vz,
+        hit_stop, shake_mag, rumble,
+        sweep_start, sweep_end,
+        trail_inner, trail_outer, trail_color,
+        heavy_break, shockwave, is_thrust, multi_hit,
+        label: label.clone(),
+    }
+}
+
+fn sword_move(move_id: i32) -> WeaponMove {
+    if move_id == 0 {
+        make_move(0.24, 0.25, 0.62, 100, 18, 60.0, 1.35, 95.0, 145.0, 0.0, 0.028, 3.0, 0.22, -1.10, 1.10, 16.0, 56.0, 0xDCE8FFFFu32, false, false, false, 1, "SLASH")
+    } else if move_id == 1 {
+        make_move(0.23, 0.24, 0.62, 108, 22, 62.0, 1.40, 105.0, 155.0, 0.0, 0.032, 3.5, 0.25, 1.15, -1.15, 16.0, 58.0, 0xE8F0FFFFu32, false, false, false, 1, "BACKSLASH")
+    } else if move_id == 2 {
+        make_move(0.32, 0.26, 0.72, 130, 32, 70.0, 3.14, 130.0, 225.0, 0.0, 0.045, 5.2, 0.42, -3.14, 3.14, 18.0, 66.0, 0xFFD978FFu32, false, false, false, 1, "CROSS CLEAVE")
+    } else if move_id == 11 {
+        make_move(0.30, 0.28, 0.62, 138, 42, 72.0, 0.55, 220.0, 250.0, 0.0, 0.048, 5.5, 0.48, -0.10, 0.10, 12.0, 70.0, 0xFFE699FFu32, true, false, true, 1, "SHIELD BREAKER")
+    } else if move_id == 12 {
+        make_move(0.32, 0.26, 0.66, 128, 46, 62.0, 1.25, 145.0, 120.0, 330.0, 0.052, 5.8, 0.52, 1.40, -1.40, 16.0, 62.0, 0x88EEFFFFu32, false, false, false, 1, "RISING LAUNCH")
+    } else if move_id == 10 {
+        make_move(0.34, 0.30, 0.68, 145, 48, 68.0, 1.50, 140.0, 270.0, 0.0, 0.050, 6.2, 0.55, -1.45, 1.45, 18.0, 66.0, 0xFFE088FFu32, true, false, false, 1, "HEAVY CLEAVE")
+    } else if move_id == 20 {
+        make_move(0.30, 0.20, 0.62, 155, 45, 76.0, 1.65, 210.0, 275.0, 0.0, 0.050, 6.0, 0.55, -1.60, 1.60, 18.0, 74.0, 0xFFCC66FFu32, true, false, false, 1, "IAIDO I")
+    } else if move_id == 21 {
+        make_move(0.34, 0.20, 0.66, 215, 68, 86.0, 1.80, 250.0, 320.0, 180.0, 0.068, 7.8, 0.72, -1.85, 1.85, 18.0, 84.0, 0xFF9944FFu32, true, false, false, 1, "IAIDO II")
+    } else if move_id == 22 {
+        make_move(0.40, 0.18, 0.72, 285, 100, 98.0, 2.20, 290.0, 370.0, 220.0, 0.088, 9.8, 0.90, -2.30, 2.30, 20.0, 94.0, 0xFFE866FFu32, true, true, false, 1, "IAIDO III!")
+    } else if move_id == 32 {
+        make_move(0.22, 0.15, 0.58, 175, 60, 78.0, 0.80, 260.0, 280.0, 0.0, 0.068, 7.2, 0.72, -0.20, 0.20, 14.0, 76.0, 0xFFEE88FFu32, true, false, true, 1, "RIPOSTE!")
+    } else {
+        make_move(0.24, 0.24, 0.64, 108, 22, 62.0, 1.40, 90.0, 140.0, 0.0, 0.030, 3.2, 0.24, -1.10, 1.10, 16.0, 56.0, 0xDCE8FFFFu32, false, false, false, 1, "SLASH")
+    }
+}
+
+fn greatsword_move(move_id: i32) -> WeaponMove {
+    if move_id == 0 {
+        make_move(0.38, 0.34, 0.72, 135, 36, 78.0, 1.75, 110.0, 225.0, 0.0, 0.045, 5.2, 0.45, -1.65, 1.65, 22.0, 76.0, 0xFFCC99FFu32, false, false, false, 1, "GREAT SWEEP")
+    } else if move_id == 1 {
+        make_move(0.36, 0.32, 0.72, 150, 42, 82.0, 1.85, 120.0, 245.0, 0.0, 0.048, 5.8, 0.50, 1.85, -1.85, 22.0, 80.0, 0xFFAA66FFu32, true, false, false, 1, "MOMENTUM ARC")
+    } else if move_id == 2 {
+        make_move(0.46, 0.34, 0.76, 190, 62, 88.0, 2.00, 145.0, 315.0, 0.0, 0.062, 7.6, 0.72, -2.05, 2.05, 24.0, 86.0, 0xFF7744FFu32, true, false, false, 1, "HEAVY CLEAVE")
+    } else if move_id == 11 {
+        make_move(0.42, 0.32, 0.70, 175, 65, 90.0, 1.60, 160.0, 260.0, -460.0, 0.065, 8.2, 0.78, -1.40, 1.40, 20.0, 86.0, 0xFF5533FFu32, true, true, false, 1, "CRUSHING SLAM")
+    } else if move_id == 12 {
+        make_move(0.44, 0.34, 0.74, 165, 68, 84.0, 1.70, 155.0, 160.0, 370.0, 0.065, 7.6, 0.72, 1.80, -1.80, 22.0, 82.0, 0xFFCC55FFu32, true, false, false, 1, "GOLF LAUNCH")
+    } else if move_id == 10 {
+        make_move(0.44, 0.34, 0.72, 178, 58, 86.0, 1.80, 130.0, 310.0, 0.0, 0.060, 7.2, 0.68, -1.75, 1.75, 22.0, 84.0, 0xFF8844FFu32, true, false, false, 1, "ARMOR BREAKER")
+    } else if move_id == 20 {
+        make_move(0.40, 0.28, 0.70, 190, 68, 92.0, 2.00, 180.0, 310.0, 0.0, 0.064, 7.8, 0.74, -1.95, 1.95, 22.0, 90.0, 0xFF9933FFu32, true, false, false, 1, "CATACLYSM I")
+    } else if move_id == 21 {
+        make_move(0.44, 0.26, 0.74, 260, 96, 102.0, 2.25, 210.0, 355.0, 140.0, 0.080, 9.5, 0.88, -2.20, 2.20, 22.0, 100.0, 0xFF5522FFu32, true, true, false, 1, "CATACLYSM II")
+    } else if move_id == 22 {
+        make_move(0.50, 0.24, 0.78, 340, 132, 114.0, 3.14, 230.0, 410.0, 220.0, 0.098, 11.5, 1.00, -3.14, 3.14, 24.0, 110.0, 0xFFDD44FFu32, true, true, false, 1, "CATACLYSM III!")
+    } else if move_id == 32 {
+        make_move(0.30, 0.20, 0.65, 220, 82, 92.0, 1.85, 200.0, 340.0, 0.0, 0.078, 8.8, 0.85, -1.80, 1.80, 22.0, 88.0, 0xFFEE88FFu32, true, false, false, 1, "TITAN RIPOSTE!")
+    } else {
+        make_move(0.36, 0.30, 0.70, 140, 36, 78.0, 1.75, 110.0, 225.0, 0.0, 0.045, 5.2, 0.45, -1.65, 1.65, 22.0, 76.0, 0xFFCC99FFu32, false, false, false, 1, "GREAT SWEEP")
+    }
+}
+
+fn daggers_move(move_id: i32) -> WeaponMove {
+    if move_id == 0 {
+        make_move(0.16, 0.22, 0.68, 72, 10, 46.0, 1.15, 125.0, 95.0, 0.0, 0.018, 2.0, 0.14, -0.95, 0.95, 12.0, 44.0, 0xFF6688FFu32, false, false, false, 1, "CUT")
+    } else if move_id == 1 {
+        make_move(0.15, 0.22, 0.68, 76, 11, 48.0, 1.20, 130.0, 95.0, 0.0, 0.018, 2.0, 0.14, 1.00, -1.00, 12.0, 46.0, 0xFF4477FFu32, false, false, false, 1, "SLICE")
+    } else if move_id == 2 {
+        make_move(0.20, 0.18, 0.78, 68, 12, 52.0, 1.30, 145.0, 110.0, 0.0, 0.022, 2.6, 0.20, -1.20, 1.20, 12.0, 50.0, 0xFF2266FFu32, false, false, false, 2, "TWIN CROSS")
+    } else if move_id == 3 {
+        make_move(0.24, 0.22, 0.76, 118, 20, 56.0, 3.14, 165.0, 175.0, 0.0, 0.036, 4.0, 0.34, -3.14, 3.14, 14.0, 54.0, 0xEE33AAFFu32, false, false, false, 1, "FANG SPIN")
+    } else if move_id == 11 {
+        make_move(0.24, 0.22, 0.66, 98, 28, 52.0, 1.15, 190.0, 105.0, 325.0, 0.042, 4.5, 0.38, 1.30, -1.30, 12.0, 50.0, 0xCC77FFFFu32, false, false, false, 1, "SHADOW VAULT")
+    } else if move_id == 12 {
+        make_move(0.28, 0.18, 0.80, 92, 20, 58.0, 1.85, 175.0, 140.0, 0.0, 0.030, 3.8, 0.32, -2.10, 2.10, 14.0, 56.0, 0xFF3366FFu32, false, false, false, 2, "CRIMSON REND")
+    } else if move_id == 10 {
+        make_move(0.22, 0.24, 0.70, 105, 22, 54.0, 1.25, 180.0, 150.0, 0.0, 0.034, 3.8, 0.32, -1.25, 1.25, 12.0, 52.0, 0xFF5599FFu32, false, false, false, 1, "EVISCERATE")
+    } else if move_id == 20 {
+        make_move(0.24, 0.14, 0.68, 130, 28, 62.0, 1.10, 420.0, 160.0, 0.0, 0.040, 4.6, 0.42, -0.40, 0.40, 12.0, 60.0, 0xDD55FFFFu32, false, false, true, 1, "BLINK STRIKE I")
+    } else if move_id == 21 {
+        make_move(0.26, 0.14, 0.72, 180, 40, 72.0, 1.25, 500.0, 210.0, 0.0, 0.056, 6.0, 0.56, -0.50, 0.50, 12.0, 70.0, 0xFF33CCFFu32, false, false, true, 1, "BLINK STRIKE II")
+    } else if move_id == 22 {
+        make_move(0.30, 0.12, 0.76, 235, 55, 82.0, 1.50, 580.0, 260.0, 0.0, 0.072, 7.6, 0.72, -1.20, 1.20, 14.0, 80.0, 0xFF2288FFu32, true, false, true, 2, "SHADOW EXECUTION")
+    } else if move_id == 32 {
+        make_move(0.18, 0.15, 0.62, 155, 36, 64.0, 0.90, 320.0, 190.0, 0.0, 0.058, 6.2, 0.60, -0.35, 0.35, 12.0, 62.0, 0xFF66AAFFu32, true, false, true, 1, "THROAT CUT!")
+    } else {
+        make_move(0.16, 0.20, 0.68, 74, 10, 46.0, 1.15, 120.0, 95.0, 0.0, 0.018, 2.0, 0.14, -0.95, 0.95, 12.0, 44.0, 0xFF6688FFu32, false, false, false, 1, "CUT")
+    }
+}
+
+fn warhammer_move(move_id: i32) -> WeaponMove {
+    if move_id == 0 {
+        make_move(0.36, 0.34, 0.72, 130, 40, 68.0, 1.55, 95.0, 240.0, 0.0, 0.048, 5.8, 0.50, -1.45, 1.45, 22.0, 66.0, 0xFFE088FFu32, false, false, false, 1, "MAUL SWING")
+    } else if move_id == 1 {
+        make_move(0.36, 0.34, 0.72, 145, 48, 72.0, 1.65, 105.0, 270.0, 0.0, 0.054, 6.5, 0.58, 1.55, -1.55, 22.0, 70.0, 0xFFBB55FFu32, true, false, false, 1, "CRUSHER")
+    } else if move_id == 2 {
+        make_move(0.46, 0.36, 0.76, 180, 72, 86.0, 3.14, 115.0, 340.0, 0.0, 0.068, 8.2, 0.78, -3.14, 3.14, 24.0, 84.0, 0xFF8833FFu32, true, true, false, 1, "QUAKING BLOW")
+    } else if move_id == 11 {
+        make_move(0.40, 0.32, 0.70, 155, 68, 76.0, 1.65, 125.0, 160.0, 345.0, 0.064, 7.6, 0.72, 1.60, -1.60, 22.0, 74.0, 0xFFCC44FFu32, true, true, false, 1, "SEISMIC LIFT")
+    } else if move_id == 12 {
+        make_move(0.44, 0.36, 0.76, 195, 85, 110.0, 3.14, 130.0, 380.0, -480.0, 0.078, 9.5, 0.88, -3.14, 3.14, 26.0, 104.0, 0xFF6622FFu32, true, true, false, 1, "EARTHSHAKER")
+    } else if move_id == 10 {
+        make_move(0.42, 0.34, 0.74, 168, 66, 80.0, 1.85, 110.0, 330.0, 0.0, 0.064, 7.8, 0.74, -1.75, 1.75, 22.0, 78.0, 0xFFAA33FFu32, true, true, false, 1, "ARMOR SHATTER")
+    } else if move_id == 20 {
+        make_move(0.40, 0.30, 0.70, 185, 78, 96.0, 3.14, 130.0, 330.0, 0.0, 0.072, 8.6, 0.82, -3.14, 3.14, 24.0, 92.0, 0xFFAA44FFu32, true, true, false, 1, "TECTONIC I")
+    } else if move_id == 21 {
+        make_move(0.44, 0.28, 0.74, 250, 108, 116.0, 3.14, 150.0, 380.0, 150.0, 0.088, 10.5, 0.94, -3.14, 3.14, 26.0, 112.0, 0xFF6622FFu32, true, true, false, 1, "TECTONIC II")
+    } else if move_id == 22 {
+        make_move(0.50, 0.26, 0.78, 330, 145, 136.0, 3.14, 160.0, 420.0, 220.0, 0.102, 12.0, 1.00, -3.14, 3.14, 28.0, 130.0, 0xFFEE44FFu32, true, true, false, 1, "TECTONIC III!")
+    } else if move_id == 32 {
+        make_move(0.32, 0.22, 0.68, 210, 95, 96.0, 3.14, 150.0, 360.0, 0.0, 0.082, 9.5, 0.90, -3.14, 3.14, 24.0, 92.0, 0xFFEE66FFu32, true, true, false, 1, "JUDGMENT!")
+    } else {
+        make_move(0.36, 0.32, 0.72, 132, 42, 68.0, 1.55, 95.0, 240.0, 0.0, 0.048, 5.8, 0.50, -1.45, 1.45, 22.0, 66.0, 0xFFE088FFu32, false, false, false, 1, "MAUL SWING")
+    }
+}
+
+fn spear_move(move_id: i32) -> WeaponMove {
+    if move_id == 0 {
+        make_move(0.24, 0.24, 0.62, 98, 20, 80.0, 0.48, 175.0, 170.0, 0.0, 0.032, 3.4, 0.26, -0.08, 0.08, 14.0, 78.0, 0xE8F4FFFFu32, false, false, true, 1, "THRUST")
+    } else if move_id == 1 {
+        make_move(0.24, 0.24, 0.64, 108, 24, 84.0, 0.52, 195.0, 185.0, 0.0, 0.036, 3.8, 0.30, -0.10, 0.10, 14.0, 82.0, 0xFFE8CCFFu32, false, false, true, 1, "IMPALE")
+    } else if move_id == 2 {
+        make_move(0.32, 0.26, 0.70, 132, 34, 86.0, 1.55, 150.0, 240.0, 0.0, 0.048, 5.2, 0.44, -1.55, 1.55, 18.0, 84.0, 0xFF7788FFu32, false, false, false, 1, "HALBERD SWEEP")
+    } else if move_id == 11 {
+        make_move(0.32, 0.26, 0.68, 138, 42, 88.0, 1.85, 125.0, 260.0, 0.0, 0.050, 5.5, 0.48, -1.80, 1.80, 18.0, 86.0, 0xFF8899FFu32, true, false, false, 1, "CROWD SWEEP")
+    } else if move_id == 12 {
+        make_move(0.32, 0.24, 0.66, 130, 46, 80.0, 1.15, 190.0, 140.0, 340.0, 0.052, 5.8, 0.52, 1.35, -1.35, 16.0, 78.0, 0x88EEFFFFu32, false, false, false, 1, "POLE VAULT")
+    } else if move_id == 20 || move_id == 21 || move_id == 22 {
+        let lv = move_id - 19
+        make_move(0.30 + lv.to_f32() * 0.04, 0.18, 0.68, 125 + lv * 60, 35 + lv * 28, 86.0 + lv.to_f32() * 12.0, 0.56, 310.0 + lv.to_f32() * 90.0, 290.0 + lv.to_f32() * 35.0, 0.0, 0.050 + lv.to_f32() * 0.014, 6.2 + lv.to_f32() * 1.4, 0.55 + lv.to_f32() * 0.14, -0.14, 0.14, 14.0, 84.0 + lv.to_f32() * 12.0, 0xFF4466FFu32, lv >= 2, lv >= 3, true, 1, "LANCE CHARGE")
+    } else {
+        make_move(0.30, 0.24, 0.66, 140, 42, 92.0, 0.56, 260.0, 265.0, 0.0, 0.052, 5.8, 0.52, -0.12, 0.12, 14.0, 90.0, 0xFF6677FFu32, true, false, true, 1, "LONG LUNGE")
+    }
+}
+
+fn staff_move(move_id: i32) -> WeaponMove {
+    if move_id == 0 {
+        make_move(0.24, 0.24, 0.64, 92, 18, 60.0, 1.30, 75.0, 150.0, 0.0, 0.028, 3.0, 0.20, -1.15, 1.15, 16.0, 58.0, 0xC864FFFFu32, false, false, false, 1, "ARCANE ARC")
+    } else if move_id == 1 {
+        make_move(0.24, 0.24, 0.64, 102, 22, 62.0, 1.35, 85.0, 160.0, 0.0, 0.032, 3.4, 0.24, 1.20, -1.20, 16.0, 60.0, 0xAA66FFFFu32, false, false, false, 1, "VOID SWIPE")
+    } else if move_id == 2 {
+        make_move(0.30, 0.24, 0.68, 125, 32, 76.0, 3.14, 90.0, 220.0, 0.0, 0.044, 4.8, 0.38, -3.14, 3.14, 18.0, 72.0, 0x9955FFFFu32, false, true, false, 1, "RUNE PULSE")
+    } else if move_id == 12 {
+        make_move(0.32, 0.26, 0.68, 125, 42, 74.0, 2.20, 95.0, 120.0, 330.0, 0.050, 5.2, 0.45, 1.80, -1.80, 18.0, 70.0, 0x88CCFFFFu32, false, true, false, 1, "ARCANE LIFT")
+    } else if move_id == 20 || move_id == 21 || move_id == 22 {
+        let lv = move_id - 19
+        make_move(0.32 + lv.to_f32() * 0.04, 0.22, 0.72, 130 + lv * 55, 38 + lv * 26, 86.0 + lv.to_f32() * 14.0, 3.14, 65.0, 260.0 + lv.to_f32() * 40.0, if lv >= 2 { 190.0 } else { 0.0 }, 0.050 + lv.to_f32() * 0.015, 6.2 + lv.to_f32() * 1.4, 0.50 + lv.to_f32() * 0.14, -3.14, 3.14, 20.0, 84.0 + lv.to_f32() * 12.0, 0xCC66FFFFu32, lv >= 2, true, false, 1, "VOID NOVA")
+    } else {
+        make_move(0.32, 0.28, 0.68, 135, 38, 70.0, 1.60, 95.0, 235.0, 0.0, 0.044, 5.0, 0.42, -1.55, 1.55, 18.0, 68.0, 0xBB77FFFFu32, true, false, false, 1, "HEX STRIKE")
+    }
+}
+
+pub fn get_weapon_move(wt: i32, move_id: i32) -> WeaponMove {
+    // Shared Aerial Light (30) and Ground Slam (31) overrides scaled by weapon type
+    if move_id == 30 {
+        let base = if wt == 1 { greatsword_move(0) }
+            else if wt == 2 { daggers_move(0) }
+            else if wt == 3 { spear_move(0) }
+            else if wt == 4 { warhammer_move(0) }
+            else if wt == 5 { ashen_veil.combat_weapons_ext.scythe_move(0) }
+            else if wt == 6 { ashen_veil.combat_weapons_ext.bow_move(0) }
+            else if wt == 7 { staff_move(0) }
+            else if wt == 8 { ashen_veil.combat_weapons_ext.whip_move(0) }
+            else if wt == 9 { ashen_veil.combat_weapons_ext.gauntlets_move(0) }
+            else { sword_move(0) }
+        return WeaponMove {
+            duration: base.duration * 0.90, active_start: 0.20, active_end: 0.68,
+            dmg_pct: (base.dmg_pct * 115) / 100, poise: base.poise + 8, reach: base.reach + 8.0,
+            arc_half: base.arc_half, lunge_speed: 130.0, knockback: 90.0, launch_vz: 165.0,
+            hit_stop: base.hit_stop + 0.008, shake_mag: base.shake_mag, rumble: base.rumble,
+            sweep_start: -1.4, sweep_end: 1.4, trail_inner: base.trail_inner, trail_outer: base.trail_outer + 4.0,
+            trail_color: 0x88EEFFFFu32, heavy_break: false, shockwave: false, is_thrust: false, multi_hit: 1,
+            label: "AIR JUGGLE",
+        }
+    }
+    if move_id == 31 {
+        let reach: f32 = if wt == 4 { 116.0 } else if wt == 1 || wt == 5 { 104.0 } else { 92.0 }
+        let dmg: i32 = if wt == 4 { 215 } else if wt == 1 { 205 } else if wt == 9 { 195 } else { 175 }
+        return make_move(0.36, 0.22, 0.72, dmg, 90, reach, 3.14, 110.0, 350.0, -500.0, 0.075, 9.2, 0.88, -3.14, 3.14, 20.0, reach - 6.0, 0xFF7733FFu32, true, true, false, 1, "GROUND SLAM!")
+    }
+    if wt == 1 { greatsword_move(move_id) }
+    else if wt == 2 { daggers_move(move_id) }
+    else if wt == 3 { spear_move(move_id) }
+    else if wt == 4 { warhammer_move(move_id) }
+    else if wt == 5 { ashen_veil.combat_weapons_ext.scythe_move(move_id) }
+    else if wt == 6 { ashen_veil.combat_weapons_ext.bow_move(move_id) }
+    else if wt == 7 { staff_move(move_id) }
+    else if wt == 8 { ashen_veil.combat_weapons_ext.whip_move(move_id) }
+    else if wt == 9 { ashen_veil.combat_weapons_ext.gauntlets_move(move_id) }
+    else { sword_move(move_id) }
+}
+
+pub fn next_combo_move(
+    wt: i32,
+    cur_move: i32,
+    combo_window: f32,
+    is_heavy: bool,
+    hero_airborne: bool,
+    target_airborne: bool,
+    counter_ready: bool
+) -> i32 {
+    if counter_ready && (combo_window <= 0.0 || !hero_airborne) {
+        return 32 // Counter-Riposte
+    }
+    if hero_airborne || target_airborne {
+        if is_heavy { return 31 } // Ground Slam
+        if hero_airborne { return 30 } // Aerial Light Juggle
+    }
+    if combo_window <= 0.0 {
+        return if is_heavy { 10 } else { 0 }
+    }
+    if is_heavy {
+        if cur_move == 0 { return 11 }      // L -> H
+        else if cur_move == 1 { return 12 } // L -> L -> H (Launcher / Earthshaker)
+        else if cur_move == 2 { return 12 } // L -> L -> L -> H
+        else { return 10 }
+    }
+    // Light combo chain (Daggers & Gauntlets get 4-hit chain: 0 -> 1 -> 2 -> 3)
+    if cur_move == 0 { 1 }
+    else if cur_move == 1 { 2 }
+    else if cur_move == 2 && (wt == 2 || wt == 9) { 3 }
+    else { 0 }
+}
+
+// Returns true if hero is behind the enemy relative to enemy's facing vector
+pub fn is_backstab(hero_x: f32, hero_y: f32, enemy_x: f32, enemy_y: f32, enemy_facing: i32) -> bool {
+    let dx = hero_x - enemy_x
+    let dy = hero_y - enemy_y
+    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+    if d < 0.01 { return false }
+    let efx = ashen_veil.types.facing_dx(enemy_facing)
+    let efy = ashen_veil.types.facing_dy(enemy_facing)
+    let dot = (dx / d) * efx + (dy / d) * efy
+    dot < -0.35
+}
+
+// Emit one swept quad ribbon segment matching actual weapon movement from prev_angle -> cur_angle
+pub fn emit_weapon_trail_seg(
+    mut gs: ashen_veil.types.GameState,
+    cx: f32, cy: f32,
+    prev_ang: f32, cur_ang: f32,
+    inner_r: f32, outer_r: f32,
+    color: u32,
+    ttl: f32,
+    is_thrust: bool,
+    aim_x: f32, aim_y: f32,
+    thrust_prev: f32, thrust_cur: f32
+) {
+    if is_thrust {
+        let px = -aim_y
+        let py = aim_x
+        let half_w: f32 = 8.0
+        let x1 = cx + aim_x * thrust_prev - px * half_w
+        let y1 = cy + aim_y * thrust_prev - py * half_w
+        let x2 = cx + aim_x * thrust_prev + px * half_w
+        let y2 = cy + aim_y * thrust_prev + py * half_w
+        let x3 = cx + aim_x * thrust_cur - px * (half_w * 0.35)
+        let y3 = cy + aim_y * thrust_cur - py * (half_w * 0.35)
+        let x4 = cx + aim_x * thrust_cur + px * (half_w * 0.35)
+        let y4 = cy + aim_y * thrust_cur + py * (half_w * 0.35)
+        gs.trails.push(ashen_veil.types.WeaponTrailSeg {
+            x1, y1, x2, y2, x3, y3, x4, y4, color, ttl, max_ttl: ttl,
+        })
+    } else {
+        let c1 = ashen_veil.types.cos_approx(prev_ang)
+        let s1 = ashen_veil.types.sin_approx(prev_ang)
+        let c2 = ashen_veil.types.cos_approx(cur_ang)
+        let s2 = ashen_veil.types.sin_approx(cur_ang)
+        gs.trails.push(ashen_veil.types.WeaponTrailSeg {
+            x1: cx + c1 * inner_r, y1: cy + s1 * inner_r,
+            x2: cx + c1 * outer_r, y2: cy + s1 * outer_r,
+            x3: cx + c2 * inner_r, y3: cy + s2 * inner_r,
+            x4: cx + c2 * outer_r, y4: cy + s2 * outer_r,
+            color, ttl, max_ttl: ttl,
+        })
+    }
+}
+
+test "8-direction helpers and weapon identities" {
+    assert ashen_veil.types.dir8_from_vec(0.0, 1.0, 0) == 0   // S
+    assert ashen_veil.types.dir8_from_vec(1.0, 1.0, 0) == 1   // SE
+    assert ashen_veil.types.dir8_from_vec(1.0, 0.0, 0) == 2   // E
+    assert ashen_veil.types.dir8_from_vec(1.0, -1.0, 0) == 3  // NE
+    assert ashen_veil.types.dir8_from_vec(0.0, -1.0, 0) == 4  // N
+    assert ashen_veil.types.dir8_from_vec(-1.0, -1.0, 0) == 5 // NW
+    assert ashen_veil.types.dir8_from_vec(-1.0, 0.0, 0) == 6  // W
+    assert ashen_veil.types.dir8_from_vec(-1.0, 1.0, 0) == 7  // SW
+    assert ashen_veil.types.cardinal_from_dir8(0) == 0
+    assert ashen_veil.types.cardinal_from_dir8(1) == 1
+    assert ashen_veil.types.cardinal_from_dir8(4) == 2
+    assert ashen_veil.types.cardinal_from_dir8(5) == 3
+
+    // Distinct weapon timing, reach, poise & knockback
+    let sw = get_weapon_move(wt_sword(), 0)
+    let gs_m = get_weapon_move(wt_greatsword(), 0)
+    let dg = get_weapon_move(wt_daggers(), 0)
+    let wh = get_weapon_move(wt_warhammer(), 2)
+    assert dg.duration < sw.duration
+    assert sw.duration < gs_m.duration
+    assert gs_m.reach > sw.reach
+    assert wh.shockwave == true
+    assert wh.heavy_break == true
+
+    // Branching combo transitions
+    assert next_combo_move(wt_sword(), 0, 0.5, false, false, false, false) == 1
+    assert next_combo_move(wt_sword(), 1, 0.5, true, false, false, false) == 12 // L->L->H launcher
+    assert next_combo_move(wt_daggers(), 2, 0.5, false, false, false, false) == 3 // 4-hit chain
+    assert next_combo_move(wt_sword(), 2, 0.5, false, false, false, false) == 0   // 3-hit chain
+    assert next_combo_move(wt_sword(), 0, 0.5, true, true, true, false) == 31     // Ground slam
+    assert next_combo_move(wt_sword(), 0, 0.0, false, false, false, true) == 32   // Counter-riposte
+
+    // Charge levels escalate damage and poise
+    let c1 = get_weapon_move(wt_greatsword(), 20)
+    let c2 = get_weapon_move(wt_greatsword(), 21)
+    let c3 = get_weapon_move(wt_greatsword(), 22)
+    assert c2.dmg_pct > c1.dmg_pct && c3.dmg_pct > c2.dmg_pct
+    assert c3.poise > c2.poise && c2.poise > c1.poise
+
+    // Backstab geometry: enemy facing South (0, +1), hero at North (0, -40) => behind!
+    assert is_backstab(100.0, 60.0, 100.0, 100.0, 0) == true
+    assert is_backstab(100.0, 140.0, 100.0, 100.0, 0) == false
+}

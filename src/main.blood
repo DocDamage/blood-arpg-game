@@ -279,11 +279,27 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                         }
 
                         gs.playtime = gs.playtime + raw_dt
+                        gs.time_of_day = gs.time_of_day + (raw_dt / 180.0)
+                        if gs.time_of_day >= 1.0 { gs.time_of_day = gs.time_of_day - 1.0 }
+                        gs.weather_kind = ashen_veil.render_env.biome_weather(gs.zone, gs.time_of_day)
+                        if gs.slowmo_timer > 0.0 {
+                            gs.slowmo_timer = gs.slowmo_timer - raw_dt
+                            if gs.slowmo_timer <= 0.0 {
+                                gs.slowmo_timer = 0.0
+                                gs.slowmo_scale = 1.0
+                            }
+                        }
+                        if gs.perfect_dodge_cd > 0.0 {
+                            gs.perfect_dodge_cd = gs.perfect_dodge_cd - raw_dt
+                            if gs.perfect_dodge_cd < 0.0 { gs.perfect_dodge_cd = 0.0 }
+                        }
                         let wheel_slow: f32 = if gs.wheel_open { 0.25 } else { 1.0 }
-                        let dt = raw_dt * gs.cfg.speed_mult() * wheel_slow
+                        let hero_dt = raw_dt * gs.cfg.speed_mult() * wheel_slow * (if gs.slowmo_timer > 0.0 { 0.82 } else { 1.0 })
+                        let world_dt = raw_dt * gs.cfg.speed_mult() * wheel_slow * (if gs.slowmo_timer > 0.0 { gs.slowmo_scale } else { 1.0 })
                         if gs.hit_stop > 0.0 {
                             gs.hit_stop = gs.hit_stop - raw_dt
-                            dt = 0.0
+                            hero_dt = 0.0
+                            world_dt = 0.0
                         }
 
                         // Stream each realm's dedicated OST track (0..19) or Boss (20) / Crypt (21)!
@@ -305,8 +321,25 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 gs.ui_mode = 3
                                 gs.oot_page = 2
                                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                            } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_h()) != 0 {
+                                gs.show_controls_help = !gs.show_controls_help
+                                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                            } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_b()) != 0 {
+                                gs.ui_mode = 7
+                                gs.build_cursor = 0
+                                gs.build_msg = ""
+                                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                            } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_n()) != 0 {
+                                gs.ui_mode = 8
+                                gs.story_scene_id = 0
+                                gs.story_cursor = 0
+                                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
                             } else if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_interact) != 0 || ashen_veil.rl.Rl.gp_pressed(if gs.cfg.controller_preset == 1 { ashen_veil.rl.gp_a() } else { ashen_veil.rl.gp_y() }) != 0 {
-                                if gs.zone >= 0 && gs.zone.to_u64() < realm_maps.len() {
+                                let act_e = gs.active_hero.to_u64()
+                                let exec_ei = ashen_veil.combat.find_executable_enemy(gs, act_e)
+                                if exec_ei >= 0 {
+                                    let _ = ashen_veil.combat.start_execution(mut gs, act_e, exec_ei)
+                                } else if gs.zone >= 0 && gs.zone.to_u64() < realm_maps.len() {
                                     let zi = gs.zone.to_u64()
                                     let cm = realm_maps[zi].clone()
                                     ashen_veil.menus.handle_interact(mut gs, mut cm, realm_maps.clone())
@@ -336,27 +369,30 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 gs.banner_timer = 3.2
                                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_chain())
                                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
-                            } else if dt > 0.0 {
+                            } else if hero_dt > 0.0 || world_dt > 0.0 {
                                 let cur_tile: u8 = 44u8
                                 if gs.zone >= 0 && gs.zone.to_u64() < realm_maps.len() {
                                     let zi = gs.zone.to_u64()
                                     let cm = realm_maps[zi].clone()
-                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cm, dt)
-                                    if gs.zone >= 1 { ashen_veil.combat_enemies.update_enemies(mut gs, cm, dt, assets.hound) }
-                                    ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, cm, dt)
+                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cm, hero_dt)
+                                    ashen_veil.narrative.update_narrative(mut gs, world_dt)
+                                    if gs.zone == 0 { ashen_veil.sanctuary.update_sanctuary_town(mut gs, world_dt) }
+                                    else if gs.zone >= 1 && gs.zone < 20 { ashen_veil.realm_mechanics.update_realm_mechanics(mut gs, cm, world_dt) }
+                                    if gs.zone >= 1 || gs.enemies.len() > 0 { ashen_veil.combat_enemies.update_enemies(mut gs, mut cm, world_dt, assets.hound) }
+                                    ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, mut cm, world_dt)
                                     let act_now = gs.active_hero.to_u64()
                                     cur_tile = cm.tile_at((gs.heroes[act_now].x / ts).to_i32(), (gs.heroes[act_now].y / ts).to_i32())
                                     realm_maps[zi] = cm
                                 } else if gs.zone == 20 {
-                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut crypt_map, dt)
-                                    ashen_veil.combat_enemies.update_enemies(mut gs, crypt_map, dt, assets.hound)
-                                    ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, crypt_map, dt)
+                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut crypt_map, hero_dt)
+                                    ashen_veil.combat_enemies.update_enemies(mut gs, mut crypt_map, world_dt, assets.hound)
+                                    ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, mut crypt_map, world_dt)
                                     let act_now = gs.active_hero.to_u64()
                                     cur_tile = crypt_map.tile_at((gs.heroes[act_now].x / ts).to_i32(), (gs.heroes[act_now].y / ts).to_i32())
                                 } else {
-                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cold_map, dt)
-                                    ashen_veil.combat_enemies.update_enemies(mut gs, cold_map, dt, assets.hound)
-                                    ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, cold_map, dt)
+                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cold_map, hero_dt)
+                                    ashen_veil.combat_enemies.update_enemies(mut gs, mut cold_map, world_dt, assets.hound)
+                                    ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, mut cold_map, world_dt)
                                     let act_now = gs.active_hero.to_u64()
                                     cur_tile = cold_map.tile_at((gs.heroes[act_now].x / ts).to_i32(), (gs.heroes[act_now].y / ts).to_i32())
                                 }
@@ -425,6 +461,12 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 gs.banner_text = "REVIVED AT ASHEN SANCTUARY (Zero Penalty)"
                                 gs.banner_timer = 3.0
                             }
+                        } else if gs.ui_mode == 6 {
+                            ashen_veil.sanctuary.handle_town_station_input(mut gs, assets)
+                        } else if gs.ui_mode == 7 {
+                            ashen_veil.builds.handle_build_menu_input(mut gs)
+                        } else if gs.ui_mode == 8 {
+                            ashen_veil.narrative.handle_story_modal_input(mut gs)
                         }
 
                         ashen_veil.spawning.sync_flecs_world(mut gs, raw_dt)

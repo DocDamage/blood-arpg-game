@@ -1,0 +1,329 @@
+namespace ashen_veil.narrative
+
+// ---------------------------------------------------------------------------
+// Central Premise: Every realm you restore brings what sleeps beneath
+// Ashen Sanctuary one step closer to waking.
+// ---------------------------------------------------------------------------
+
+pub fn awakening_percent(gs: ashen_veil.types.GameState) -> i32 {
+    let lib = ashen_veil.sanctuary.count_liberated_realms(gs)
+    let shadow_bonus = if gs.moral_alignment < 0 { (-gs.moral_alignment) / 4 } else { 0 }
+    let total = lib * 12 + shadow_bonus
+    if total > 100 { 100 } else if total < 0 { 0 } else { total }
+}
+
+pub fn alignment_title(moral: i32) -> str {
+    if moral >= 20 { "Radiant Dawn" }
+    else if moral <= -20 { "Umbral Eclipse" }
+    else { "Balanced Ash" }
+}
+
+pub fn companion_quest_title(stage: i32) -> str {
+    if stage == 0 { "Echoes of the Pact (Bond Lv.2 + 1 Realm)" }
+    else if stage == 1 { "Ashes of Memory (Bond Lv.3 + 3 Realms)" }
+    else if stage == 2 { "Trial of Twin Flames (Claim Relic Below!)" }
+    else { "Sworn Beyond the Veil [COMPLETE]" }
+}
+
+pub fn determine_ending_id(moral: i32, bond_rank: i32, comp_stage: i32) -> i32 {
+    if bond_rank >= 3 && comp_stage >= 3 { 3 }
+    else if moral <= -20 { 2 }
+    else { 1 }
+}
+
+pub fn ending_title(eid: i32) -> str {
+    if eid == 3 { "ENDING III: TWIN FLAMES BEYOND THE VEIL" }
+    else if eid == 2 { "ENDING II: REIGN OF THE ECLIPSE" }
+    else { "ENDING I: DAWN OF THE MENDED WORLD" }
+}
+
+pub fn ending_epilogue(eid: i32) -> str {
+    if eid == 3 { "Together, your bound souls shattered the Beneath-One's crown and freed the world." }
+    else if eid == 2 { "You claimed the awakened shadow beneath Sanctuary and ruled the silent dusk." }
+    else { "Light floods the restored Sanctuary as the ancient cage sleeps once more." }
+}
+
+pub fn realm_banter_line(zone: i32, speaker_is_h1: bool, awakening: i32) -> str {
+    if zone == 0 {
+        if speaker_is_h1 {
+            if awakening >= 35 { "Do you feel that hum beneath the well? The cage is thinning." }
+            else { "Sanctuary holds for now. Every seal we mend keeps the dark at bay." }
+        } else {
+            if awakening >= 35 { "Then we stay sharp. Whatever wakes down there meets both of us." }
+            else { "Or feeds it. Still, the townsfolk deserve a hearth tonight." }
+        }
+    } else if zone == 1 || zone == 3 || zone == 4 {
+        if speaker_is_h1 { "These stones remember older oaths than ours." }
+        else { "And older screams. Keep close, partner." }
+    } else if zone == 5 || zone == 6 || zone == 7 {
+        if speaker_is_h1 { "The air burns thin up here - even the Veil trembles." }
+        else { "Good. Let the heavens watch what two mortals can break." }
+    } else if zone == 8 || zone == 9 || zone == 18 {
+        if speaker_is_h1 { "Frost and moonlight hide the deepest fractures." }
+        else { "Watch your step. Cold hides the fangs until they bite." }
+    } else if zone == 14 || zone == 19 {
+        if speaker_is_h1 { "Between petals and starlight, I almost forget the world is dying." }
+        else { "Hold that thought. It's the reason we keep fighting." }
+    } else {
+        if speaker_is_h1 { "Every realm we save wakes something heavier beneath our feet." }
+        else { "Better awake and judged by our blades than rotting in the dark." }
+    }
+}
+
+pub fn environmental_lore_entry(zone: i32) -> str {
+    if zone == 0 { "Plaque: 'Beneath this well sleeps the Crownless Architect of Ash.'" }
+    else if zone == 1 { "Inscription: 'The bells rang backward when the first seal closed.'" }
+    else if zone == 2 { "Scroll: 'The mire remembers every pilgrim who turned back.'" }
+    else if zone == 3 { "Fresco: 'They offered blood not to appease the Veil, but to widen it.'" }
+    else if zone == 4 { "Chart: 'Patient 0 dreamt of the Sanctuary well before it existed.'" }
+    else if zone == 5 { "Stele: 'Three gods wagered their crowns on the twin-souled wanderers.'" }
+    else if zone == 6 { "Rune: 'Dragons fled upward when the earth itself began to breathe.'" }
+    else if zone == 7 { "Log: 'The wind stopped carrying birds the day the Highlord fell.'" }
+    else if zone == 14 { "Talisman: 'Spirit and mortal share one heart behind the torii gate.'" }
+    else if zone == 17 { "Slab: 'The magma flows toward Sanctuary - drawn to the sleeping cage.'" }
+    else if zone == 19 { "Oath: 'When all 20 realms align, the door beneath the well opens.'" }
+    else { "Fragment: 'Every mended realm leaves one faint crack deeper below.'" }
+}
+
+// ---------------------------------------------------------------------------
+// Live Banter, Companion Quest Tracking & Story Milestones
+// ---------------------------------------------------------------------------
+
+pub fn trigger_realm_entry_banter(mut gs: ashen_veil.types.GameState) {
+    let aw = awakening_percent(gs)
+    gs.banter_speaker = if gs.zone % 2 == 0 { 0 } else { 1 }
+    let txt = if gs.zone >= 1 && gs.zone < 20 && gs.realm_corrupted[gs.zone.to_u64()] {
+        "This realm is twisted with Veil corruption! Stay together!"
+    } else {
+        realm_banter_line(gs.zone, gs.banter_speaker == 0, aw)
+    }
+    gs.banter_text = txt
+    gs.banter_timer = 5.5
+    gs.banter_cd = 26.0
+}
+
+pub fn trigger_boss_story_milestone(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    if gs.zone < 1 || gs.playtime <= 1.0 { return }
+    let lib = ashen_veil.sanctuary.count_liberated_realms(gs)
+    if lib >= 1 && gs.story_choices[0] == 0 {
+        gs.story_scene_id = 1
+        gs.story_cursor = 0
+        gs.ui_mode = 8
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+    } else if lib >= 3 && gs.story_choices[1] == 0 {
+        gs.story_scene_id = 2
+        gs.story_cursor = 0
+        gs.ui_mode = 8
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+    } else if lib >= 6 && gs.story_choices[2] == 0 {
+        gs.story_scene_id = 3
+        gs.story_cursor = 0
+        gs.ui_mode = 8
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+    }
+}
+
+pub fn update_narrative(mut gs: ashen_veil.types.GameState, dt: f32) needs { ashen_veil.rl.Rl } {
+    if gs.banter_timer > 0.0 {
+        gs.banter_timer = gs.banter_timer - dt
+        if gs.banter_timer < 0.0 { gs.banter_timer = 0.0 }
+    }
+    if gs.banter_cd > 0.0 {
+        gs.banter_cd = gs.banter_cd - dt
+    } else if gs.ui_mode == 0 && gs.banter_timer <= 0.0 {
+        let aw = awakening_percent(gs)
+        gs.banter_speaker = (gs.banter_speaker + 1) % 2
+        gs.banter_text = realm_banter_line(gs.zone, gs.banter_speaker == 0, aw)
+        gs.banter_timer = 5.5
+        gs.banter_cd = 28.0
+    }
+
+    let lib = ashen_veil.sanctuary.count_liberated_realms(gs)
+    if gs.companion_quest_stage == 0 && gs.bond_rank >= 2 && lib >= 1 {
+        gs.companion_quest_stage = 1
+        gs.banner_text = "COMPANION QUEST ADVANCED: Ashes of Memory! [N]"
+        gs.banner_timer = 3.5
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    } else if gs.companion_quest_stage == 1 && gs.bond_rank >= 3 && lib >= 3 {
+        gs.companion_quest_stage = 2
+        gs.banner_text = "COMPANION TRIAL READY: Open Chronicle [N]!"
+        gs.banner_timer = 3.5
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Live Party Banter Strip & Cinematic Story Modal (ui_mode == 8, [N])
+// ---------------------------------------------------------------------------
+
+pub fn render_banter_bubble(gs: ashen_veil.types.GameState, sw: i32, sh: i32) needs { ashen_veil.rl.Rl } {
+    if gs.banter_timer <= 0.0 || gs.ui_mode != 0 || gs.banter_text.len() == 0 { return }
+    let si = gs.banter_speaker.to_u64()
+    if si >= gs.heroes.len() { return }
+    let h = gs.heroes[si]
+    let bw: f32 = 590.0
+    let bh: f32 = 50.0
+    let bx = (sw.to_f32() - bw) * 0.5
+    let by = (sh - 122).to_f32()
+    ashen_veil.render_ui.draw_gothic_panel(bx, by, bw, bh, 0x0E0918E2u32, 0xC8A44ECCu32, 0xFFE699FFu32)
+    ashen_veil.render_ui.draw_portrait_medallion(h.tex_id, 64, gs.clock, bx + 26.0, by + 25.0, 18.0, true, false, false)
+    ashen_veil.render.draw_str_shadow("${h.name}:", bx.to_i32() + 52, by.to_i32() + 7, 11, 0xF0CC66FFu32)
+    ashen_veil.rl.draw_str(gs.banter_text.clone(), bx.to_i32() + 52, by.to_i32() + 25, 11, 0xF1E6C2FFu32)
+}
+
+pub fn handle_story_modal_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_n()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        gs.ui_mode = 0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.menu_up() {
+        gs.story_cursor = (gs.story_cursor + 2) % 3
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.story_cursor = (gs.story_cursor + 1) % 3
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let click_ok = false
+    if ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 && mx >= 140 && mx <= 1140 && my >= 472 && my < 472 + 3 * 46 {
+        let row = (my - 472) / 46
+        if row >= 0 && row < 3 {
+            gs.story_cursor = row
+            click_ok = true
+        }
+    }
+    let ok = click_ok || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+    if !ok { return }
+
+    let act_idx: u64 = if gs.story_scene_id >= 1 && gs.story_scene_id <= 3 { (gs.story_scene_id - 1).to_u64() } else { 0u64 }
+    if gs.story_cursor == 0 {
+        // Radiant Dawn Moral Choice
+        gs.moral_alignment = gs.moral_alignment + 25
+        if gs.moral_alignment > 100 { gs.moral_alignment = 100 }
+        gs.story_choices[act_idx] = 1
+        gs.inv.gold = gs.inv.gold + 40
+        gs.banner_text = "SANCTUARY SHIFTS: Radiant Dawn (+40 Gold)"
+        gs.banner_timer = 3.0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        gs.ui_mode = 0
+    } else if gs.story_cursor == 1 {
+        // Umbral Eclipse Moral Choice
+        gs.moral_alignment = gs.moral_alignment - 25
+        if gs.moral_alignment < -100 { gs.moral_alignment = -100 }
+        gs.story_choices[act_idx] = 2
+        gs.inv.ash_shards = gs.inv.ash_shards + 15
+        gs.resonance = gs.resonance + 50.0
+        if gs.resonance > 100.0 { gs.resonance = 100.0 }
+        gs.banner_text = "SANCTUARY SHIFTS: Umbral Eclipse (+15 Shards, +50% Res)"
+        gs.banner_timer = 3.0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+        gs.ui_mode = 0
+    } else {
+        if gs.companion_quest_stage == 2 {
+            gs.companion_quest_stage = 3
+            let nid = gs.inv.next_item_id
+            gs.inv.next_item_id = nid + 1
+            gs.inv.bag.push(ashen_veil.gear.GearItem {
+                id: nid, name: "Twinflame Signet Ring", slot: 5, weapon_class: 0,
+                rarity: 3, set_id: 2, atk: 8, def: 6, mag: 10, hp_bonus: 30, mp_bonus: 25,
+                status_proc: 5, upgrade_lvl: 1,
+            })
+            gs.banner_text = "COMPANION PACT COMPLETE! Twinflame Signet & True Ending Unlocked!"
+            gs.banner_timer = 3.8
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        }
+        gs.ui_mode = 0
+    }
+}
+
+pub fn render_story_modal(
+    gs: ashen_veil.types.GameState,
+    assets: ashen_veil.types.SpriteAssets,
+    sw: i32,
+    sh: i32
+) needs { ashen_veil.rl.Rl } {
+    let px: f32 = 110.0
+    let py: f32 = 58.0
+    let pw: f32 = sw.to_f32() - 220.0
+    let ph: f32 = sh.to_f32() - 116.0
+    let aw = awakening_percent(gs)
+    let al_lbl = alignment_title(gs.moral_alignment)
+    let eid = determine_ending_id(gs.moral_alignment, gs.bond_rank, gs.companion_quest_stage)
+
+    ashen_veil.rl.Rl.draw_rect(0.0, 0.0, sw.to_f32(), sh.to_f32(), 0x05030BD8u32)
+    ashen_veil.render_ui.draw_gothic_panel(px, py, pw, ph, 0x0E0918F6u32, 0xE8C04EFFu32, 0xFFF2AAFFu32)
+
+    // Cinematic Pixel-Art Story Diorama Stage
+    let sx = px + 24.0
+    let sy = py + 24.0
+    let sw_d = pw - 48.0
+    let sh_d: f32 = 230.0
+    let stage_bg: u32 = if gs.moral_alignment >= 20 { 0x1E1A2EFFu32 } else if gs.moral_alignment <= -20 { 0x22081CFFu32 } else { 0x140E22FFu32 }
+    ashen_veil.render_ui.draw_gothic_panel(sx, sy, sw_d, sh_d, stage_bg, 0xA88846CCu32, 0xE8C04EFFu32)
+    // Glowing crimson-violet seal crack beneath the rising Beneath-One!
+    let pulse = ashen_veil.types.sin_approx(gs.clock * 3.5) * 6.0
+    let crack_col: u32 = if gs.moral_alignment >= 20 { 0xFFE68888u32 } else { 0xEE3366AAu32 }
+    ashen_veil.rl.Rl.draw_ellipse(sx + sw_d * 0.5, sy + sh_d - 28.0, 120.0 + aw.to_f32() * 1.4 + pulse, 24.0, crack_col)
+    // Twin Heroes facing the Beneath-One silhouette
+    ashen_veil.render.draw_sprite_frame(gs.heroes[0].tex_id, 64, 0, 2, gs.clock, sx + 210.0, sy + sh_d - 26.0, 0.0, 0.0, 2.3, 0xFFFFFFFFu32)
+    ashen_veil.render.draw_sprite_frame(gs.heroes[1].tex_id, 64, 0, 2, gs.clock + 0.4, sx + 145.0, sy + sh_d - 20.0, 0.0, 0.0, 2.1, 0xFFFFFFFFu32)
+    let arch_tint: u32 = if aw >= 60 { 0xFF66AAEEu32 } else { 0x553366CCu32 }
+    ashen_veil.render.draw_sprite_frame(assets.architect, 80, 0, 0, gs.clock, sx + sw_d - 220.0, sy + sh_d - 18.0 - aw.to_f32() * 0.25, 0.0, 0.0, 2.4, arch_tint)
+
+    ashen_veil.render.draw_str_shadow("CHRONICLE OF THE VEIL  -  $al_lbl", sx.to_i32() + 18, sy.to_i32() + 14, 18, 0xF0CC66FFu32)
+    ashen_veil.rl.draw_str("Beneath-One Awakening: $aw%  |  Lore Found: ${gs.lore_found}  |  Projected: ${ending_title(eid)}", sx.to_i32() + 18, sy.to_i32() + 42, 12, 0xCCA0FFFFu32)
+
+    // Awakening Meter
+    ashen_veil.render_ui.draw_ornate_bar(px + 24.0, py + 272.0, pw - 48.0, 14.0, aw.to_f32() / 100.0, 0xCC3366FFu32, 0x1A0C1EFFu32, 0xE8C04EAAu32, 4)
+    ashen_veil.rl.draw_str("Companion Pact: ${companion_quest_title(gs.companion_quest_stage)}", px.to_i32() + 24, py.to_i32() + 300, 13, 0xFFE699FFu32)
+    ashen_veil.rl.draw_str(environmental_lore_entry(gs.zone), px.to_i32() + 24, py.to_i32() + 328, 12, 0xD2B98AFFu32)
+    ashen_veil.rl.draw_str("Moral Choices physically reshape Ashen Sanctuary and steer your final Ending:", px.to_i32() + 24, py.to_i32() + 362, 12, 0x9AA6B6FFu32)
+
+    let opts = [
+        "1. [Radiant Dawn] Preserve the dying light & bless Sanctuary (+40 Gold, +25 Light)",
+        "2. [Umbral Eclipse] Harness the awakening shadow (+15 Shards, +50% Res, +25 Shadow)",
+        if gs.companion_quest_stage == 2 { "3. [Companion Pact] Claim Twinflame Signet Ring (Unlocks True Ending III!)" } else { "3. Close Chronicle & Resume Journey" },
+    ]
+    let oi: u64 = 0
+    while oi < 3 {
+        let sel = oi.to_i32() == gs.story_cursor
+        let ry = 472.0 + oi.to_f32() * 46.0
+        ashen_veil.render_ui.draw_gothic_panel(
+            140.0, ry, pw - 60.0, 38.0,
+            if sel { 0x3A2454EEu32 } else { 0x160F24CCu32 },
+            if sel { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 },
+            if sel { 0xFFE699FFu32 } else { 0x8A789866u32 }
+        )
+        ashen_veil.render.draw_str_shadow(opts[oi].clone(), 158, ry.to_i32() + 11, 13, if sel { 0xFFE699FFu32 } else { 0xF1E6C2FFu32 })
+        oi = oi + 1
+    }
+    ashen_veil.rl.draw_str("W/S or Click: Choose  |  ENTER/A: Decide  |  ESC/N: Close", px.to_i32() + 24, (py + ph - 26.0).to_i32(), 12, 0x9AA6B6FFu32)
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "awakening meter and alignment titles" {
+    assert alignment_title(0) == "Balanced Ash"
+    assert alignment_title(25) == "Radiant Dawn"
+    assert alignment_title(-30) == "Umbral Eclipse"
+}
+
+test "three distinct endings resolution" {
+    assert determine_ending_id(0, 1, 0) == 1
+    assert determine_ending_id(-25, 1, 0) == 2
+    assert determine_ending_id(30, 3, 3) == 3
+    assert ending_title(1) != ending_title(2)
+    assert ending_title(2) != ending_title(3)
+}
+
+test "banter and environmental lore non-empty" {
+    assert realm_banter_line(0, true, 0).len() > 10u64
+    assert realm_banter_line(14, false, 40).len() > 10u64
+    assert environmental_lore_entry(0).len() > 10u64
+    assert environmental_lore_entry(19).len() > 10u64
+}

@@ -27,22 +27,14 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
     }
 
     if gs.zone == 0 {
-        // Upgrade Sanctuary Blacksmith Forge ('K' = 75) Tier 1 -> 3!
-        if cur_map.near_tile(hx, hy, 75u8) {
-            let cost_g = gs.forge_tier * 60
-            let cost_s = gs.forge_tier * 15
-            if gs.forge_tier < 3 && gs.inv.gold >= cost_g && gs.inv.ash_shards >= cost_s {
-                gs.inv.gold = gs.inv.gold - cost_g
-                gs.inv.ash_shards = gs.inv.ash_shards - cost_s
-                gs.forge_tier = gs.forge_tier + 1
-                ashen_veil.combat.apply_equipment_bonuses(mut gs)
-                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "FORGE UPGRADED TO T${gs.forge_tier}!", 0xFFE066FFu32)
-                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
-            } else if gs.forge_tier >= 3 {
-                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "FORGE MAX TIER (T3)", 0xE8C04EFFu32)
-            } else {
-                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "FORGE T${gs.forge_tier + 1}: ${cost_g}G + ${cost_s} SHARDS", 0xFF9966FFu32)
-            }
+        // Check Living Sanctuary stations (Blacksmith, Arena, Pond, Tavern, Guild, Garden, Church, Lab, Cottage, Familiar, Black Market)
+        let sid = ashen_veil.sanctuary.nearest_sanctuary_station(gs)
+        if sid >= 0 {
+            gs.town_station = sid
+            gs.town_cursor = 0
+            gs.town_msg = ""
+            gs.ui_mode = 6
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
             return
         }
 
@@ -66,6 +58,7 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
             let dy = npc.y - hy
             if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 76.0 {
                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                ashen_veil.sanctuary.bump_npc_affinity(mut gs, npc.id, 3)
                 if npc.id == 0 {
                     gs.ui_mode = 1
                     gs.dialogue_speaker = "Gravekeeper Aldric"
@@ -155,8 +148,9 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
     // Map Fragment Stele (Obelisk 'O' = 79 in ALL 19 adventure realms!)
     if gs.zone >= 1 && gs.zone < 20 && !gs.realm_map_revealed[gs.zone.to_u64()] && cur_map.near_tile(hx, hy, 79u8) {
         gs.realm_map_revealed[gs.zone.to_u64()] = true
-        gs.banner_text = "MAP FRAGMENT CLAIMED! ${cur_map.name} Map Revealed!"
-        gs.banner_timer = 3.8
+        gs.lore_found = gs.lore_found + 1
+        gs.banner_text = "MAP & LORE FOUND! ${ashen_veil.narrative.environmental_lore_entry(gs.zone)}"
+        gs.banner_timer = 4.2
         ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "MAP FRAGMENT FOUND!", 0xFFE666FFu32)
         ashen_veil.combat.spawn_particles(mut gs, hx, hy, 24, 0xFFE666FFu32, 110.0)
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
@@ -422,6 +416,19 @@ pub fn handle_oot_menu_input(mut gs: ashen_veil.types.GameState, realm_maps: Vec
                 gs.banner_text = "REALM ECHOES RESTORED! Boss & Enemies Respawned in Realm #${gs.map_cursor + 1}"
                 gs.banner_timer = 3.0
                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+            } else {
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_k()) != 0 && gs.map_cursor >= 1 && gs.map_cursor < 20 {
+            let mi_c = gs.map_cursor.to_u64()
+            if gs.realm_discovered[mi_c] {
+                gs.realm_corrupted[mi_c] = !gs.realm_corrupted[mi_c]
+                gs.realm_boss_slain[mi_c] = false
+                gs.realm_cleared[mi_c] = false
+                if gs.map_cursor == gs.zone { gs.travel_target = gs.map_cursor }
+                gs.banner_text = if gs.realm_corrupted[mi_c] { "CORRUPTED REALM AWAKENED! (+45% HP, 2x Shards!)" } else { "Realm corruption calmed." }
+                gs.banner_timer = 3.2
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
             } else {
                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
             }

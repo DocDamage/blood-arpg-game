@@ -1,0 +1,823 @@
+namespace ashen_veil.sanctuary
+
+pub struct TownStation {
+    pub id: i32
+    pub name: str
+    pub subtitle: str
+    pub x: f32
+    pub y: f32
+    pub min_town_lv: i32
+}
+
+// ---------------------------------------------------------------------------
+// Pure Progression & Lore Helpers (Unit Tested)
+// ---------------------------------------------------------------------------
+
+pub fn count_liberated_realms(gs: ashen_veil.types.GameState) -> i32 {
+    let count: i32 = 0
+    let i: u64 = 1
+    while i < 20 && i < gs.realm_boss_slain.len() {
+        if gs.realm_boss_slain[i] { count = count + 1 }
+        i = i + 1
+    }
+    count
+}
+
+pub fn compute_town_level(liberated: i32) -> i32 {
+    if liberated >= 10 { 5 }
+    else if liberated >= 6 { 4 }
+    else if liberated >= 3 { 3 }
+    else if liberated >= 1 { 2 }
+    else { 1 }
+}
+
+pub fn town_level_name(lv: i32) -> str {
+    if lv >= 5 { "Beacon of the Veil" }
+    else if lv == 4 { "Sanctuary Reborn" }
+    else if lv == 3 { "Rising Bastion" }
+    else if lv == 2 { "Reclaimed Haven" }
+    else { "Ashen Remnant" }
+}
+
+pub fn affinity_rank_name(aff: i32) -> str {
+    if aff >= 80 { "Sworn Ally" }
+    else if aff >= 45 { "Trusted" }
+    else if aff >= 20 { "Acquaintance" }
+    else { "Stranger" }
+}
+
+pub fn familiar_species_name(sp: i32) -> str {
+    if sp == 1 { "Ember Phoenix" }
+    else if sp == 2 { "Frost Owl" }
+    else if sp == 3 { "Shadow Hound" }
+    else { "Void Wisp" }
+}
+
+pub fn church_blessing_name(bl: i32) -> str {
+    if bl == 1 { "Vigor (+20% Max HP)" }
+    else if bl == 2 { "Flame (+15% ATK)" }
+    else if bl == 3 { "Clarity (+25% Max MP)" }
+    else { "None" }
+}
+
+pub fn black_market_open(gs: ashen_veil.types.GameState) -> bool {
+    compute_town_level(count_liberated_realms(gs)) >= 2 || gs.time_of_day >= 0.72 || gs.time_of_day < 0.18
+}
+
+// ---------------------------------------------------------------------------
+// 11 Living Sanctuary Stations (All within 36x20 map bounds, ts = 48.0)
+// ---------------------------------------------------------------------------
+
+pub fn sanctuary_stations() -> Vec<TownStation> {
+    let ts = ashen_veil.world.tile_size()
+    let out = Vec.new<TownStation>()
+    out.push(TownStation { id: 0, name: "Blacksmith Forge", subtitle: "Master Torin's Anvil", x: 2.4 * ts, y: 14.0 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 1, name: "Training Arena", subtitle: "Live Sparring Bell", x: 9.8 * ts, y: 13.8 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 2, name: "Sanctuary Fishing Pond", subtitle: "Still Veil Waters", x: 20.9 * ts, y: 16.5 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 3, name: "The Ashen Tankard", subtitle: "Tavern, Dice & Recruits", x: 7.0 * ts, y: 7.0 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 4, name: "Adventurers' Guild", subtitle: "Realm Bounty Board", x: 13.0 * ts, y: 11.5 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 5, name: "Alchemist Herb Garden", subtitle: "Moonpetal & Emberroot", x: 26.5 * ts, y: 6.8 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 6, name: "Church & Resurrection Shrine", subtitle: "Blessings & Sanctuary Grace", x: 17.5 * ts, y: 6.0 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 7, name: "Monster Research Lab", subtitle: "Scholar Lyra's Codex Bench", x: 28.5 * ts, y: 11.5 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 8, name: "Player Cottage", subtitle: "Rest, Time & Trophies", x: 3.5 * ts, y: 10.6 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 9, name: "Familiar Sanctuary", subtitle: "Summon Perch & Evolution", x: 22.0 * ts, y: 12.0 * ts, min_town_lv: 1 })
+    out.push(TownStation { id: 10, name: "Underground Black Market", subtitle: "Night & Contraband Cellar", x: 31.2 * ts, y: 16.8 * ts, min_town_lv: 1 })
+    out
+}
+
+pub fn get_station(sid: i32) -> TownStation {
+    let list = sanctuary_stations()
+    if sid >= 0 && sid.to_u64() < list.len() {
+        return list[sid.to_u64()].clone()
+    }
+    list[0].clone()
+}
+
+pub fn nearest_sanctuary_station(gs: ashen_veil.types.GameState) -> i32 {
+    if gs.zone != 0 { return -1 }
+    let act = gs.active_hero.to_u64()
+    if act >= gs.heroes.len() { return -1 }
+    let hx = gs.heroes[act].x
+    let hy = gs.heroes[act].y
+    let list = sanctuary_stations()
+    let best_id: i32 = -1
+    let best_d: f32 = 66.0
+    let i: u64 = 0
+    while i < list.len() {
+        let st = list[i]
+        let dx = st.x - hx
+        let dy = st.y - hy
+        let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+        if d < best_d {
+            best_d = d
+            best_id = st.id
+        }
+        i = i + 1
+    }
+    best_id
+}
+
+pub fn station_prompt_text(gs: ashen_veil.types.GameState, sid: i32) -> str {
+    let st = get_station(sid)
+    if sid == 10 && !black_market_open(gs) {
+        return "[E] Black Market (Night / Lv.2+)"
+    }
+    "[E] ${st.name}"
+}
+
+pub fn station_option_labels(gs: ashen_veil.types.GameState, sid: i32) -> Vec<str> {
+    let out = Vec.new<str>()
+    if sid == 0 {
+        let fg = gs.forge_tier * 60
+        let fs = gs.forge_tier * 15
+        out.push(if gs.forge_tier < 3 { "1. Upgrade Forge (T${gs.forge_tier}->T${gs.forge_tier + 1}) - ${fg}G + ${fs} Shards" } else { "1. Forge Mastery (MAX T3)" })
+        out.push("2. Temper Active Weapon (+1) - 25G + 8 Shards")
+        out.push("3. Forge Rare Random Weapon - 65G + 10 Shards")
+        out.push("4. Sharpen Party Blades (Free +50 Resonance)")
+    } else if sid == 1 {
+        out.push("1. Spar: Hollow Thrall & Bone Hound")
+        out.push("2. Spar: Armored Brute & Arcane Hexer")
+        out.push("3. Spar: Ashen Warden Boss Echo")
+        out.push("4. Dismiss Opponents & Full Party Heal")
+    } else if sid == 2 {
+        out.push("1. Cast Line (Caught: ${gs.fish_caught})")
+        out.push("2. Toss Breadcrumb Bait (5G -> +15 Resonance)")
+        out.push("3. Gather Pond Reeds (+1 Herb if <6)")
+        out.push("4. Leave Pond")
+    } else if sid == 3 {
+        out.push("1. Veil Bones Dice Wager (20G -> Win 45G/65G!)")
+        out.push("2. Hear Realm Rumor (+Rowan Affinity)")
+        out.push("3. Re-class Companion Hero 2 (30G)")
+        out.push("4. Buy Round of Ale (15G -> Full Heal & +5 Aff)")
+    } else if sid == 4 {
+        let b0 = gs.bounty_claimed[0]
+        let b1 = gs.bounty_claimed[1]
+        let b2 = gs.bounty_claimed[2]
+        let b3 = gs.bounty_claimed[3]
+        out.push(if b0 { "1. [CLAIMED] Cull Thralls/Brutes (3)" } else { "1. Bounty: Cull 3 Thralls/Brutes (+90G, +20S)" })
+        out.push(if b1 { "2. [CLAIMED] Silence Acolytes/Hexers (2)" } else { "2. Bounty: Slay 2 Acolytes/Hexers (+110G, +25S)" })
+        out.push(if b2 { "3. [CLAIMED] Liberate 1 Realm Boss" } else { "3. Bounty: Slay 1 Realm Boss (+180G, +35S, Gear)" })
+        out.push(if b3 { "4. [CLAIMED] Delve Abyssal Crypt" } else { "4. Bounty: Reach Crypt Floor 1 (+200G, +40S)" })
+    } else if sid == 5 {
+        out.push("1. Brew Crimson HP Flask (1 Herb)")
+        out.push("2. Brew Void MP Tincture (1 Herb)")
+        out.push("3. Brew Sanctuary Elixir (2 Herbs + 10G)")
+        out.push("4. Fertilize Soil (+1 Herb - 10G, Stock: ${gs.herb_stock}/6)")
+    } else if sid == 6 {
+        let cur_b = church_blessing_name(gs.church_blessing)
+        out.push("1. Blessing of Vigor (+20% Max HP)")
+        out.push("2. Blessing of Flame (+15% ATK)")
+        out.push("3. Blessing of Clarity (+25% Max MP)")
+        out.push("4. Pray for Restoration (Active: $cur_b)")
+    } else if sid == 7 {
+        out.push(if gs.research_tier >= 1 { "1. [DONE] Weakpoints (+4 ATK/MAG)" } else { "1. Research Weakpoints (15 Shards -> +4 ATK/MAG)" })
+        out.push(if gs.research_tier >= 2 { "2. [DONE] Essence Extraction (+25% Bounty Gold)" } else { "2. Research Essence (25 Shards -> +25% Gold)" })
+        out.push(if gs.research_tier >= 3 { "3. [DONE] Poise Fracture (+15% Poise DMG)" } else { "3. Research Fracture (35 Shards -> +15% Poise)" })
+        out.push("4. Study Field Notes (+50 XP & +5 Lyra Aff)")
+    } else if sid == 8 {
+        let lib = count_liberated_realms(gs)
+        out.push("1. Rest & Advance Time (+15% XP Rested Buff)")
+        out.push("2. Inspect Trophy Wall ($lib/19 Realms Liberated)")
+        out.push("3. Polish Gear & Meditate (+25 Resonance)")
+        out.push("4. Step Outside")
+    } else if sid == 9 {
+        let spn = familiar_species_name(gs.familiar_species)
+        out.push("1. Cycle Species (Active: $spn)")
+        out.push(if gs.familiar_rank < 3 { "2. Evolve Familiar (R${gs.familiar_rank}->R${gs.familiar_rank + 1}) - 40G + 1 Herb" } else { "2. Familiar Evolution (MAX Rank 3)" })
+        out.push("3. Summon Familiar Now")
+        out.push("4. Pet Familiar (+10 Resonance)")
+    } else {
+        let open = black_market_open(gs)
+        if !open {
+            out.push("1. [LOCKED] Opens at Nightfall or Town Lv.2+")
+            out.push("2. Rest at Player Cottage to pass time.")
+            out.push("3. Liberate a Realm to grow Sanctuary.")
+            out.push("4. Leave Cellar")
+        } else {
+            out.push("1. Smuggled Epic Relic Gear (95G)")
+            out.push("2. Cursed Bloodforged Weapon (120G)")
+            out.push("3. Buy 18 Ash Shards (40G)")
+            out.push("4. Sell 15 Ash Shards (+60G)")
+        }
+    }
+    out
+}
+
+// ---------------------------------------------------------------------------
+// NPC Day/Night Schedules & Live Town Simulation
+// ---------------------------------------------------------------------------
+
+pub fn npc_schedule_pos(npc_id: i32, tod: f32) -> (f32, f32) {
+    let ts = ashen_veil.world.tile_size()
+    let night = tod >= 0.65 || tod < 0.18
+    if night {
+        if npc_id == 0 { (16.6 * ts, 6.2 * ts) }       // Aldric prays at Church
+        else if npc_id == 1 { (19.2 * ts, 8.2 * ts) }  // Maren visits the Well
+        else if npc_id == 2 { (8.2 * ts, 7.6 * ts) }   // Torin drinks at Tavern
+        else if npc_id == 3 { (7.0 * ts, 7.4 * ts) }   // Rowan tends Tavern
+        else if npc_id == 4 { (28.5 * ts, 12.2 * ts) } // Lyra works late at Lab
+        else { (9.2 * ts, 7.6 * ts) }                  // Bram drinks at Tavern
+    } else {
+        if npc_id == 0 { (15.0 * ts, 7.5 * ts) }
+        else if npc_id == 1 { (26.5 * ts, 3.5 * ts) }
+        else if npc_id == 2 { (3.0 * ts, 14.0 * ts) }
+        else if npc_id == 3 { (7.5 * ts, 7.6 * ts) }
+        else if npc_id == 4 { (27.4 * ts, 12.2 * ts) }
+        else { (14.2 * ts, 12.2 * ts) }
+    }
+}
+
+pub fn bump_npc_affinity(mut gs: ashen_veil.types.GameState, npc_id: i32, delta: i32) {
+    let idx = npc_id.to_u64()
+    if idx < gs.npc_affinity.len() {
+        let nv = gs.npc_affinity[idx] + delta
+        if nv > 100 { nv = 100 }
+        if nv < 0 { nv = 0 }
+        gs.npc_affinity[idx] = nv
+    }
+}
+
+pub fn heal_party_full(mut gs: ashen_veil.types.GameState) {
+    let i: u64 = 0
+    while i < gs.heroes.len() {
+        gs.heroes[i].hp = gs.heroes[i].eff_max_hp()
+        gs.heroes[i].mp = gs.heroes[i].eff_max_mp()
+        gs.heroes[i].bleed_buildup = 0
+        gs.heroes[i].burn_timer = 0.0
+        gs.heroes[i].slow_timer = 0.0
+        i = i + 1
+    }
+}
+
+pub fn update_sanctuary_town(mut gs: ashen_veil.types.GameState, dt: f32) needs { ashen_veil.rl.Rl } {
+    if gs.zone != 0 { return }
+    let ts = ashen_veil.world.tile_size()
+
+    // Herb garden natural growth
+    if gs.herb_stock < 6 {
+        gs.herb_timer = gs.herb_timer + dt
+        if gs.herb_timer >= 35.0 {
+            gs.herb_timer = 0.0
+            gs.herb_stock = gs.herb_stock + 1
+        }
+    }
+
+    // Smooth NPC schedule walking
+    let ni: u64 = 0
+    while ni < gs.npcs.len() {
+        let tgt = npc_schedule_pos(gs.npcs[ni].id, gs.time_of_day)
+        let dx = tgt.0 - gs.npcs[ni].x
+        let dy = tgt.1 - gs.npcs[ni].y
+        let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+        if d > 3.0 {
+            let step = 38.0 * dt
+            if step > d { step = d }
+            gs.npcs[ni].x = gs.npcs[ni].x + (dx / d) * step
+            gs.npcs[ni].y = gs.npcs[ni].y + (dy / d) * step
+        }
+        ni = ni + 1
+    }
+
+    // Blacksmith hammer spark burst & pond glint
+    if !gs.cfg.reduced_motion {
+        let hammer_phase = ashen_veil.types.sin_approx(gs.clock * 4.2)
+        if hammer_phase > 0.96 && gs.particles.len() < 80u64 {
+            ashen_veil.combat.spawn_particles(mut gs, 2.2 * ts, 13.7 * ts, 3, 0xFFAA33FFu32, 68.0)
+        }
+    }
+
+    // Auto-complete Training Arena sparring when all spawned opponents are defeated
+    if gs.enemies.len() > 0 && !ashen_veil.render_ui.has_alive_enemy(gs.enemies.clone()) {
+        gs.enemies = Vec.new<ashen_veil.types.Enemy>()
+        heal_party_full(mut gs)
+        let act = gs.active_hero.to_u64()
+        ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 36.0, "ARENA SPARRING COMPLETE!", 0xFFE666FFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Interactive Station Modal Input & Actions
+// ---------------------------------------------------------------------------
+
+fn spawn_arena_pair(mut gs: ashen_veil.types.GameState, mode: i32, assets: ashen_veil.types.SpriteAssets) needs { ashen_veil.ecs.Ecs } {
+    let ts = ashen_veil.world.tile_size()
+    ashen_veil.spawning.despawn_enemy_ecs(gs.enemies.clone())
+    let ents = Vec.new<ashen_veil.ldtk.LdtkEntity>()
+    if mode == 0 {
+        ents.push(ashen_veil.ldtk.LdtkEntity { kind: "EnemyThrall", x: 8.6 * ts, y: 14.0 * ts })
+        ents.push(ashen_veil.ldtk.LdtkEntity { kind: "EnemyHound", x: 10.6 * ts, y: 14.8 * ts })
+    } else if mode == 1 {
+        ents.push(ashen_veil.ldtk.LdtkEntity { kind: "EnemyThrall", x: 8.6 * ts, y: 14.0 * ts })
+        ents.push(ashen_veil.ldtk.LdtkEntity { kind: "EnemyAcolyte", x: 10.8 * ts, y: 14.5 * ts })
+    } else {
+        ents.push(ashen_veil.ldtk.LdtkEntity { kind: "BossWarden", x: 9.8 * ts, y: 14.2 * ts })
+    }
+    let scale = if mode == 1 { 2 } else { 1 }
+    let ztag = if mode == 1 { 4 } else { 1 }
+    gs.enemies = ashen_veil.spawning.spawn_enemies_from_entities(ents, assets, ztag, scale, "Arena Warden Echo", false, false)
+    gs.ui_mode = 0
+    gs.banner_text = "TRAINING ARENA: Fight!"
+    gs.banner_timer = 2.4
+}
+
+pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ashen_veil.types.SpriteAssets) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        gs.ui_mode = 0
+        gs.town_station = -1
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.menu_up() {
+        gs.town_cursor = (gs.town_cursor + 3) % 4
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.town_cursor = (gs.town_cursor + 1) % 4
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let click_act = false
+    if ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 && mx >= 300 && mx <= 980 && my >= 248 && my < 248 + 4 * 48 {
+        let row = (my - 248) / 48
+        if row >= 0 && row < 4 {
+            gs.town_cursor = row
+            click_act = true
+        }
+    }
+    let ok = click_act || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+    if !ok { return }
+
+    let sid = gs.town_station
+    let opt = gs.town_cursor
+    let act = gs.active_hero.to_u64()
+
+    if sid == 0 {
+        // Blacksmith Forge
+        if opt == 0 {
+            let fg = gs.forge_tier * 60
+            let fs = gs.forge_tier * 15
+            if gs.forge_tier < 3 && gs.inv.gold >= fg && gs.inv.ash_shards >= fs {
+                gs.inv.gold = gs.inv.gold - fg
+                gs.inv.ash_shards = gs.inv.ash_shards - fs
+                gs.forge_tier = gs.forge_tier + 1
+                bump_npc_affinity(mut gs, 2, 10)
+                ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                gs.town_msg = "Forge upgraded to Tier ${gs.forge_tier}! (+5 Party ATK)"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else if gs.forge_tier >= 3 {
+                gs.town_msg = "Forge is already at Master Tier 3."
+            } else {
+                gs.town_msg = "Need ${fg} Gold and ${fs} Ash Shards."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        } else if opt == 1 {
+            let mh = gs.heroes[act].loadout.main_hand
+            if mh >= 0 && mh.to_u64() < gs.inv.bag.len() && gs.inv.gold >= 25 && gs.inv.ash_shards >= 8 {
+                if gs.inv.bag[mh.to_u64()].upgrade_lvl < 5 {
+                    gs.inv.gold = gs.inv.gold - 25
+                    gs.inv.ash_shards = gs.inv.ash_shards - 8
+                    gs.inv.bag[mh.to_u64()].upgrade_lvl = gs.inv.bag[mh.to_u64()].upgrade_lvl + 1
+                    ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                    bump_npc_affinity(mut gs, 2, 5)
+                    gs.town_msg = "Tempered ${gs.inv.bag[mh.to_u64()].name} to +${gs.inv.bag[mh.to_u64()].upgrade_lvl}!"
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+                } else {
+                    gs.town_msg = "Equipped weapon is already +5!"
+                }
+            } else {
+                gs.town_msg = "Need 25G, 8 Shards & an equipped weapon."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        } else if opt == 2 {
+            if gs.inv.gold >= 65 && gs.inv.ash_shards >= 10 {
+                gs.inv.gold = gs.inv.gold - 65
+                gs.inv.ash_shards = gs.inv.ash_shards - 10
+                let r = ashen_veil.types.next_rand(mut gs)
+                let nid = gs.inv.next_item_id
+                gs.inv.next_item_id = nid + 1
+                let it = ashen_veil.gear.roll_loot_item(r, nid, 3 + gs.forge_tier, false)
+                gs.town_msg = "Forged: ${it.name}!"
+                gs.inv.bag.push(move it)
+                bump_npc_affinity(mut gs, 2, 6)
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else {
+                gs.town_msg = "Need 65 Gold and 10 Ash Shards."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        } else {
+            gs.resonance = gs.resonance + 50.0
+            if gs.resonance > 100.0 { gs.resonance = 100.0 }
+            bump_npc_affinity(mut gs, 2, 3)
+            gs.town_msg = "Blades honed! Resonance surged (+50%)."
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+        }
+    } else if sid == 1 {
+        // Training Arena
+        if opt == 0 || opt == 1 || opt == 2 {
+            spawn_arena_pair(mut gs, opt, assets)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+        } else {
+            ashen_veil.spawning.despawn_enemy_ecs(gs.enemies.clone())
+            gs.enemies = Vec.new<ashen_veil.types.Enemy>()
+            heal_party_full(mut gs)
+            gs.town_msg = "Arena cleared and party restored."
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        }
+    } else if sid == 2 {
+        // Fishing Pond
+        if opt == 0 {
+            let roll = ashen_veil.types.rand_range(mut gs, 0, 99)
+            gs.fish_caught = gs.fish_caught + 1
+            if roll < 30 {
+                gs.inv.gold = gs.inv.gold + 25
+                gs.town_msg = "Caught Silver Carp! (+25 Gold)"
+            } else if roll < 55 {
+                gs.inv.hp_potions = gs.inv.hp_potions + 1
+                gs.inv.gold = gs.inv.gold + 15
+                gs.town_msg = "Caught Ember Koi! (+1 HP Flask, +15 Gold)"
+            } else if roll < 78 {
+                gs.inv.mp_potions = gs.inv.mp_potions + 1
+                gs.inv.ash_shards = gs.inv.ash_shards + 10
+                gs.town_msg = "Caught Moonlight Eel! (+1 MP Tincture, +10 Shards)"
+            } else if roll < 92 {
+                gs.inv.gold = gs.inv.gold + 50
+                gs.inv.ash_shards = gs.inv.ash_shards + 15
+                gs.town_msg = "Caught Veil Pearl! (+50 Gold, +15 Shards)"
+            } else {
+                let r = ashen_veil.types.next_rand(mut gs)
+                let nid = gs.inv.next_item_id
+                gs.inv.next_item_id = nid + 1
+                let it = ashen_veil.gear.roll_loot_item(r, nid, 4, false)
+                gs.town_msg = "Fished up Sunken Relic: ${it.name}!"
+                gs.inv.bag.push(move it)
+            }
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+        } else if opt == 1 {
+            if gs.inv.gold >= 5 {
+                gs.inv.gold = gs.inv.gold - 5
+                gs.resonance = gs.resonance + 15.0
+                if gs.resonance > 100.0 { gs.resonance = 100.0 }
+                gs.town_msg = "Peaceful ripples calm the heroes. (+15% Resonance)"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            } else {
+                gs.town_msg = "Need 5 Gold for bait."
+            }
+        } else if opt == 2 {
+            if gs.herb_stock < 6 {
+                gs.herb_stock = gs.herb_stock + 1
+                gs.town_msg = "Gathered medicinal Pond Reeds (+1 Herb)."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else {
+                gs.town_msg = "Herb satchel is full (6/6)."
+            }
+        } else {
+            gs.ui_mode = 0
+            gs.town_station = -1
+        }
+    } else if sid == 3 {
+        // The Ashen Tankard Tavern
+        if opt == 0 {
+            if gs.inv.gold >= 20 {
+                gs.inv.gold = gs.inv.gold - 20
+                let you = ashen_veil.types.rand_range(mut gs, 2, 12)
+                let house = ashen_veil.types.rand_range(mut gs, 2, 12)
+                if you >= 11 && you >= house {
+                    gs.inv.gold = gs.inv.gold + 65
+                    gs.town_msg = "CRIT $you vs $house! Won 65 Gold!"
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                } else if you > house {
+                    gs.inv.gold = gs.inv.gold + 45
+                    gs.town_msg = "Rolled $you vs $house! Won 45 Gold!"
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+                } else {
+                    gs.town_msg = "Rolled $you vs $house. House wins 20G."
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+                }
+            } else {
+                gs.town_msg = "Need 20 Gold to wager."
+            }
+        } else if opt == 1 {
+            bump_npc_affinity(mut gs, 3, 5)
+            let r = ashen_veil.types.rand_range(mut gs, 0, 2)
+            gs.town_msg = if r == 0 { "Rumor: Strike cracked walls (x) for hidden vaults." }
+                else if r == 1 { "Rumor: Black Market cellar opens after dusk." }
+                else { "Rumor: Tag into an airborne foe for Shadow Relay!" }
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        } else if opt == 2 {
+            if gs.inv.gold >= 30 {
+                gs.inv.gold = gs.inv.gold - 30
+                let nc = (gs.heroes[1].class_id + 1) % 5
+                gs.heroes[1].class_id = nc
+                gs.heroes[1].tex_id = ashen_veil.spawning.sprite_for_class(nc, assets)
+                gs.town_msg = "Companion re-classed to ${ashen_veil.party_gen.class_name(nc)}!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.town_msg = "Need 30 Gold to re-class companion."
+            }
+        } else {
+            if gs.inv.gold >= 15 {
+                gs.inv.gold = gs.inv.gold - 15
+                heal_party_full(mut gs)
+                let ni: i32 = 0
+                while ni < 6 {
+                    bump_npc_affinity(mut gs, ni, 5)
+                    ni = ni + 1
+                }
+                gs.town_msg = "Cheers! Party healed & all NPC affinity +5!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.town_msg = "Need 15 Gold for a round of ale."
+            }
+        }
+    } else if sid == 4 {
+        // Guild Bounty Board
+        let gold_mult: i32 = if gs.research_tier >= 2 { 125 } else { 100 }
+        if opt == 0 && !gs.bounty_claimed[0] {
+            if gs.bestiary_kills[0] + gs.bestiary_kills[4] >= 3 {
+                gs.bounty_claimed[0] = true
+                let g = (90 * gold_mult) / 100
+                gs.inv.gold = gs.inv.gold + g
+                gs.inv.ash_shards = gs.inv.ash_shards + 20
+                bump_npc_affinity(mut gs, 5, 10)
+                gs.town_msg = "Bounty paid! +${g} Gold & +20 Shards."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.town_msg = "Need 3 Thrall/Brute kills (${gs.bestiary_kills[0] + gs.bestiary_kills[4]}/3)."
+            }
+        } else if opt == 1 && !gs.bounty_claimed[1] {
+            if gs.bestiary_kills[1] + gs.bestiary_kills[5] >= 2 {
+                gs.bounty_claimed[1] = true
+                let g = (110 * gold_mult) / 100
+                gs.inv.gold = gs.inv.gold + g
+                gs.inv.ash_shards = gs.inv.ash_shards + 25
+                bump_npc_affinity(mut gs, 5, 10)
+                gs.town_msg = "Bounty paid! +${g} Gold & +25 Shards."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.town_msg = "Need 2 Acolyte/Hexer kills (${gs.bestiary_kills[1] + gs.bestiary_kills[5]}/2)."
+            }
+        } else if opt == 2 && !gs.bounty_claimed[2] {
+            if count_liberated_realms(gs) >= 1 {
+                gs.bounty_claimed[2] = true
+                let g = (180 * gold_mult) / 100
+                gs.inv.gold = gs.inv.gold + g
+                gs.inv.ash_shards = gs.inv.ash_shards + 35
+                let r = ashen_veil.types.next_rand(mut gs)
+                let nid = gs.inv.next_item_id
+                gs.inv.next_item_id = nid + 1
+                let it = ashen_veil.gear.roll_loot_item(r, nid, 4, true)
+                gs.inv.bag.push(move it)
+                bump_npc_affinity(mut gs, 5, 15)
+                gs.town_msg = "Realm Boss bounty! +${g}G, +35S & Rare Gear!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.town_msg = "Liberate at least 1 Realm Boss first."
+            }
+        } else if opt == 3 && !gs.bounty_claimed[3] {
+            if gs.deepest_crypt >= 1 {
+                gs.bounty_claimed[3] = true
+                let g = (200 * gold_mult) / 100
+                gs.inv.gold = gs.inv.gold + g
+                gs.inv.ash_shards = gs.inv.ash_shards + 40
+                bump_npc_affinity(mut gs, 5, 15)
+                gs.town_msg = "Crypt Delver bounty! +${g} Gold & +40 Shards."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.town_msg = "Descend into the Abyssal Crypt [P] first."
+            }
+        } else {
+            gs.town_msg = "That bounty has already been claimed."
+        }
+    } else if sid == 5 {
+        // Alchemist Herb Garden
+        if opt == 0 {
+            if gs.herb_stock >= 1 {
+                gs.herb_stock = gs.herb_stock - 1
+                gs.inv.hp_potions = gs.inv.hp_potions + 1
+                gs.town_msg = "Brewed Crimson HP Flask! (Herbs: ${gs.herb_stock})"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else { gs.town_msg = "No herbs ready. Wait or fertilize soil!" }
+        } else if opt == 1 {
+            if gs.herb_stock >= 1 {
+                gs.herb_stock = gs.herb_stock - 1
+                gs.inv.mp_potions = gs.inv.mp_potions + 1
+                gs.town_msg = "Brewed Void MP Tincture! (Herbs: ${gs.herb_stock})"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else { gs.town_msg = "No herbs ready. Wait or fertilize soil!" }
+        } else if opt == 2 {
+            if gs.herb_stock >= 2 && gs.inv.gold >= 10 {
+                gs.herb_stock = gs.herb_stock - 2
+                gs.inv.gold = gs.inv.gold - 10
+                gs.inv.elixirs = gs.inv.elixirs + 1
+                gs.town_msg = "Brewed Sanctuary Elixir!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else { gs.town_msg = "Need 2 Herbs and 10 Gold." }
+        } else {
+            if gs.inv.gold >= 10 && gs.herb_stock < 6 {
+                gs.inv.gold = gs.inv.gold - 10
+                gs.herb_stock = gs.herb_stock + 1
+                gs.town_msg = "Soil enriched! +1 Herb (${gs.herb_stock}/6)."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else if gs.herb_stock >= 6 { gs.town_msg = "Garden is full (6/6 Herbs)!" }
+            else { gs.town_msg = "Need 10 Gold for fertilizer." }
+        }
+    } else if sid == 6 {
+        // Church & Resurrection Shrine
+        if opt == 0 || opt == 1 || opt == 2 {
+            gs.church_blessing = opt + 1
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            heal_party_full(mut gs)
+            bump_npc_affinity(mut gs, 0, 5)
+            gs.town_msg = "Granted Blessing of ${church_blessing_name(gs.church_blessing)}!"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else {
+            heal_party_full(mut gs)
+            bump_npc_affinity(mut gs, 0, 5)
+            gs.town_msg = "Sanctuary grace restores body & spirit."
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        }
+    } else if sid == 7 {
+        // Monster Research Lab
+        if opt == 0 && gs.research_tier == 0 {
+            if gs.inv.ash_shards >= 15 {
+                gs.inv.ash_shards = gs.inv.ash_shards - 15
+                gs.research_tier = 1
+                ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                bump_npc_affinity(mut gs, 4, 10)
+                gs.town_msg = "Weakpoint study done! (+4 Party ATK & MAG)"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else { gs.town_msg = "Need 15 Ash Shards." }
+        } else if opt == 1 && gs.research_tier == 1 {
+            if gs.inv.ash_shards >= 25 {
+                gs.inv.ash_shards = gs.inv.ash_shards - 25
+                gs.research_tier = 2
+                bump_npc_affinity(mut gs, 4, 10)
+                gs.town_msg = "Essence Extraction done! (+25% Bounty Gold)"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else { gs.town_msg = "Need 25 Ash Shards." }
+        } else if opt == 2 && gs.research_tier == 2 {
+            if gs.inv.ash_shards >= 35 {
+                gs.inv.ash_shards = gs.inv.ash_shards - 35
+                gs.research_tier = 3
+                bump_npc_affinity(mut gs, 4, 12)
+                gs.town_msg = "Poise Fracture complete! (+15% Poise DMG)"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else { gs.town_msg = "Need 35 Ash Shards." }
+        } else if opt == 3 {
+            ashen_veil.combat.grant_xp(mut gs, 50)
+            bump_npc_affinity(mut gs, 4, 5)
+            gs.town_msg = "Studied Lyra's codex notes! (+50 Party XP)"
+        } else {
+            gs.town_msg = "Unlock previous research tiers first."
+        }
+    } else if sid == 8 {
+        // Player Cottage
+        if opt == 0 {
+            gs.time_of_day = gs.time_of_day + 0.25
+            if gs.time_of_day >= 1.0 { gs.time_of_day = gs.time_of_day - 1.0 }
+            heal_party_full(mut gs)
+            gs.house_rested = true
+            let tod_lbl = ashen_veil.render_env.compute_env_lighting(0, gs.time_of_day).tod_label
+            gs.town_msg = "Rested until $tod_lbl! (+15% XP Rested Buff)"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else if opt == 1 {
+            let lib = count_liberated_realms(gs)
+            let tlv = compute_town_level(lib)
+            gs.town_msg = "Trophies: $lib/19 Realms | Town Lv.$tlv (${town_level_name(tlv)})"
+        } else if opt == 2 {
+            gs.resonance = gs.resonance + 25.0
+            if gs.resonance > 100.0 { gs.resonance = 100.0 }
+            gs.town_msg = "Equipment polished. (+25% Resonance)"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+        } else {
+            gs.ui_mode = 0
+            gs.town_station = -1
+        }
+    } else if sid == 9 {
+        // Familiar Sanctuary
+        if opt == 0 {
+            gs.familiar_species = (gs.familiar_species + 1) % 4
+            gs.town_msg = "Active Familiar set to ${familiar_species_name(gs.familiar_species)}!"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        } else if opt == 1 {
+            if gs.familiar_rank < 3 && gs.inv.gold >= 40 && gs.herb_stock >= 1 {
+                gs.inv.gold = gs.inv.gold - 40
+                gs.herb_stock = gs.herb_stock - 1
+                gs.familiar_rank = gs.familiar_rank + 1
+                gs.town_msg = "${familiar_species_name(gs.familiar_species)} evolved to Rank ${gs.familiar_rank}!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else if gs.familiar_rank >= 3 { gs.town_msg = "Familiar is already max Rank 3!" }
+            else { gs.town_msg = "Need 40 Gold and 1 Herb." }
+        } else if opt == 2 {
+            gs.familiar.active = true
+            gs.familiar.ttl = 28.0 + gs.familiar_rank.to_f32() * 8.0
+            gs.familiar.x = gs.heroes[act].x + 28.0
+            gs.familiar.y = gs.heroes[act].y - 22.0
+            gs.familiar.fire_cd = 0.4
+            gs.town_msg = "Summoned ${familiar_species_name(gs.familiar_species)}!"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+        } else {
+            gs.resonance = gs.resonance + 10.0
+            if gs.resonance > 100.0 { gs.resonance = 100.0 }
+            gs.town_msg = "Your familiar chirps happily! (+10% Resonance)"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+        }
+    } else if sid == 10 {
+        // Underground Black Market
+        if !black_market_open(gs) {
+            gs.town_msg = "Closed until Nightfall (or Town Lv.2+)."
+            if opt == 3 {
+                gs.ui_mode = 0
+                gs.town_station = -1
+            }
+            return
+        }
+        if opt == 0 {
+            if gs.inv.gold >= 95 {
+                gs.inv.gold = gs.inv.gold - 95
+                let r = ashen_veil.types.next_rand(mut gs)
+                let nid = gs.inv.next_item_id
+                gs.inv.next_item_id = nid + 1
+                let it = ashen_veil.gear.roll_loot_item(r, nid, 6, true)
+                gs.town_msg = "Acquired contraband: ${it.name}!"
+                gs.inv.bag.push(move it)
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else { gs.town_msg = "Need 95 Gold." }
+        } else if opt == 1 {
+            if gs.inv.gold >= 120 {
+                gs.inv.gold = gs.inv.gold - 120
+                let nid = gs.inv.next_item_id
+                gs.inv.next_item_id = nid + 1
+                let it = ashen_veil.gear.GearItem {
+                    id: nid, name: "Cursed Bloodforged Blade", slot: 0, weapon_class: 0,
+                    rarity: 3, set_id: 2, atk: 24, def: -2, mag: 8, hp_bonus: -15, mp_bonus: 15,
+                    status_proc: 1, upgrade_lvl: 1,
+                }
+                gs.inv.bag.push(move it)
+                gs.town_msg = "Bought Cursed Bloodforged Blade (+24 ATK, -15 HP)!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+            } else { gs.town_msg = "Need 120 Gold." }
+        } else if opt == 2 {
+            if gs.inv.gold >= 40 {
+                gs.inv.gold = gs.inv.gold - 40
+                gs.inv.ash_shards = gs.inv.ash_shards + 18
+                gs.town_msg = "Traded 40 Gold for 18 Ash Shards."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else { gs.town_msg = "Need 40 Gold." }
+        } else {
+            if gs.inv.ash_shards >= 15 {
+                gs.inv.ash_shards = gs.inv.ash_shards - 15
+                gs.inv.gold = gs.inv.gold + 60
+                gs.town_msg = "Sold 15 Ash Shards for 60 Gold."
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+            } else { gs.town_msg = "Need 15 Ash Shards." }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "town level progression" {
+    assert compute_town_level(0) == 1
+    assert compute_town_level(1) == 2
+    assert compute_town_level(3) == 3
+    assert compute_town_level(6) == 4
+    assert compute_town_level(10) == 5
+    assert town_level_name(1) == "Ashen Remnant"
+    assert town_level_name(5) == "Beacon of the Veil"
+}
+
+test "sanctuary stations within 36x20 map bounds" {
+    let list = sanctuary_stations()
+    assert list.len() == 11u64
+    let ts = ashen_veil.world.tile_size()
+    let i: u64 = 0
+    while i < list.len() {
+        assert list[i].x > ts && list[i].x < 35.0 * ts
+        assert list[i].y > ts && list[i].y < 19.0 * ts
+        i = i + 1
+    }
+}
+
+test "npc day night schedules shift positions" {
+    let day_t = npc_schedule_pos(2, 0.35)
+    let night_t = npc_schedule_pos(2, 0.85)
+    assert day_t.0 != night_t.0 || day_t.1 != night_t.1
+    let day_a = npc_schedule_pos(0, 0.35)
+    let night_a = npc_schedule_pos(0, 0.85)
+    assert day_a.0 != night_a.0 || day_a.1 != night_a.1
+}
+
+test "affinity ranks and blessing names" {
+    assert affinity_rank_name(5) == "Stranger"
+    assert affinity_rank_name(25) == "Acquaintance"
+    assert affinity_rank_name(60) == "Trusted"
+    assert affinity_rank_name(90) == "Sworn Ally"
+    assert familiar_species_name(1) == "Ember Phoenix"
+    assert church_blessing_name(2) == "Flame (+15% ATK)"
+}

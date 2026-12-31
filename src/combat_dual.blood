@@ -1,0 +1,755 @@
+namespace ashen_veil.combat_dual
+
+// ---------------------------------------------------------------------------
+// Relationship / Bond Progression (Ranks 1..5)
+// ---------------------------------------------------------------------------
+
+pub fn bond_rank_title(rank: i32) -> str {
+    if rank <= 1 { "Sworn Partners" }
+    else if rank == 2 { "Battle-Tested" }
+    else if rank == 3 { "Synchronized" }
+    else if rank == 4 { "Soulbound" }
+    else { "Twin Flames" }
+}
+
+pub fn bond_threshold(rank: i32) -> i32 {
+    if rank <= 1 { 60 }
+    else if rank == 2 { 150 }
+    else if rank == 3 { 280 }
+    else if rank == 4 { 450 }
+    else { 9999 }
+}
+
+fn bond_unlock_note(rank: i32) -> str {
+    if rank == 2 { "Tag +20% DMG & Faster Rescue!" }
+    else if rank == 3 { "Assist CD 2.4s & Combined Spells +50%!" }
+    else if rank == 4 { "Tag Relay Bonus & Resonance Surge!" }
+    else { "Dual Ult +30% DMG, Party Heal & 16s Rescue!" }
+}
+
+pub fn add_bond_xp(mut gs: ashen_veil.types.GameState, amount: i32) needs { ashen_veil.rl.Rl } {
+    if amount <= 0 { return }
+    gs.bond_xp = gs.bond_xp + amount
+    while gs.bond_rank < 5 && gs.bond_xp >= bond_threshold(gs.bond_rank) {
+        gs.bond_rank = gs.bond_rank + 1
+        let title = bond_rank_title(gs.bond_rank)
+        let note = bond_unlock_note(gs.bond_rank)
+        gs.banner_text = "BOND RANK ${gs.bond_rank}: $title! $note"
+        gs.banner_timer = 3.8
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        let hi: u64 = 0
+        while hi < gs.heroes.len() {
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[hi].x, gs.heroes[hi].y - 12.0, 18, 0xFF88FFFFu32, 125.0)
+            ashen_veil.combat.add_text(mut gs, gs.heroes[hi].x, gs.heroes[hi].y - 54.0, "BOND LV.${gs.bond_rank}!", 0xFFE688FFu32)
+            hi = hi + 1
+        }
+    }
+}
+
+fn is_ranged_or_caster(h: ashen_veil.types.Hero, bag: Vec<ashen_veil.gear.GearItem>) -> bool {
+    if h.class_id == 1 { return true }
+    let wt = ashen_veil.combat_weapons.weapon_type_for_hero(h, bag)
+    wt == ashen_veil.combat_weapons.wt_staff() || wt == ashen_veil.combat_weapons.wt_whip() || wt == ashen_veil.combat_weapons.wt_bow()
+}
+
+fn find_best_enemy(gs: ashen_veil.types.GameState, x: f32, y: f32, max_range: f32, prefer_air: bool) -> i32 {
+    if gs.lock_target >= 0 && gs.lock_target.to_u64() < gs.enemies.len() && gs.enemies[gs.lock_target.to_u64()].alive {
+        let le = gs.enemies[gs.lock_target.to_u64()]
+        let dx = le.x - x
+        let dy = le.y - y
+        if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) <= max_range + 80.0 {
+            return gs.lock_target
+        }
+    }
+    let best: i32 = -1
+    let best_d: f32 = max_range
+    let best_air = false
+    let ei: u64 = 0
+    while ei < gs.enemies.len() {
+        if gs.enemies[ei].alive {
+            let dx = gs.enemies[ei].x - x
+            let dy = gs.enemies[ei].y - y
+            let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+            let is_air = gs.enemies[ei].z > 8.0
+            if d < max_range {
+                if prefer_air && is_air && !best_air {
+                    best_air = true
+                    best_d = d
+                    best = ei.to_i32()
+                } else if (!prefer_air || is_air == best_air) && d < best_d {
+                    best_d = d
+                    best = ei.to_i32()
+                }
+            }
+        }
+        ei = ei + 1
+    }
+    best
+}
+
+// ---------------------------------------------------------------------------
+// Tag Attack + Combo Transfer + Airborne Tag Relay
+// ---------------------------------------------------------------------------
+
+pub fn perform_tag_swap(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap) needs { ashen_veil.rl.Rl } {
+    let old_act = gs.active_hero.to_u64()
+    let new_act: u64 = if old_act == 0 { 1 } else { 0 }
+    if new_act >= gs.heroes.len() || gs.heroes[new_act].hp <= 0 { return }
+
+    // Combo Transfer check before swapping!
+    let transferred = gs.heroes[old_act].combo_window > 0.0 || gs.heroes[old_act].attack_timer > 0.0
+    let old_step = gs.heroes[old_act].combo_step
+    let old_x = gs.heroes[old_act].x
+    let old_y = gs.heroes[old_act].y
+    let old_aim = gs.heroes[old_act].aim_dir
+
+    gs.active_hero = new_act.to_i32()
+    gs.heroes[new_act].aim_dir = old_aim
+    gs.heroes[new_act].aim_x = ashen_veil.types.dir8_dx(old_aim)
+    gs.heroes[new_act].aim_y = ashen_veil.types.dir8_dy(old_aim)
+    gs.heroes[new_act].facing = ashen_veil.types.cardinal_from_dir8(old_aim)
+
+    if transferred {
+        gs.combo_transfer_count = gs.combo_transfer_count + 1
+        if gs.combo_transfer_count > 4 { gs.combo_transfer_count = 4 }
+        gs.heroes[new_act].combo_window = 0.95
+        gs.heroes[new_act].combo_step = old_step
+        gs.resonance = gs.resonance + 8.0
+        if gs.resonance > 100.0 { gs.resonance = 100.0 }
+        ashen_veil.combat.add_text(mut gs, old_x, old_y - 54.0, "COMBO TRANSFER x${gs.combo_transfer_count}!", 0xFFAAFFFFu32)
+        add_bond_xp(mut gs, 15)
+    } else {
+        gs.combo_transfer_count = 0
+    }
+
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    ashen_veil.combat.add_text(mut gs, gs.heroes[new_act].x, gs.heroes[new_act].y - 34.0, gs.heroes[new_act].name.clone(), 0xE8C04EFFu32)
+
+    if gs.tag_cd > 0.0 { return }
+    gs.tag_cd = 1.2
+    gs.heroes[new_act].invuln_timer = 0.28
+
+    // Dash incoming hero beside outgoing hero toward target
+    let fx = gs.heroes[new_act].aim_x
+    let fy = gs.heroes[new_act].aim_y
+    let dpos = ashen_veil.combat.move_with_collision(m, old_x, old_y, fx * 26.0, fy * 26.0, 13.0)
+    gs.heroes[new_act].x = dpos.0
+    gs.heroes[new_act].y = dpos.1
+    let nx = gs.heroes[new_act].x
+    let ny = gs.heroes[new_act].y
+    ashen_veil.combat.spawn_particles(mut gs, nx, ny, 12, 0xFFE688FFu32, 110.0)
+
+    // Check for Airborne Tag Relay (Launcher -> Shadow Suspend -> Descending Flaming Slam!)
+    let air_ei = find_best_enemy(gs, nx, ny, 160.0, true)
+    let has_air = air_ei >= 0 && gs.enemies[air_ei.to_u64()].z > 8.0
+    if has_air {
+        let uai = air_ei.to_u64()
+        let caster_in = is_ranged_or_caster(gs.heroes[new_act], gs.inv.bag.clone())
+        if caster_in {
+            // Incoming caster suspends airborne enemies with Shadow Magic!
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive && gs.enemies[ei].z > 8.0 {
+                    let edx = gs.enemies[ei].x - nx
+                    let edy = gs.enemies[ei].y - ny
+                    if ashen_veil.types.sqrt_f32(edx * edx + edy * edy) < 175.0 {
+                        gs.enemies[ei].suspend_timer = 1.85
+                        gs.enemies[ei].vz = 0.0
+                        if gs.enemies[ei].z < 36.0 { gs.enemies[ei].z = 36.0 }
+                        gs.enemies[ei].slow_timer = 3.5
+                        gs.enemies[ei].last_hit_hero = new_act.to_i32()
+                        ashen_veil.combat.spawn_vfx(mut gs, gs.enemies[ei].x, gs.enemies[ei].y - gs.enemies[ei].z, 2, 0.36, 0.46, 0xCC66FFFFu32)
+                        ashen_veil.combat.add_text(mut gs, gs.enemies[ei].x, gs.enemies[ei].y - gs.enemies[ei].z - 46.0, "SHADOW SUSPEND!", 0xCC66FFFFu32)
+                    }
+                }
+                ei = ei + 1
+            }
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+            ashen_veil.combat.trigger_impact_feedback(mut gs, 0.045, 0.14, 5.0, 0.45, 0.65, 0.14)
+            add_bond_xp(mut gs, 15)
+            gs.resonance = gs.resonance + 8.0
+            if gs.resonance > 100.0 { gs.resonance = 100.0 }
+            return
+        } else {
+            // Incoming melee hero leaps upward to finish with a Descending Flaming Slam!
+            let tx = gs.enemies[uai].x
+            let ty = gs.enemies[uai].y
+            let jpos = ashen_veil.combat.move_with_collision(m, tx, ty, -fx * 18.0, -fy * 18.0, 13.0)
+            gs.heroes[new_act].x = jpos.0
+            gs.heroes[new_act].y = jpos.1
+            let tgt_z = gs.enemies[uai].z + 18.0
+            gs.heroes[new_act].z = if tgt_z > 48.0 { tgt_z } else { 48.0 }
+            gs.heroes[new_act].vz = -380.0
+            gs.enemies[uai].suspend_timer = 0.0
+            let slam_dmg = gs.heroes[new_act].total_atk() + gs.heroes[new_act].total_mag() / 2 + 22 + gs.combo_transfer_count * 10
+            if gs.bond_rank >= 2 { slam_dmg = (slam_dmg * 120) / 100 }
+            ashen_veil.combat.spawn_vfx(mut gs, tx, ty - 14.0, 3, 0.42, 0.60, 0xFF7722FFu32)
+            ashen_veil.combat.add_decal(mut gs, tx, ty, 52.0, 1, 7.0)
+            ashen_veil.combat.handle_destructibles_at(mut gs, mut m, tx, ty, 64.0, true)
+            ashen_veil.combat.add_text(mut gs, tx, ty - 62.0, "ASHEN DESCENT!", 0xFF8833FFu32)
+            ashen_veil.combat.damage_enemy_ext(mut gs, uai, slam_dmg, fx, fy, 260.0, -480.0, 68, 2, 0.075, 8.5, 0.82)
+            ashen_veil.combat_skills.start_weapon_attack(mut gs, new_act, 31)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_fire())
+            add_bond_xp(mut gs, 20)
+            gs.resonance = gs.resonance + 12.0
+            if gs.resonance > 100.0 { gs.resonance = 100.0 }
+            return
+        }
+    }
+
+    // Standard Tag Entry Strike!
+    let rank_mult: i32 = (if gs.bond_rank >= 2 { 120 } else { 100 }) + gs.combo_transfer_count * 15
+    let tdmg = (gs.heroes[new_act].total_atk() * rank_mult) / 100
+    let bang = ashen_veil.types.dir8_angle(old_aim)
+    ashen_veil.combat_weapons.emit_weapon_trail_seg(mut gs, nx, ny - 12.0, bang - 1.5, bang + 1.5, 16.0, 74.0, 0xFFE688FFu32, 0.22, false, fx, fy, 0.0, 0.0)
+    ashen_veil.combat.spawn_vfx(mut gs, nx + fx * 28.0, ny + fy * 28.0 - 8.0, 0, 0.24, 0.38, 0xFFE688FFu32)
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_slash())
+    let _ = ashen_veil.combat.hit_training_dummy(mut gs, nx + fx * 28.0, ny + fy * 28.0, 76.0, tdmg)
+    let hit_any = false
+    let ei: u64 = 0
+    while ei < gs.enemies.len() {
+        if gs.enemies[ei].alive {
+            let dx = gs.enemies[ei].x - (nx + fx * 26.0)
+            let dy = gs.enemies[ei].y - (ny + fy * 26.0)
+            if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 82.0 {
+                ashen_veil.combat.damage_enemy_ext(mut gs, ei, tdmg, fx, fy, 200.0, 0.0, 32, gs.heroes[new_act].active_proc, 0.04, 5.2, 0.45)
+                hit_any = true
+            }
+        }
+        ei = ei + 1
+    }
+    if hit_any {
+        ashen_veil.combat.add_text(mut gs, nx, ny - 46.0, "TAG STRIKE!", 0xFFE688FFu32)
+        add_bond_xp(mut gs, 10)
+        gs.resonance = gs.resonance + 8.0
+        if gs.resonance > 100.0 { gs.resonance = 100.0 }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Companion Assist Attack (F / Gamepad LB+X) — NO hero switch!
+// ---------------------------------------------------------------------------
+
+pub fn trigger_assist_attack(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap) needs { ashen_veil.rl.Rl } {
+    if gs.assist_cd > 0.0 || gs.dual_ult_timer > 0.0 { return }
+    let act = gs.active_hero.to_u64()
+    let comp: u64 = if act == 0 { 1 } else { 0 }
+    if comp >= gs.heroes.len() || gs.heroes[comp].hp <= 0 { return }
+
+    gs.assist_cd = if gs.bond_rank >= 3 { 2.4 } else { 3.2 }
+    let ax = gs.heroes[act].x
+    let ay = gs.heroes[act].y
+    let cls = gs.heroes[comp].class_id
+    let tgt_ei = find_best_enemy(gs, ax, ay, 260.0, cls == 1)
+
+    let tx = ax + gs.heroes[act].aim_x * 96.0
+    let ty = ay + gs.heroes[act].aim_y * 96.0
+    if tgt_ei >= 0 {
+        tx = gs.enemies[tgt_ei.to_u64()].x
+        ty = gs.enemies[tgt_ei.to_u64()].y
+    } else if gs.zone == 0 {
+        tx = gs.dummy.x
+        ty = gs.dummy.y
+    }
+
+    let dx_t = tx - ax
+    let dy_t = ty - ay
+    let dt_len = ashen_veil.types.sqrt_f32(dx_t * dx_t + dy_t * dy_t)
+    let fx: f32 = if dt_len > 1.0 { dx_t / dt_len } else { gs.heroes[act].aim_x }
+    let fy: f32 = if dt_len > 1.0 { dy_t / dt_len } else { gs.heroes[act].aim_y }
+    let d8 = ashen_veil.types.dir8_from_vec(fx, fy, gs.heroes[comp].aim_dir)
+    gs.heroes[comp].aim_dir = d8
+    gs.heroes[comp].aim_x = fx
+    gs.heroes[comp].aim_y = fy
+    gs.heroes[comp].facing = ashen_veil.types.cardinal_from_dir8(d8)
+    gs.heroes[comp].anim = 2
+    gs.heroes[comp].anim_time = 0.0
+    gs.heroes[comp].attack_timer = 0.28
+
+    // Dash companion cleanly near target or flank
+    let stand_dist: f32 = if cls == 1 { 110.0 } else { 42.0 }
+    let cpos = ashen_veil.combat.move_with_collision(m, tx, ty, -fx * stand_dist, -fy * stand_dist, 13.0)
+    gs.heroes[comp].x = cpos.0
+    gs.heroes[comp].y = cpos.1
+    let cx = gs.heroes[comp].x
+    let cy = gs.heroes[comp].y
+
+    let dmg = gs.heroes[comp].total_atk() + (if cls == 1 { gs.heroes[comp].total_mag() / 2 } else { 6 })
+    if cls == 0 {
+        // Vanguard: Aegis Guard-Break Lunge
+        ashen_veil.combat.spawn_vfx(mut gs, tx, ty - 10.0, 0, 0.30, 0.46, 0xFFE688FFu32)
+        ashen_veil.combat.add_text(mut gs, cx, cy - 48.0, "ASSIST: AEGIS BREAK!", 0xFFE688FFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+        let _ = ashen_veil.combat.hit_training_dummy(mut gs, tx, ty, 84.0, dmg)
+        if tgt_ei >= 0 {
+            let ut = tgt_ei.to_u64()
+            ashen_veil.combat.damage_enemy_ext(mut gs, ut, dmg, fx, fy, 280.0, 0.0, 65, 2, 0.05, 6.0, 0.55)
+            gs.enemies[ut].last_hit_hero = comp.to_i32()
+        }
+    } else if cls == 1 {
+        // Occultist: Shadow Suspend + 3 Void-Slow Bolts!
+        let suspended_any = false
+        let ei: u64 = 0
+        while ei < gs.enemies.len() {
+            if gs.enemies[ei].alive && gs.enemies[ei].z > 8.0 {
+                let edx = gs.enemies[ei].x - ax
+                let edy = gs.enemies[ei].y - ay
+                if ashen_veil.types.sqrt_f32(edx * edx + edy * edy) < 210.0 {
+                    gs.enemies[ei].suspend_timer = 1.85
+                    gs.enemies[ei].vz = 0.0
+                    if gs.enemies[ei].z < 36.0 { gs.enemies[ei].z = 36.0 }
+                    gs.enemies[ei].slow_timer = 3.5
+                    gs.enemies[ei].last_hit_hero = comp.to_i32()
+                    ashen_veil.combat.spawn_vfx(mut gs, gs.enemies[ei].x, gs.enemies[ei].y - gs.enemies[ei].z, 2, 0.36, 0.46, 0xCC66FFFFu32)
+                    suspended_any = true
+                }
+            }
+            ei = ei + 1
+        }
+        let bang = ashen_veil.types.atan2_approx(fy, fx)
+        let s: i32 = -1
+        while s <= 1 {
+            let ang = bang + s.to_f32() * 0.22
+            gs.projectiles.push(ashen_veil.types.make_projectile(
+                cx + fx * 14.0, cy + fy * 14.0,
+                ashen_veil.types.cos_approx(ang) * 380.0,
+                ashen_veil.types.sin_approx(ang) * 380.0,
+                dmg, 8.0, true, 3, 0xCC66FFFFu32, 1.0
+            ))
+            s = s + 1
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+        ashen_veil.combat.add_text(mut gs, cx, cy - 48.0, if suspended_any { "ASSIST: SHADOW SUSPEND!" } else { "ASSIST: VOID FAN!" }, 0xCC66FFFFu32)
+    } else if cls == 2 {
+        // Reaper: Soul Hook Pull toward active hero!
+        ashen_veil.combat.spawn_vfx(mut gs, tx, ty - 10.0, 4, 0.30, 0.44, 0x44FFCCFFu32)
+        ashen_veil.combat.add_text(mut gs, cx, cy - 48.0, "ASSIST: SOUL HOOK!", 0x44FFCCFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_slash())
+        let _ = ashen_veil.combat.hit_training_dummy(mut gs, tx, ty, 88.0, dmg)
+        if tgt_ei >= 0 {
+            let ut = tgt_ei.to_u64()
+            ashen_veil.combat.damage_enemy_ext(mut gs, ut, dmg, fx, fy, -340.0, 0.0, 42, 1, 0.045, 5.5, 0.45)
+            gs.enemies[ut].last_hit_hero = comp.to_i32()
+        }
+    } else if cls == 3 {
+        // Nightblade: Shadow Pin 5-dagger Bleed volley & cancels telegraph!
+        let bang = ashen_veil.types.atan2_approx(fy, fx)
+        let s: i32 = -2
+        while s <= 2 {
+            let ang = bang + s.to_f32() * 0.16
+            gs.projectiles.push(ashen_veil.types.make_projectile(
+                cx + fx * 14.0, cy + fy * 14.0,
+                ashen_veil.types.cos_approx(ang) * 440.0,
+                ashen_veil.types.sin_approx(ang) * 440.0,
+                (dmg * 65) / 100, 6.0, true, 1, 0xFF3366FFu32, 0.78
+            ))
+            s = s + 1
+        }
+        if tgt_ei >= 0 {
+            gs.enemies[tgt_ei.to_u64()].telegraph = 0.0
+            gs.enemies[tgt_ei.to_u64()].last_hit_hero = comp.to_i32()
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_slash())
+        ashen_veil.combat.add_text(mut gs, cx, cy - 48.0, "ASSIST: SHADOW PIN!", 0xFF5588FFu32)
+    } else {
+        // Inquisitor: Radiant Smite (Light + Eclipse!) & heals active hero +15 HP
+        let emhp = gs.heroes[act].eff_max_hp()
+        gs.heroes[act].hp = gs.heroes[act].hp + 15
+        if gs.heroes[act].hp > emhp { gs.heroes[act].hp = emhp }
+        ashen_veil.combat.spawn_vfx(mut gs, tx, ty - 10.0, 1, 0.34, 0.48, 0xFFEE66FFu32)
+        ashen_veil.combat.add_text(mut gs, cx, cy - 48.0, "ASSIST: RADIANT SMITE!", 0xFFEE66FFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+        let _ = ashen_veil.combat.hit_training_dummy(mut gs, tx, ty, 96.0, dmg)
+        if tgt_ei >= 0 {
+            let ut = tgt_ei.to_u64()
+            ashen_veil.combat.damage_enemy_ext(mut gs, ut, dmg, fx, fy, 200.0, 0.0, 56, 5, 0.05, 6.0, 0.50)
+            gs.enemies[ut].last_hit_hero = comp.to_i32()
+        }
+    }
+
+    add_bond_xp(mut gs, 10)
+    gs.resonance = gs.resonance + 8.0
+    if gs.resonance > 100.0 { gs.resonance = 100.0 }
+}
+
+// ---------------------------------------------------------------------------
+// Rescue Counter — Partner intercepts a lethal incoming blow!
+// ---------------------------------------------------------------------------
+
+pub fn try_rescue_counter(mut gs: ashen_veil.types.GameState, victim_hi: u64, attacker_idx: i32) -> bool needs { ashen_veil.rl.Rl } {
+    if gs.rescue_cd > 0.0 || victim_hi >= gs.heroes.len() { return false }
+    let comp: u64 = if victim_hi == 0 { 1 } else { 0 }
+    if comp >= gs.heroes.len() || gs.heroes[comp].hp <= 0 { return false }
+
+    gs.rescue_cd = if gs.bond_rank >= 5 { 16.0 } else if gs.bond_rank >= 2 { 25.0 } else { 38.0 }
+    let vx = gs.heroes[victim_hi].x
+    let vy = gs.heroes[victim_hi].y
+    let emhp = gs.heroes[victim_hi].eff_max_hp()
+    let save_hp = (emhp * 15) / 100
+    if save_hp < 1 { save_hp = 1 }
+    gs.heroes[victim_hi].hp = save_hp
+    gs.heroes[victim_hi].invuln_timer = 1.0
+
+    gs.heroes[comp].x = vx + 18.0
+    gs.heroes[comp].y = vy + 6.0
+    gs.heroes[comp].invuln_timer = 0.70
+    gs.heroes[comp].anim = 2
+    gs.heroes[comp].anim_time = 0.0
+
+    if attacker_idx >= 0 && attacker_idx.to_u64() < gs.enemies.len() && gs.enemies[attacker_idx.to_u64()].alive {
+        let ai = attacker_idx.to_u64()
+        gs.enemies[ai].stagger_timer = 3.0
+        gs.enemies[ai].telegraph = 0.0
+        let adx = gs.enemies[ai].x - vx
+        let ady = gs.enemies[ai].y - vy
+        let ad = ashen_veil.types.sqrt_f32(adx * adx + ady * ady)
+        let knx: f32 = if ad > 1.0 { adx / ad } else { 1.0 }
+        let kny: f32 = if ad > 1.0 { ady / ad } else { 0.0 }
+        ashen_veil.combat.damage_enemy_ext(mut gs, ai, gs.heroes[comp].total_atk() + 18, knx, kny, 280.0, 0.0, 80, 0, 0.06, 7.0, 0.70)
+    }
+
+    if !gs.cfg.reduced_motion { gs.parry_flash = 0.18 }
+    ashen_veil.combat.spawn_vfx(mut gs, vx, vy - 12.0, 1, 0.42, 0.62, 0xFFE688FFu32)
+    ashen_veil.combat.spawn_particles(mut gs, vx, vy, 24, 0xFFE688FFu32, 160.0)
+    ashen_veil.combat.add_text(mut gs, vx, vy - 56.0, "RESCUE COUNTER!", 0xFFE666FFu32)
+    ashen_veil.combat.emit_sound_cue(mut gs, "[RESCUE COUNTER!]")
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+    ashen_veil.combat.trigger_impact_feedback(mut gs, 0.09, 0.22, 8.5, 0.85, 0.85, 0.22)
+    add_bond_xp(mut gs, 25)
+    gs.resonance = gs.resonance + 20.0
+    if gs.resonance > 100.0 { gs.resonance = 100.0 }
+    true
+}
+
+// ---------------------------------------------------------------------------
+// Character-Pairing Choreographed Dual Ultimates (3 live phases!)
+// ---------------------------------------------------------------------------
+
+pub fn pairing_ult_kind(c0: i32, c1: i32) -> i32 {
+    if (c0 == 0 && c1 == 1) || (c0 == 1 && c1 == 0) { 0 }       // Ashen Eclipse
+    else if c0 == 3 || c1 == 3 { 1 }                              // Phantom Crossfire
+    else if c0 == 2 || c1 == 2 { 2 }                              // Soul Cataclysm
+    else if c0 == 4 || c1 == 4 { 3 }                              // Solar Judgment
+    else { 4 }                                                    // Twin Veil Convergence
+}
+
+pub fn pairing_ult_name(kind: i32) -> str {
+    if kind == 0 { "ASHEN ECLIPSE" }
+    else if kind == 1 { "PHANTOM CROSSFIRE" }
+    else if kind == 2 { "SOUL CATACLYSM" }
+    else if kind == 3 { "SOLAR JUDGMENT" }
+    else { "TWIN VEIL CONVERGENCE" }
+}
+
+pub fn start_dual_ultimate(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    if gs.heroes.len() < 2 { return }
+    gs.resonance = 0.0
+    let act = gs.active_hero.to_u64()
+    let kind = pairing_ult_kind(gs.heroes[0].class_id, gs.heroes[1].class_id)
+    let tgt_ei = find_best_enemy(gs, gs.heroes[act].x, gs.heroes[act].y, 290.0, false)
+    let cx = gs.heroes[act].x + gs.heroes[act].aim_x * 64.0
+    let cy = gs.heroes[act].y + gs.heroes[act].aim_y * 64.0
+    if tgt_ei >= 0 {
+        cx = gs.enemies[tgt_ei.to_u64()].x
+        cy = gs.enemies[tgt_ei.to_u64()].y
+    } else if gs.zone == 0 {
+        cx = gs.dummy.x
+        cy = gs.dummy.y
+    }
+    gs.dual_ult_timer = 1.20
+    gs.dual_ult_phase = 0
+    gs.dual_ult_kind = kind
+    gs.dual_ult_x = cx
+    gs.dual_ult_y = cy
+    gs.heroes[0].invuln_timer = 1.6
+    gs.heroes[1].invuln_timer = 1.6
+    gs.heroes[0].attack_timer = 0.0
+    gs.heroes[1].attack_timer = 0.0
+    gs.heroes[0].charging = false
+    gs.heroes[1].charging = false
+    let title = pairing_ult_name(kind)
+    gs.banner_text = "DUAL ULTIMATE: $title!"
+    gs.banner_timer = 2.6
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+    ashen_veil.combat.emit_sound_cue(mut gs, "[DUAL ULTIMATE!]")
+    add_bond_xp(mut gs, 30)
+}
+
+pub fn update_dual_ultimate(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap, dt: f32) needs { ashen_veil.rl.Rl } {
+    if gs.dual_ult_timer <= 0.0 { return }
+    let t = gs.dual_ult_timer - dt
+    gs.dual_ult_timer = t
+    gs.heroes[0].invuln_timer = 0.45
+    gs.heroes[1].invuln_timer = 0.45
+
+    let cx = gs.dual_ult_x
+    let cy = gs.dual_ult_y
+    let kind = gs.dual_ult_kind
+    let base_dmg = gs.heroes[0].total_atk() + gs.heroes[1].total_mag() + 45
+
+    // Phase 0: Opening Launch / Snare / Gather!
+    if gs.dual_ult_phase == 0 && t <= 1.15 {
+        gs.dual_ult_phase = 1
+        gs.heroes[0].x = cx - 40.0; gs.heroes[0].y = cy + 6.0; gs.heroes[0].anim = 2
+        gs.heroes[1].x = cx + 46.0; gs.heroes[1].y = cy + 6.0; gs.heroes[1].anim = 2
+        let launch_v: f32 = if kind == 0 || kind == 3 { 360.0 } else { 220.0 }
+        let pull_v: f32 = if kind == 2 || kind == 3 { -320.0 } else { 0.0 }
+        let ei: u64 = 0
+        while ei < gs.enemies.len() {
+            if gs.enemies[ei].alive {
+                let edx = gs.enemies[ei].x - cx
+                let edy = gs.enemies[ei].y - cy
+                if ashen_veil.types.sqrt_f32(edx * edx + edy * edy) < 220.0 {
+                    ashen_veil.combat.damage_enemy_ext(mut gs, ei, base_dmg / 3, 0.0, 0.0, pull_v, launch_v, 45, 0, 0.04, 5.5, 0.50)
+                }
+            }
+            ei = ei + 1
+        }
+        let _ = ashen_veil.combat.hit_training_dummy(mut gs, cx, cy, 190.0, base_dmg / 3)
+        ashen_veil.combat.spawn_vfx(mut gs, cx, cy - 12.0, 0, 0.34, 0.56, 0xFFE688FFu32)
+        ashen_veil.combat.add_text(mut gs, cx, cy - 64.0, if kind == 0 { "LAUNCH!" } else if kind == 2 { "SOUL VORTEX!" } else { "STRIKE!" }, 0x88EEFFFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_slash())
+    }
+
+    // Phase 1: Partner Shadow Suspension / Barrage / Skyward Leap!
+    if gs.dual_ult_phase == 1 && t <= 0.78 {
+        gs.dual_ult_phase = 2
+        gs.heroes[0].z = if kind == 0 || kind == 3 { 58.0 } else { 18.0 }
+        gs.heroes[1].z = if kind == 1 || kind == 4 { 24.0 } else { 6.0 }
+        ashen_veil.combat_weapons.emit_weapon_trail_seg(mut gs, cx, cy - 28.0, -2.5, 2.5, 18.0, 98.0, 0xCC66FFFFu32, 0.28, false, 1.0, 0.0, 0.0, 0.0)
+        ashen_veil.combat.spawn_vfx(mut gs, cx, cy - 24.0, if kind == 1 { 4 } else { 2 }, 0.38, 0.66, 0xCC66FFFFu32)
+        let ei: u64 = 0
+        while ei < gs.enemies.len() {
+            if gs.enemies[ei].alive {
+                let edx = gs.enemies[ei].x - cx
+                let edy = gs.enemies[ei].y - cy
+                if ashen_veil.types.sqrt_f32(edx * edx + edy * edy) < 230.0 {
+                    gs.enemies[ei].suspend_timer = 0.65
+                    gs.enemies[ei].vz = 0.0
+                    if gs.enemies[ei].z < 42.0 { gs.enemies[ei].z = 42.0 }
+                    gs.enemies[ei].last_hit_hero = 1
+                    let mid_proc = if kind == 1 { 1 } else { 3 }
+                    ashen_veil.combat.damage_enemy_ext(mut gs, ei, base_dmg / 3, 0.0, 0.0, 0.0, 0.0, 45, mid_proc, 0.03, 5.0, 0.45)
+                }
+            }
+            ei = ei + 1
+        }
+        let _ = ashen_veil.combat.hit_training_dummy(mut gs, cx, cy, 200.0, base_dmg / 3)
+        ashen_veil.combat.add_text(mut gs, cx, cy - 76.0, if kind == 0 { "SHADOW SUSPEND!" } else if kind == 1 { "CROSSFIRE!" } else { "CONVERGE!" }, 0xCC66FFFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+    }
+
+    // Phase 2: Descending Flaming / Eclipse Finale!
+    if gs.dual_ult_phase == 2 && t <= 0.34 {
+        gs.dual_ult_phase = 3
+        gs.heroes[0].z = 0.0; gs.heroes[0].vz = 0.0
+        gs.heroes[1].z = 0.0; gs.heroes[1].vz = 0.0
+        let fin_dmg = base_dmg + 40
+        if gs.bond_rank >= 5 {
+            fin_dmg = (fin_dmg * 130) / 100
+            let hi: u64 = 0
+            while hi < gs.heroes.len() {
+                if gs.heroes[hi].hp > 0 {
+                    let emhp = gs.heroes[hi].eff_max_hp()
+                    gs.heroes[hi].hp = gs.heroes[hi].hp + (emhp * 30) / 100
+                    if gs.heroes[hi].hp > emhp { gs.heroes[hi].hp = emhp }
+                }
+                hi = hi + 1
+            }
+        }
+        if kind == 3 {
+            let hi: u64 = 0
+            while hi < gs.heroes.len() {
+                if gs.heroes[hi].hp > 0 {
+                    let emhp = gs.heroes[hi].eff_max_hp()
+                    gs.heroes[hi].hp = gs.heroes[hi].hp + 35
+                    if gs.heroes[hi].hp > emhp { gs.heroes[hi].hp = emhp }
+                }
+                hi = hi + 1
+            }
+        }
+        let fin_proc = if kind == 0 || kind == 2 { 2 } else if kind == 1 { 4 } else { 5 }
+        let fin_col = if kind == 0 { 0xFF7722FFu32 } else if kind == 1 { 0xFF3366FFu32 } else if kind == 2 { 0x44FFCCFFu32 } else { 0xFFEE66FFu32 }
+        ashen_veil.combat.spawn_vfx(mut gs, cx, cy - 10.0, if kind == 0 { 3 } else if kind == 1 { 4 } else { 1 }, 0.50, 0.86, fin_col)
+        ashen_veil.combat.spawn_particles(mut gs, cx, cy, 42, fin_col, 210.0)
+        ashen_veil.combat.add_decal(mut gs, cx, cy, 88.0, if kind == 0 { 1 } else { 0 }, 9.0)
+        ashen_veil.combat.handle_destructibles_at(mut gs, mut m, cx, cy, 115.0, true)
+        ashen_veil.combat.trigger_impact_feedback(mut gs, 0.11, 0.36, 12.0, 1.0, 1.0, 0.34)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_fire())
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+        ashen_veil.combat.add_text(mut gs, cx, cy - 72.0, "${pairing_ult_name(kind)}!", fin_col)
+        let _ = ashen_veil.combat.hit_training_dummy(mut gs, cx, cy, 240.0, fin_dmg)
+        let ei: u64 = 0
+        while ei < gs.enemies.len() {
+            if gs.enemies[ei].alive {
+                let edx = gs.enemies[ei].x - cx
+                let edy = gs.enemies[ei].y - cy
+                let ed = ashen_veil.types.sqrt_f32(edx * edx + edy * edy)
+                if ed < 250.0 {
+                    gs.enemies[ei].suspend_timer = 0.0
+                    let knx: f32 = if ed > 1.0 { edx / ed } else { 1.0 }
+                    let kny: f32 = if ed > 1.0 { edy / ed } else { 0.0 }
+                    ashen_veil.combat.damage_enemy_ext(mut gs, ei, fin_dmg, knx, kny, 360.0, -500.0, 120, fin_proc, 0.06, 9.0, 0.90)
+                }
+            }
+            ei = ei + 1
+        }
+    }
+
+    if t <= 0.0 {
+        gs.dual_ult_timer = 0.0
+        gs.dual_ult_phase = 0
+        gs.heroes[0].z = 0.0; gs.heroes[0].vz = 0.0
+        gs.heroes[1].z = 0.0; gs.heroes[1].vz = 0.0
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Phase 2 Unit Tests
+// ---------------------------------------------------------------------------
+
+test "dual-hero tag transfer, shadow suspend, assist, rescue, combined spells & dual ult" {
+    provide { ashen_veil.rl.Rl } {
+        let tiles = Vec.filled<u8>(100, 44u8)
+        let m = ashen_veil.world.ZoneMap { zone_id: 1, name: "Arena", width: 10, height: 10, tiles, chest_opened: false }
+
+        let h0 = ashen_veil.types.Hero {
+            id: 0, name: "Kaelen", race: 0, class_id: 0, subjob: 4, promo_branch: 0,
+            x: 120.0, y: 120.0, facing: 1, anim: 0, anim_time: 0.0,
+            hp: 120, max_hp: 120, mp: 40, max_mp: 60, level: 1, xp: 0, next_xp: 100,
+            base_atk: 24, base_def: 10, base_mag: 10,
+            bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
+            active_proc: 0, set_bonus_desc: "", loadout: ashen_veil.gear.empty_loadout(),
+            combo_step: 1, combo_window: 0.5, attack_timer: 0.0, attack_hit_done: false,
+            dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 0.0, dodge_buff_timer: 0.0,
+            guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
+            bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
+            aim_dir: 2, aim_x: 1.0, aim_y: 0.0, z: 0.0, vz: 0.0,
+            attack_duration: 0.0, attack_move_id: 0, attack_hits_remaining: 0, attack_prev_angle: 0.0, attack_trail_active: false,
+            charge_timer: 0.0, charge_level: 0, charging: false, buffered_input: 0, buffer_timer: 0.0,
+            perfect_dodge_window: 0.0, counter_window: 0.0, exec_timer: 0.0, exec_target: -1, exec_phase: 0, air_combo_count: 0,
+            souls: 0, staff_elem: 2, tex_id: 0, ecs_id: 0u64,
+        }
+        let h1 = h0.clone()
+        h1.id = 1; h1.name = "Vespera"; h1.class_id = 1; h1.x = 90.0; h1.y = 120.0; h1.base_mag = 24
+        let heroes: Vec<ashen_veil.types.Hero> = Vec.new()
+        heroes.push(h0); heroes.push(h1)
+
+        let e0 = ashen_veil.types.Enemy {
+            id: 1, kind: 0, name: "Thrall",
+            x: 165.0, y: 120.0, home_x: 165.0, home_y: 120.0, vx: 0.0, vy: 0.0,
+            facing: 3, anim: 0, anim_time: 0.0,
+            hp: 400, max_hp: 400, poise: 100, max_poise: 100, stagger_timer: 0.0,
+            bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+            atk: 20, speed: 60.0, xp_reward: 25, gold_reward: 10,
+            atk_cd: 0.0, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+            hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+            tint: 0xFFFFFFFFu32, attack_proc: 0,
+            z: 40.0, vz: 100.0, air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0,
+            suspend_timer: 0.0, last_hit_hero: -1,
+            ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+            faction: 0, mutation: 0, heal_cd: 0.0,
+            boss_phase: 1, boss_armor: 0, boss_max_armor: 0, boss_limb_hp: 0, boss_max_limb_hp: 0, boss_weakness: 0,
+            tex_id: 0, frame_size: 64, ecs_id: 0u64,
+        }
+        let enemies: Vec<ashen_veil.types.Enemy> = Vec.new()
+        enemies.push(e0)
+
+        let gs = ashen_veil.types.GameState {
+            screen: 2, prev_screen: 2, title_cursor: 0, opt_cursor: 0, opt_tab: 0, rebind_slot: -1, active_slot: 1,
+            char_create: ashen_veil.party_gen.default_char_create(), cfg: ashen_veil.config.default_config(),
+            zone: 1, active_hero: 0, heroes,
+            familiar: ashen_veil.types.Familiar { active: false, ttl: 0.0, orbit_angle: 0.0, x: 0.0, y: 0.0, fire_cd: 0.0 },
+            enemies, npcs: Vec.new(), realm_npcs: Vec.new(),
+            projectiles: Vec.new(), particles: Vec.new(), vfx: Vec.new(),
+            dummy: ashen_veil.types.TrainingDummy { x: 0.0, y: 0.0, hits: 0, total_dmg: 0, dps_timer: 0.0, dps_value: 0, hurt_timer: 0.0, strike_back: false, atk_cd: 0.0, telegraph: 0.0 },
+            selected_spell: 0, wheel_open: false, wheel_hold_time: 0.0,
+            texts: Vec.new(), drops: Vec.new(),
+            inv: ashen_veil.types.Inventory { gold: 0, ash_shards: 0, hp_potions: 1, mp_potions: 1, ash_bombs: 1, elixirs: 1, bag: Vec.new(), next_item_id: 1 },
+            quest: ashen_veil.types.QuestState { status: 0, kills: 0, boss_slain: false },
+            ui_mode: 0, oot_page: 0, oot_cursor: 0, oot_hero_idx: 0, oot_ring_slot: 0,
+            equip_msg: "", bestiary_cursor: 0, map_cursor: 0, travel_target: 0,
+            dialogue_speaker: "", dialogue_line1: "", dialogue_line2: "", shop_cursor: 0,
+            banner_text: "", banner_timer: 0.0, sound_cue_text: "", sound_cue_timer: 0.0,
+            cam_x: 0.0, cam_y: 0.0, shake_timer: 0.0, shake_mag: 0.0, hit_stop: 0.0, parry_flash: 0.0,
+            slowmo_timer: 0.0, slowmo_scale: 1.0, perfect_dodge_cd: 0.0,
+            trails: Vec.new(), decals: Vec.new(),
+            bond_xp: 0, bond_rank: 1, tag_cd: 0.0, assist_cd: 0.0, rescue_cd: 0.0,
+            combo_transfer_count: 0, dual_ult_timer: 0.0, dual_ult_phase: 0, dual_ult_kind: 0, dual_ult_x: 0.0, dual_ult_y: 0.0,
+            time_of_day: 0.30, weather_kind: 0,
+            resonance: 50.0, companion_stance: 0, lock_target: -1,
+            realm_map_revealed: Vec.filled<bool>(20, false), bestiary_kills: Vec.filled<i32>(6, 0),
+            clock: 0.0, playtime: 0.0, rng_state: 99u32,
+            boss_engaged: false, boss_summoned_add: false, hazard_cd: 0.0,
+            realm_discovered: Vec.filled<bool>(20, false), realm_boss_slain: Vec.filled<bool>(20, false),
+            realm_gate_open: Vec.filled<bool>(20, false), realm_secret_open: Vec.filled<bool>(20, false),
+            realm_bounty_claimed: Vec.filled<bool>(20, false), realm_cleared: Vec.filled<bool>(20, false),
+            ecs_active_count: 0, crypt_floor: 0, deepest_crypt: 0,
+            seal_ash: false, seal_blood: false, seal_void: false,
+            faction: 0, forge_tier: 1, apothecary_tier: 1, ng_plus: 0, jukebox_track: -1,
+            ng_plus_requested: false, return_to_title: false, quit_requested: false,
+            show_controls_help: false,
+            town_station: -1, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
+            church_blessing: 0, research_tier: 0, familiar_species: 0, familiar_rank: 1,
+            bounty_claimed: Vec.filled<bool>(4, false), npc_affinity: Vec.filled<i32>(6, 10),
+            fish_caught: 0, house_rested: false,
+            noise_x: 0.0, noise_y: 0.0, noise_radius: 0.0, noise_timer: 0.0,
+            traversal_unlocks: 23, active_relic: 0, jump_count: 0, air_dash_used: false,
+            gliding: false, grapple_timer: 0.0, grapple_tx: 0.0, grapple_ty: 0.0,
+            spirit_timer: 0.0, dive_timer: 0.0, morph_timer: 0.0, relic_cd: 0.0,
+            realm_mech_timer: 0.0, realm_mech_state: 0, realm_meter: 100.0, realm_hazard_x: 0.0, realm_hazard_y: 0.0,
+            skill_points: 2, skill_tree: Vec.filled<i32>(4, 0), weapon_mastery_xp: Vec.filled<i32>(10, 0),
+            hero_runes: Vec.filled<i32>(2, 0), hero_tier3: Vec.filled<i32>(2, 0), build_cursor: 0, build_msg: "",
+            moral_alignment: 0, story_choices: Vec.filled<i32>(3, 0), companion_quest_stage: 0, lore_found: 0,
+            banter_speaker: 0, banter_text: "", banter_timer: 0.0, banter_cd: 8.0,
+            story_scene_id: 0, story_cursor: 0, realm_corrupted: Vec.filled<bool>(20, false),
+        }
+
+        // 1. Tag Swap onto airborne enemy: Vespera transfers combo & casts Shadow Suspension!
+        perform_tag_swap(mut gs, mut m)
+        assert gs.active_hero == 1
+        assert gs.combo_transfer_count == 1
+        assert gs.enemies[0].suspend_timer > 1.0
+        assert gs.enemies[0].vz == 0.0
+        assert gs.bond_xp >= 25
+
+        // 2. Assist Attack: Kaelen lunges without switching active_hero away from Vespera
+        trigger_assist_attack(mut gs, mut m)
+        assert gs.active_hero == 1
+        assert gs.assist_cd > 1.0
+        assert gs.enemies[0].hp < 400
+
+        // 3. Combined Spell: Kaelen primed Burn (last_hit_hero = 0), Vespera hits Void (proc 3) -> COMBINED SHATTER!
+        gs.enemies[0].burn_timer = 3.0
+        gs.enemies[0].last_hit_hero = 0
+        let mp_before = gs.heroes[1].mp
+        ashen_veil.combat.damage_enemy_ext(mut gs, 0u64, 15, 1.0, 0.0, 0.0, 0.0, 10, 3, 0.02, 3.0, 0.2)
+        assert gs.enemies[0].burn_timer == 0.0
+        assert gs.heroes[1].mp > mp_before
+
+        // 4. Rescue Counter intercepts lethal hit & staggers attacker!
+        gs.heroes[1].hp = 10
+        gs.heroes[1].invuln_timer = 0.0
+        ashen_veil.combat.damage_hero(mut gs, 1u64, 90, 0, 0)
+        assert gs.heroes[1].hp > 0
+        assert gs.rescue_cd > 10.0
+        assert gs.enemies[0].stagger_timer > 2.0
+
+        // 5. Choreographed Dual Ultimate (Vanguard + Occultist -> ASHEN ECLIPSE)
+        assert pairing_ult_kind(0, 1) == 0
+        gs.resonance = 100.0
+        let hp_pre_ult = gs.enemies[0].hp
+        start_dual_ultimate(mut gs)
+        assert gs.dual_ult_timer > 1.0
+        update_dual_ultimate(mut gs, mut m, 0.10)
+        assert gs.dual_ult_phase == 1
+        update_dual_ultimate(mut gs, mut m, 0.40)
+        assert gs.dual_ult_phase == 2
+        update_dual_ultimate(mut gs, mut m, 0.45)
+        assert gs.dual_ult_phase == 3
+        assert gs.enemies[0].hp < hp_pre_ult
+        update_dual_ultimate(mut gs, mut m, 0.40)
+        assert gs.dual_ult_timer == 0.0
+        assert gs.bond_rank >= 2
+    }
+}

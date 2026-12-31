@@ -1,0 +1,489 @@
+namespace ashen_veil.render_menus
+
+// ---------------------------------------------------------------------------
+// Pure Menu Helpers (Unit Tested)
+// ---------------------------------------------------------------------------
+
+pub fn bestiary_specimen_tex(idx: i32, assets: ashen_veil.types.SpriteAssets) -> i32 {
+    if idx == 0 { assets.thrall }
+    else if idx == 1 { assets.acolyte }
+    else if idx == 2 { assets.hound }
+    else if idx == 3 { assets.warden }
+    else if idx == 4 { assets.brute }
+    else { assets.hexer }
+}
+
+pub fn bestiary_specimen_frame_size(idx: i32) -> i32 {
+    if idx == 3 { 96 } else { 64 }
+}
+
+pub fn realm_map_annotation(zone: i32) -> str {
+    if zone == 0 { "Surveyed: Safe haven beneath the Veil." }
+    else if zone == 1 { "North Vault: Unseal the rune gate." }
+    else if zone == 2 { "Mire Trail: Beware blood-rotted reeds." }
+    else if zone == 3 { "Nave: Break cracked stone for relics." }
+    else if zone == 4 { "Ward: Whispers echo in sealed halls." }
+    else if zone == 5 { "Sanctum: Marble pillars hide a shrine." }
+    else if zone == 6 { "Spire: Scorched parapets ahead." }
+    else if zone == 7 { "Cloudway: Thin air & long sightlines." }
+    else if zone == 8 { "Fjord: Hearth fires stave off chill." }
+    else if zone == 9 { "Keep: Ice fissures guard the dais." }
+    else if zone == 10 { "Basin: Overgrown hunting grounds." }
+    else if zone == 11 { "Glade: Roots conceal ancient obelisk." }
+    else if zone == 12 { "Harbor: Watch piers for ambushers." }
+    else if zone == 13 { "Maze: Paths twist against memory." }
+    else if zone == 14 { "Shrine: Petals mark the sacred gate." }
+    else if zone == 15 { "Foundry: Steam vents scald the unwary." }
+    else if zone == 16 { "Holds: Deep forge rails run north." }
+    else if zone == 17 { "Caldera: Outer Lord Cinder awaits." }
+    else if zone == 18 { "Terrace: Outer Lord Lunar keeps watch." }
+    else if zone == 19 { "Citadel: Veiled Highlord's final seat." }
+    else { "Uncharted Veil strata - tread carefully." }
+}
+
+// ---------------------------------------------------------------------------
+// 4-Page Dark-Fantasy Pause Menu (Preserves all src/menus.blood hitboxes!)
+// ---------------------------------------------------------------------------
+
+pub fn render_oot_pause_menu(
+    gs: ashen_veil.types.GameState,
+    m: ashen_veil.world.ZoneMap,
+    assets: ashen_veil.types.SpriteAssets,
+    sw: i32,
+    sh: i32
+) needs { ashen_veil.rl.Rl } {
+    let px: f32 = 90.0
+    let py: f32 = 54.0
+    let pw: f32 = sw.to_f32() - 180.0
+    let ph: f32 = sh.to_f32() - 108.0
+    ashen_veil.rl.Rl.draw_rect(0.0, 0.0, sw.to_f32(), sh.to_f32(), 0x05030BD6u32)
+    ashen_veil.render_ui.draw_gothic_panel(px, py, pw, ph, gs.cfg.panel_bg(), 0xE8C04EFFu32, 0xFFF2AAFFu32)
+
+    let tabs = ["1. ITEMS & ALCHEMY", "2. EQUIPMENT (7 SLOTS)", "3. PARCHMENT ATLAS", "4. CODEX & PROMOTIONS"]
+    let tw = pw / 4.0
+    let ti: u64 = 0
+    while ti < 4 {
+        let active = ti.to_i32() == gs.oot_page
+        let tx = px + ti.to_f32() * tw
+        ashen_veil.rl.Rl.draw_rect(tx, py, tw, 40.0, if active { 0x3A2454FFu32 } else { 0x150F22FFu32 })
+        ashen_veil.rl.Rl.draw_rect_lines(tx, py, tw, 40.0, 1.0, if active { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 })
+        if active {
+            ashen_veil.rl.Rl.draw_rect(tx + 8.0, py + 37.0, tw - 16.0, 3.0, 0xF0CC66FFu32)
+            ashen_veil.rl.Rl.draw_rect(tx + 10.0, py + 17.0, 5.0, 5.0, 0xFFE699FFu32)
+        }
+        ashen_veil.render.draw_str_shadow(tabs[ti].clone(), tx.to_i32() + 24, py.to_i32() + 12, gs.cfg.text_scale_px(13), if active { 0xFFE699FFu32 } else { 0x9AA6B6FFu32 })
+        ti = ti + 1
+    }
+
+    if gs.oot_page == 0 {
+        render_page_items(gs, assets, px, py, pw)
+    } else if gs.oot_page == 1 {
+        render_page_equipment(gs, assets, px, py)
+    } else if gs.oot_page == 2 {
+        render_page_map(gs, m, px, py)
+    } else {
+        render_page_codex(gs, assets, px, py)
+    }
+
+    ashen_veil.rl.draw_str("Q/E or LB/RB: Flip Page  |  Click Tabs  |  ESC / START: Resume Game", px.to_i32() + 24, (py + ph - 30.0).to_i32(), gs.cfg.text_scale_px(13), 0x9AA6B6FFu32)
+}
+
+fn render_page_items(gs: ashen_veil.types.GameState, assets: ashen_veil.types.SpriteAssets, px: f32, py: f32, pw: f32) needs { ashen_veil.rl.Rl } {
+    ashen_veil.render.draw_str_shadow("CONSUMABLES & ALCHEMY  (W/S: Select | ENTER/A/Click: Use or Craft)", px.to_i32() + 28, py.to_i32() + 60, gs.cfg.text_scale_px(16), 0xF0CC66FFu32)
+    let hp_amt = 35 + gs.apothecary_tier * 25
+    let mp_amt = 35 + gs.apothecary_tier * 15
+    let elix_pct = 25 + gs.apothecary_tier * 15
+    let cicons = [10i32, 11, 12, 14]
+    let clabels = [
+        "[Slot 1 / D-Up]    Crimson Health Flask (+$hp_amt HP)     x ${gs.inv.hp_potions}   [USE]",
+        "[Slot 2 / D-Right] Void Mana Tincture (+$mp_amt MP)       x ${gs.inv.mp_potions}   [USE]",
+        "[Slot 3 / D-Down]  Ashen Fire Bomb (AoE Burn)             x ${gs.inv.ash_bombs}   [USE]",
+        "[Slot 4 / D-Left]  Sanctuary Elixir ($elix_pct% Party + Revive) x ${gs.inv.elixirs}   [USE]",
+    ]
+    let ccols = [0xFF7788FFu32, 0x66CCFFFFu32, 0xFF9944FFu32, 0xFFE699FFu32]
+    let ci: u64 = 0
+    while ci < 4 {
+        let sel = ci.to_i32() == gs.oot_cursor
+        let ry = py + 102.0 + ci.to_f32() * 40.0
+        ashen_veil.render_ui.draw_gothic_panel(
+            px + 28.0, ry, pw - 56.0, 36.0,
+            if sel { 0x3A2454EEu32 } else { 0x140E22CCu32 },
+            if sel { 0xE8C04EFFu32 } else { 0x5D4F6C77u32 },
+            if sel { 0xFFE699FFu32 } else { 0x8A789866u32 }
+        )
+        ashen_veil.rl.Rl.draw_rect(px + 33.0, ry + 2.0, 32.0, 32.0, 0x0A0614EEu32)
+        ashen_veil.render.draw_item_icon(assets.item_icons, cicons[ci], px + 33.0, ry + 2.0, 32.0)
+        ashen_veil.rl.draw_str(clabels[ci].clone(), px.to_i32() + 76, ry.to_i32() + 10, gs.cfg.text_scale_px(15), if sel { 0xFFFFFFFFu32 } else { ccols[ci] })
+        ci = ci + 1
+    }
+
+    // Materials Ledger Banner
+    ashen_veil.render_ui.draw_gothic_panel(px + 28.0, py + 276.0, pw - 56.0, 42.0, 0x120B1EE8u32, 0xA88846AAu32, 0xE8C04EFFu32)
+    ashen_veil.render.draw_item_icon(assets.item_icons, 13, px + 36.0, py + 281.0, 32.0)
+    ashen_veil.rl.draw_str("Materials:  Gold ${gs.inv.gold}   |   Ash Shards ${gs.inv.ash_shards}   |   Apothecary Tier T${gs.apothecary_tier}/3", px.to_i32() + 78, py.to_i32() + 289, gs.cfg.text_scale_px(15), 0xE0B8FFFFu32)
+
+    let sel4 = gs.oot_cursor == 4
+    ashen_veil.render_ui.draw_gothic_panel(px + 28.0, py + 330.0, pw - 56.0, 36.0, if sel4 { 0x3A2454EEu32 } else { 0x1A1328CCu32 }, if sel4 { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 }, if sel4 { 0xFFE699FFu32 } else { 0x8A789866u32 })
+    ashen_veil.rl.draw_str("[CRAFT] Ashen Fire Bomb (15 Gold + 5 Ash Shards)", px.to_i32() + 42, py.to_i32() + 340, gs.cfg.text_scale_px(15), if sel4 { 0xFFE699FFu32 } else { 0xD2C8DCFFu32 })
+
+    let sel5 = gs.oot_cursor == 5
+    ashen_veil.render_ui.draw_gothic_panel(px + 28.0, py + 374.0, pw - 56.0, 36.0, if sel5 { 0x3A2454EEu32 } else { 0x1A1328CCu32 }, if sel5 { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 }, if sel5 { 0xFFE699FFu32 } else { 0x8A789866u32 })
+    ashen_veil.rl.draw_str("[CRAFT] Sanctuary Elixir (25 Gold + 10 Ash Shards)  [Shortcut: F / X]", px.to_i32() + 42, py.to_i32() + 384, gs.cfg.text_scale_px(15), if sel5 { 0xFFE699FFu32 } else { 0xD2C8DCFFu32 })
+}
+
+fn render_page_equipment(gs: ashen_veil.types.GameState, assets: ashen_veil.types.SpriteAssets, px: f32, py: f32) needs { ashen_veil.rl.Rl } {
+    let hi = gs.oot_hero_idx.to_u64()
+    let oi: u64 = if hi == 0 { 1 } else { 0 }
+    let h = gs.heroes[hi]
+    let ring_lbl = if gs.oot_ring_slot == 0 { "Ring 1" } else { "Ring 2" }
+    ashen_veil.render.draw_str_shadow("HERO: ${h.name} (${ashen_veil.party_gen.promo_name(h.class_id, h.promo_branch)} / Sub: ${ashen_veil.party_gen.class_name(h.subjob)})  [TAB/Y/Click: Switch]", px.to_i32() + 24, py.to_i32() + 52, gs.cfg.text_scale_px(14), 0xF0CC66FFu32)
+    ashen_veil.rl.draw_str("ATK:${h.total_atk()}  DEF:${h.total_def()}  MAG:${h.total_mag()}  HP:${h.eff_max_hp()}  MP:${h.eff_max_mp()}  |  Ring [A/D]: $ring_lbl", px.to_i32() + 24, py.to_i32() + 76, gs.cfg.text_scale_px(13), 0xF1E6C2FFu32)
+    ashen_veil.rl.draw_str("Set: ${h.set_bonus_desc}  |  Subjob: ${ashen_veil.party_gen.subjob_passive_desc(h.subjob)}", px.to_i32() + 24, py.to_i32() + 98, gs.cfg.text_scale_px(12), gs.cfg.heal_color())
+
+    // Left: 7 Equipped Slot Pills + Gothic Hero Pedestal
+    let lo = h.loadout
+    let sidxs = [lo.main_hand, lo.off_hand, lo.helm, lo.chest, lo.boots, lo.ring1, lo.ring2]
+    let snames = ["Main Hand", "Off-Hand", "Helm", "Chest", "Boots", "Ring 1", "Ring 2"]
+    let si: u64 = 0
+    while si < 7 {
+        let idx = sidxs[si]
+        let sy = py + 122.0 + si.to_f32() * 30.0
+        ashen_veil.render_ui.draw_gothic_panel(px + 20.0, sy, 344.0, 26.0, 0x140E22CCu32, 0x5D4F6C88u32, 0xA8884699u32)
+        if idx >= 0 && idx.to_u64() < gs.inv.bag.len() {
+            let it = gs.inv.bag[idx.to_u64()]
+            ashen_veil.render.draw_item_icon(assets.item_icons, ashen_veil.render.icon_for_gear(it), px + 26.0, sy + 4.0, 18.0)
+            ashen_veil.rl.draw_str("${snames[si]}: ${it.name} +${it.upgrade_lvl}", px.to_i32() + 50, sy.to_i32() + 6, gs.cfg.text_scale_px(12), gs.cfg.rarity_color(it.rarity))
+        } else {
+            ashen_veil.rl.draw_str("${snames[si]}: (Empty)", px.to_i32() + 50, sy.to_i32() + 6, gs.cfg.text_scale_px(12), 0x7A7088FFu32)
+        }
+        si = si + 1
+    }
+    // Illustrated stone pedestal for live hero preview
+    ashen_veil.render_ui.draw_gothic_panel(px + 20.0, py + 340.0, 344.0, 198.0, 0x0C0818EEu32, 0xA88846AAu32, 0xE8C04EFFu32)
+    ashen_veil.rl.Rl.draw_ellipse(px + 192.0, py + 478.0, 56.0, 16.0, 0x3A245466u32)
+    ashen_veil.rl.Rl.draw_circle_lines(px + 192.0, py + 478.0, 48.0, 0xE8C04E33u32)
+    ashen_veil.render.draw_sprite_frame(h.tex_id, 64, 0, 0, gs.clock, px + 192.0, py + 462.0, 0.0, 0.0, 2.1, 0xFFFFFFFFu32)
+
+    // Right: Scrolling Gear Bag (exact x=px+384, y=py+146+row*31 for menus.blood hitboxes!)
+    let blen = gs.inv.bag.len().to_i32()
+    let vis: i32 = 10
+    let start_b: i32 = if gs.oot_cursor >= vis { gs.oot_cursor - vis + 1 } else { 0 }
+    let end_b: i32 = if start_b + vis < blen { start_b + vis } else { blen }
+    let show_from = if blen > 0 { start_b + 1 } else { 0 }
+    ashen_veil.rl.draw_str("GEAR BAG ($show_from-$end_b of $blen) | ENT/A:Equip | U/X/RMB:Upg | X/LT:Dismantle", px.to_i32() + 390, py.to_i32() + 122, gs.cfg.text_scale_px(12), 0xC896FFFFu32)
+    let row_b: i32 = 0
+    while start_b + row_b < end_b {
+        let bi = (start_b + row_b).to_u64()
+        let it = gs.inv.bag[bi]
+        let sel = (start_b + row_b) == gs.oot_cursor
+        let iy = py.to_i32() + 146 + row_b * 31
+        if sel {
+            ashen_veil.rl.Rl.draw_rect(px + 384.0, (iy - 4).to_f32(), 688.0, 27.0, 0x3A2454EEu32)
+            ashen_veil.rl.Rl.draw_rect_lines(px + 384.0, (iy - 4).to_f32(), 688.0, 27.0, 1.0, 0xE8C04ECCu32)
+        }
+        let rtag = ashen_veil.gear.rarity_tag(it.rarity)
+        let worn_cur = ashen_veil.gear.loadout_uses_index(h.loadout, start_b + row_b)
+        let worn_oth = ashen_veil.gear.loadout_uses_index(gs.heroes[oi].loadout, start_b + row_b)
+        let allowed = ashen_veil.gear.can_hero_equip(h.class_id, h.subjob, it)
+        let otag = if worn_cur { " [EQ]" } else if worn_oth { " [ALLY]" } else if !allowed { " [LOCK]" } else { "" }
+        let col = if !allowed { 0x995566FFu32 } else { gs.cfg.rarity_color(it.rarity) }
+        ashen_veil.render.draw_item_icon(assets.item_icons, ashen_veil.render.icon_for_gear(it), px + 388.0, (iy - 4).to_f32(), 24.0)
+        ashen_veil.rl.draw_str("$rtag ${it.name} +${it.upgrade_lvl} (${ashen_veil.gear.slot_name(it.slot)}) A:${it.atk} D:${it.def} M:${it.mag}$otag", px.to_i32() + 418, iy, gs.cfg.text_scale_px(12), col)
+        row_b = row_b + 1
+    }
+
+    // Live Stat-Diff Preview Box + Dismantle Button (exact x=1016, y=546, w=144, h=28!)
+    let dy_box = py + 464.0
+    ashen_veil.render_ui.draw_gothic_panel(px + 384.0, dy_box, 688.0, 74.0, 0x0C0818EEu32, 0x8A7046AAu32, 0xE8C04EFFu32)
+    if blen > 0 && gs.oot_cursor >= 0 && gs.oot_cursor < blen {
+        let sel_it = gs.inv.bag[gs.oot_cursor.to_u64()]
+        let cur_tot = ashen_veil.gear.compute_loadout_totals(gs.inv.bag.clone(), h.loadout.clone())
+        let sim_lo = ashen_veil.gear.simulate_equip(h.loadout.clone(), gs.oot_cursor, sel_it, gs.oot_ring_slot)
+        let sim_tot = ashen_veil.gear.compute_loadout_totals(gs.inv.bag.clone(), sim_lo)
+        let da = sim_tot.atk - cur_tot.atk
+        let dd = sim_tot.def - cur_tot.def
+        let dm = sim_tot.mag - cur_tot.mag
+        let dh = sim_tot.hp - cur_tot.hp
+        let dmp = sim_tot.mp - cur_tot.mp
+        let act_lbl = if ashen_veil.gear.loadout_uses_index(h.loadout, gs.oot_cursor) { "UNEQUIP DIFF" } else { "EQUIP DIFF" }
+        let up_cost = ashen_veil.gear.upgrade_cost_shards(sel_it)
+        let dis_val = ashen_veil.gear.shard_value(sel_it)
+        ashen_veil.rl.draw_str("$act_lbl:  ATK ${if da >= 0 { "+" } else { "" }}$da  |  DEF ${if dd >= 0 { "+" } else { "" }}$dd  |  MAG ${if dm >= 0 { "+" } else { "" }}$dm  |  HP ${if dh >= 0 { "+" } else { "" }}$dh  |  MP ${if dmp >= 0 { "+" } else { "" }}$dmp", px.to_i32() + 396, dy_box.to_i32() + 7, gs.cfg.text_scale_px(13), if (da + dd + dm + dh + dmp) >= 0 { gs.cfg.heal_color() } else { gs.cfg.danger_color() })
+        ashen_veil.rl.draw_str("Class: ${ashen_veil.gear.weapon_class_name(sel_it.weapon_class)}  |  Proc: ${ashen_veil.gear.status_name(sel_it.status_proc)}  |  Upg: $up_cost Shards", px.to_i32() + 396, dy_box.to_i32() + 30, gs.cfg.text_scale_px(11), 0xD2B98AFFu32)
+        ashen_veil.rl.Rl.draw_rect(1016.0, 546.0, 144.0, 28.0, 0x421A24EEu32)
+        ashen_veil.rl.Rl.draw_rect_lines(1016.0, 546.0, 144.0, 28.0, 1.0, gs.cfg.danger_color())
+        ashen_veil.rl.draw_str("Dismantle (+$dis_val)", 1024, 553, gs.cfg.text_scale_px(11), 0xFF99AAFFu32)
+        if gs.equip_msg.len() > 0 {
+            ashen_veil.rl.draw_str(gs.equip_msg.clone(), px.to_i32() + 396, dy_box.to_i32() + 50, gs.cfg.text_scale_px(12), 0xFFE666FFu32)
+        }
+    }
+}
+
+fn render_page_map(gs: ashen_veil.types.GameState, m: ashen_veil.world.ZoneMap, px: f32, py: f32) needs { ashen_veil.rl.Rl } {
+    ashen_veil.render.draw_str_shadow("PARCHMENT WORLD ATLAS  -  ${m.name}", px.to_i32() + 28, py.to_i32() + 56, gs.cfg.text_scale_px(16), 0xF0CC66FFu32)
+    let revealed = gs.zone == 0 || gs.zone >= 20 || gs.realm_map_revealed[gs.zone.to_u64()]
+    let hc = gs.cfg.high_contrast
+    let sheet_x = px + 34.0
+    let sheet_y = py + 92.0
+    let sheet_w: f32 = 492.0
+    let sheet_h: f32 = 418.0
+
+    if hc {
+        ashen_veil.render_ui.draw_gothic_panel(sheet_x, sheet_y, sheet_w, sheet_h, 0x0C0818FFu32, 0xFFE699FFu32, 0xFFFFFFFFu32)
+    } else {
+        // Aged Parchment Cartography Sheet
+        ashen_veil.rl.Rl.draw_rect(sheet_x + 3.0, sheet_y + 4.0, sheet_w, sheet_h, 0x04020888u32)
+        ashen_veil.rl.Rl.draw_rect(sheet_x, sheet_y, sheet_w, sheet_h, 0xDECBA4FFu32)
+        ashen_veil.rl.Rl.draw_rect(sheet_x + 8.0, sheet_y + 8.0, sheet_w - 16.0, sheet_h - 16.0, 0xD4BE92FFu32)
+        ashen_veil.rl.Rl.draw_rect_lines(sheet_x, sheet_y, sheet_w, sheet_h, 2.5, 0x5A3E24FFu32)
+        ashen_veil.rl.Rl.draw_rect_lines(sheet_x + 8.0, sheet_y + 8.0, sheet_w - 16.0, sheet_h - 16.0, 1.0, 0x7A5A3AAAu32)
+    }
+
+    let ink_col: u32 = if hc { 0xF1E6C2FFu32 } else { 0x362214FFu32 }
+    let mx0 = sheet_x + 18.0
+    let my0 = sheet_y + 20.0
+    let cell: f32 = 12.0
+    if !revealed {
+        ashen_veil.rl.draw_str("REGION UNCHARTED", mx0.to_i32() + 132, my0.to_i32() + 132, 18, ink_col)
+        ashen_veil.rl.draw_str("Find this realm's Obelisk Stele [E] to ink this map!", mx0.to_i32() + 44, my0.to_i32() + 168, 13, if hc { 0xFFE066FFu32 } else { 0x6E381EFFu32 })
+    } else {
+        let ty: i32 = 0
+        while ty < m.height {
+            let tx: i32 = 0
+            while tx < m.width {
+                let ch = m.tile_at(tx, ty)
+                let col: u32 = if hc {
+                    if ch == 35u8 || ch == 67u8 || ch == 120u8 { 0x261E34FFu32 }
+                    else if ch == 103u8 { 0xEE2244FFu32 }
+                    else if ch == 119u8 { 0x44FFAAFFu32 }
+                    else if ch == 65u8 { 0xFFDD55FFu32 }
+                    else if ch == 62u8 { 0xFFE666FFu32 }
+                    else if ch == 78u8 || ch == 60u8 { 0x9944FFFFu32 }
+                    else if ch == 68u8 { 0xFF3377FFu32 }
+                    else if ch == 84u8 { 0xE8C04EFFu32 }
+                    else if ch == 126u8 { 0xCC5522FFu32 }
+                    else if ch == 44u8 { 0x5D4F6CFFu32 }
+                    else { 0x352B44FFu32 }
+                } else {
+                    if ch == 35u8 || ch == 67u8 || ch == 120u8 { 0x5A432CFFu32 }
+                    else if ch == 103u8 { 0x9E242EFFu32 }
+                    else if ch == 119u8 { 0x267A52FFu32 }
+                    else if ch == 65u8 { 0xC88A14FFu32 }
+                    else if ch == 62u8 { 0xB87E10FFu32 }
+                    else if ch == 78u8 || ch == 60u8 { 0x7B328AFFu32 }
+                    else if ch == 68u8 { 0xB8285AFFu32 }
+                    else if ch == 84u8 { 0x9E6B18FFu32 }
+                    else if ch == 126u8 { 0xB2461EFFu32 }
+                    else if ch == 44u8 { 0xBFA87EFFu32 }
+                    else { 0xCCB68CFFu32 }
+                }
+                ashen_veil.rl.Rl.draw_rect(mx0 + tx.to_f32() * cell, my0 + ty.to_f32() * cell, cell - 1.0, cell - 1.0, col)
+                tx = tx + 1
+            }
+            ty = ty + 1
+        }
+        let act = gs.active_hero.to_u64()
+        let ts = ashen_veil.world.tile_size()
+        let pxm = mx0 + (gs.heroes[act].x / ts) * cell
+        let pym = my0 + (gs.heroes[act].y / ts) * cell
+        ashen_veil.rl.Rl.draw_line(pxm, pym, mx0 + (m.width.to_f32() * 0.5) * cell, my0 + 24.0, 2.0, if hc { 0xFFE066AAu32 } else { 0xA86E10AAu32 })
+        ashen_veil.rl.Rl.draw_circle(pxm, pym, 5.5, if hc { 0x66FFEEFFu32 } else { 0x9E1E28FFu32 })
+        ashen_veil.rl.Rl.draw_circle_lines(pxm, pym, 7.0, ink_col)
+    }
+
+    // Drawn Cartographer's Compass Rose (top-right corner of sheet)
+    let crx = sheet_x + sheet_w - 42.0
+    let cry = sheet_y + 42.0
+    ashen_veil.rl.Rl.draw_circle_lines(crx, cry, 18.0, ink_col)
+    ashen_veil.rl.Rl.draw_line(crx, cry - 24.0, crx, cry + 24.0, 1.5, ink_col)
+    ashen_veil.rl.Rl.draw_line(crx - 24.0, cry, crx + 24.0, cry, 1.5, ink_col)
+    ashen_veil.rl.draw_str("N", crx.to_i32() - 4, cry.to_i32() - 34, 10, if hc { 0xFFE699FFu32 } else { 0x7A2418FFu32 })
+
+    // Handwritten-style cartographer annotation footer
+    let note = realm_map_annotation(gs.zone)
+    ashen_veil.rl.Rl.draw_line(sheet_x + 18.0, sheet_y + sheet_h - 40.0, sheet_x + sheet_w - 18.0, sheet_y + sheet_h - 40.0, 1.0, if hc { 0xFFE69955u32 } else { 0x7A5A3A77u32 })
+    ashen_veil.rl.draw_str("Note: $note", sheet_x.to_i32() + 20, (sheet_y + sheet_h - 30.0).to_i32(), 12, ink_col)
+
+    // Right sidebar: 20-Realm Fast-Travel Atlas (exact x=px+544, y=py+124+row*34!)
+    ashen_veil.rl.draw_str("20-REALM ATLAS (ENT:Travel | R:Reset | K:Corrupt)", px.to_i32() + 550, py.to_i32() + 92, 13, 0xFFE066FFu32)
+    let rnames = [
+        "01. Ashen Sanctuary (Hub)",
+        "02. Sunken Cloister (Dungeon)",
+        "03. Weeping Marsh (Creepy Forest)",
+        "04. Crimson Cathedral (Gothic Castle)",
+        "05. Asylum of Whispers (Horror Asylum)",
+        "06. Sanctum of Olympus (Greek Myth)",
+        "07. Draconic Citadel (Dragon Kingdom)",
+        "08. Aetheria Sky Spire (Floating Sky)",
+        "09. Frostbound Village (Viking)",
+        "10. Glacial Keep (Frozen Kingdom)",
+        "11. Primordial Basin (Jurassic World)",
+        "12. Verdant Glade (Magic Forest)",
+        "13. Corsair's Reach (Pirate Harbor)",
+        "14. Labyrinth of Dread (Psych Horror)",
+        "15. Sakura Shrine (Sakura Temple)",
+        "16. Steamforged Foundry (Industrial)",
+        "17. Emberforge Holds (Dwarven)",
+        "18. Volcanic Inferno (Lava Dungeon)",
+        "19. Moonfall Terrace (Moonlight)",
+        "20. Sylvan Citadel (Elven Kingdom)",
+    ]
+    let start_idx: i32 = if gs.map_cursor > 8 { gs.map_cursor - 8 } else { 0 }
+    let row_i: i32 = 0
+    while row_i < 11 && (start_idx + row_i) < 20 {
+        let ri = start_idx + row_i
+        let sel = ri == gs.map_cursor
+        let ry = py.to_i32() + 124 + row_i * 34
+        if sel {
+            ashen_veil.rl.Rl.draw_rect(px + 544.0, (ry - 4).to_f32(), 490.0, 28.0, 0x3A2454EEu32)
+            ashen_veil.rl.Rl.draw_rect_lines(px + 544.0, (ry - 4).to_f32(), 490.0, 28.0, 1.0, 0xE8C04EFFu32)
+        }
+        let disc = gs.realm_discovered[ri.to_u64()]
+        let cleared = ri >= 1 && gs.realm_boss_slain[ri.to_u64()]
+        if cleared {
+            // Crimson wax-seal dot for cleared realms
+            ashen_veil.rl.Rl.draw_circle(px + 1022.0, (ry + 10).to_f32(), 5.5, 0xB82432FFu32)
+            ashen_veil.rl.Rl.draw_circle_lines(px + 1022.0, (ry + 10).to_f32(), 5.5, 0xE8C04EFFu32)
+        }
+        let cur_tag = if ri == gs.zone { " [HERE]" } else if ri >= 1 && gs.realm_corrupted[ri.to_u64()] { " [CORRUPT]" } else if cleared { " [CLEAR]" } else if disc { " [OPEN]" } else { " [LOCKED]" }
+        let rcol: u32 = if sel { 0xFFE699FFu32 } else if ri >= 1 && gs.realm_corrupted[ri.to_u64()] { 0xFF66CCFFu32 } else if !disc { 0x6E6478FFu32 } else if cleared { gs.cfg.heal_color() } else { 0xD2C8DCFFu32 }
+        ashen_veil.rl.draw_str("${rnames[ri.to_u64()]}$cur_tag", px.to_i32() + 554, ry, gs.cfg.text_scale_px(13), rcol)
+        row_i = row_i + 1
+    }
+}
+
+fn render_page_codex(gs: ashen_veil.types.GameState, assets: ashen_veil.types.SpriteAssets, px: f32, py: f32) needs { ashen_veil.rl.Rl } {
+    ashen_veil.render.draw_str_shadow("FACTIONS, BESTIARY SPECIMENS & PROMOTIONS", px.to_i32() + 28, py.to_i32() + 50, gs.cfg.text_scale_px(15), 0xF0CC66FFu32)
+    let fac_s = if gs.faction == 1 { "The Ashen Order (+6 DEF)" } else if gs.faction == 2 { "The Blood Choir (+6 ATK & Bleed)" } else if gs.faction == 3 { "The Hollowed Court (+8 MAG)" } else { "Unpledged" }
+    let jb_s = ashen_veil.render.jukebox_track_name(gs.jukebox_track)
+    ashen_veil.rl.draw_str("Companion Stance: < ${ashen_veil.party_gen.stance_name(gs.companion_stance)} > (A/D)  |  Faction [F/X]: $fac_s", px.to_i32() + 28, py.to_i32() + 80, gs.cfg.text_scale_px(13), 0x66FFEEFFu32)
+    ashen_veil.rl.draw_str("Forge T${gs.forge_tier}/3 (+${(gs.forge_tier - 1) * 5} ATK) | Apothecary T${gs.apothecary_tier}/3 | Jukebox [J/LT]: $jb_s", px.to_i32() + 28, py.to_i32() + 106, gs.cfg.text_scale_px(13), 0xFFE699FFu32)
+
+    // Visual Seal Medallions + Quest Progress Line
+    let sc: i32 = (if gs.seal_ash { 1 } else { 0 }) + (if gs.seal_blood { 1 } else { 0 }) + (if gs.seal_void { 1 } else { 0 })
+    let ol: i32 = (if gs.realm_boss_slain[17] { 1 } else { 0 }) + (if gs.realm_boss_slain[18] { 1 } else { 0 }) + (if gs.realm_boss_slain[19] { 1 } else { 0 })
+    ashen_veil.rl.Rl.draw_circle(px + 34.0, py + 136.0, 5.5, if gs.seal_ash { 0xFF9944FFu32 } else { 0x3A2E44FFu32 })
+    ashen_veil.rl.Rl.draw_circle(px + 50.0, py + 136.0, 5.5, if gs.seal_blood { 0xEE3355FFu32 } else { 0x3A2E44FFu32 })
+    ashen_veil.rl.Rl.draw_circle(px + 66.0, py + 136.0, 5.5, if gs.seal_void { 0xAA55FFFFu32 } else { 0x3A2E44FFu32 })
+    ashen_veil.rl.draw_str("Seals: $sc/3 | Outer Lords: $ol/3 | Crypt: ${gs.deepest_crypt} | NG+: ${gs.ng_plus} | Slot [TAB/Y]: ${gs.active_slot}/3", px.to_i32() + 80, py.to_i32() + 130, gs.cfg.text_scale_px(13), 0xFF99CCFFu32)
+
+    // 6-Entry Bestiary List (exact x=118..588, y=238+row*22!)
+    ashen_veil.rl.draw_str("BESTIARY CODEX [W/S: Inspect]  (1:Lore | 5:Drops | 15:+5% DMG Mastery)", px.to_i32() + 28, py.to_i32() + 158, gs.cfg.text_scale_px(12), 0xC896FFFFu32)
+    let bi: u64 = 0
+    while bi < 6 {
+        let k = if bi < gs.bestiary_kills.len() { gs.bestiary_kills[bi] } else { 0 }
+        let bsel = bi.to_i32() == gs.bestiary_cursor
+        let by_row = py.to_i32() + 184 + bi.to_i32() * 22
+        if bsel {
+            ashen_veil.rl.Rl.draw_rect(px + 28.0, (by_row - 2).to_f32(), 470.0, 21.0, 0x3A2454EEu32)
+            ashen_veil.rl.Rl.draw_rect_lines(px + 28.0, (by_row - 2).to_f32(), 470.0, 21.0, 1.0, 0xE8C04EAAu32)
+        }
+        let tier = if k >= 15 { "[MASTERED +5%]" } else if k >= 5 { "[DROPS]" } else if k >= 1 { "[LORE]" } else { "[UNKNOWN]" }
+        let bname = ashen_veil.party_gen.bestiary_name(bi.to_i32())
+        ashen_veil.rl.draw_str("  $bname - Kills: $k  $tier", px.to_i32() + 32, by_row, gs.cfg.text_scale_px(12), if bsel { 0xFFE699FFu32 } else { 0xF1E6C2FFu32 })
+        bi = bi + 1
+    }
+
+    // Animated Bestiary Specimen Detail Chamber
+    let bcur = if gs.bestiary_cursor >= 0 && gs.bestiary_cursor < 6 { gs.bestiary_cursor } else { 0 }
+    let bkills = if bcur.to_u64() < gs.bestiary_kills.len() { gs.bestiary_kills[bcur.to_u64()] } else { 0 }
+    ashen_veil.render_ui.draw_gothic_panel(px + 516.0, py + 182.0, 554.0, 134.0, 0x0C0818EEu32, 0xA88846AAu32, 0xE8C04EFFu32)
+    ashen_veil.render.draw_str_shadow("${ashen_veil.party_gen.bestiary_name(bcur)}  (Kills: $bkills)", px.to_i32() + 528, py.to_i32() + 192, gs.cfg.text_scale_px(14), 0xF0CC66FFu32)
+    let lore_s = if bkills >= 1 { ashen_veil.party_gen.bestiary_lore(bcur) } else { "Slay 1 to unlock Lore entry." }
+    let drop_s = if bkills >= 5 { ashen_veil.party_gen.bestiary_drops(bcur) } else { "Slay 5 to reveal Drop Table." }
+    let mast_s = if bkills >= 15 { "MASTERY ACTIVE: +5% Damage vs this enemy!" } else { "Mastery: $bkills/15 kills (+5% Damage)." }
+    ashen_veil.rl.draw_str(lore_s, px.to_i32() + 528, py.to_i32() + 218, gs.cfg.text_scale_px(11), 0xD2C8DCFFu32)
+    ashen_veil.rl.draw_str(drop_s, px.to_i32() + 528, py.to_i32() + 244, gs.cfg.text_scale_px(11), 0x88CCFFFFu32)
+    ashen_veil.rl.draw_str(mast_s, px.to_i32() + 528, py.to_i32() + 270, gs.cfg.text_scale_px(11), if bkills >= 15 { gs.cfg.heal_color() } else { 0x9AA6B6FFu32 })
+    let mr: f32 = bkills.to_f32() / 15.0
+    ashen_veil.render_ui.draw_ornate_bar(px + 528.0, py + 292.0, 404.0, 10.0, mr, if bkills >= 15 { gs.cfg.heal_color() } else { 0xC896FFFFu32 }, 0x1A1228FFu32, 0x8A7046AAu32, 3)
+
+    // Live Animated Specimen Glass Case
+    ashen_veil.render_ui.draw_gothic_panel(px + 952.0, py + 192.0, 108.0, 114.0, 0x160F24FFu32, 0xE8C04EAAu32, 0xFFE699FFu32)
+    let stex = bestiary_specimen_tex(bcur, assets)
+    let sfs = bestiary_specimen_frame_size(bcur)
+    let s_scale: f32 = if sfs == 96 { 1.0 } else { 1.35 }
+    let s_tint: u32 = if bkills > 0 { 0xFFFFFFFFu32 } else { 0x161020FFu32 }
+    ashen_veil.render.draw_sprite_frame(stex, sfs, 0, 0, gs.clock, px + 1006.0, py + 278.0, 0.0, 0.0, s_scale, s_tint)
+    if bkills == 0 {
+        ashen_veil.rl.draw_str("?", px.to_i32() + 1000, py.to_i32() + 236, 20, 0x8A7898CCu32)
+    }
+
+    // Dual-Hero Jobs & Lv.5 Promotions (exact hitboxes at y=420, 448!)
+    let h0 = gs.heroes[0]
+    let h1 = gs.heroes[1]
+    let heal_c = gs.cfg.heal_color()
+    ashen_veil.rl.draw_str("PARTY JOBS & LV.5 PROMOTIONS:", px.to_i32() + 28, py.to_i32() + 340, gs.cfg.text_scale_px(13), 0xE8C04EFFu32)
+    if h0.level >= 5 && h0.promo_branch == 0 {
+        let p1 = ashen_veil.party_gen.promo_name(h0.class_id, 1)
+        let p2 = ashen_veil.party_gen.promo_name(h0.class_id, 2)
+        ashen_veil.rl.draw_str("H1 ${h0.name} READY:", px.to_i32() + 28, py.to_i32() + 370, gs.cfg.text_scale_px(13), heal_c)
+        ashen_veil.rl.Rl.draw_rect(300.0, 420.0, 220.0, 26.0, 0x263A28EEu32)
+        ashen_veil.rl.Rl.draw_rect_lines(300.0, 420.0, 220.0, 26.0, 1.0, heal_c)
+        ashen_veil.rl.draw_str("[1/L3] $p1", 310, 426, gs.cfg.text_scale_px(12), 0xFFE699FFu32)
+        ashen_veil.rl.Rl.draw_rect(530.0, 420.0, 230.0, 26.0, 0x263042EEu32)
+        ashen_veil.rl.Rl.draw_rect_lines(530.0, 420.0, 230.0, 26.0, 1.0, 0x66CCFFFFu32)
+        ashen_veil.rl.draw_str("[2/R3] $p2", 540, 426, gs.cfg.text_scale_px(12), 0xFFE699FFu32)
+    } else {
+        ashen_veil.rl.draw_str("H1 ${h0.name}: ${ashen_veil.party_gen.promo_name(h0.class_id, h0.promo_branch)} (Sub: ${ashen_veil.party_gen.class_name(h0.subjob)}) - ${ashen_veil.party_gen.promo_perk_desc(h0.class_id, h0.promo_branch)}", px.to_i32() + 28, py.to_i32() + 370, gs.cfg.text_scale_px(12), 0xD2C8DCFFu32)
+    }
+    if h1.level >= 5 && h1.promo_branch == 0 {
+        let q1 = ashen_veil.party_gen.promo_name(h1.class_id, 1)
+        let q2 = ashen_veil.party_gen.promo_name(h1.class_id, 2)
+        ashen_veil.rl.draw_str("H2 ${h1.name} READY:", px.to_i32() + 28, py.to_i32() + 398, gs.cfg.text_scale_px(13), heal_c)
+        ashen_veil.rl.Rl.draw_rect(300.0, 448.0, 220.0, 26.0, 0x263A28EEu32)
+        ashen_veil.rl.Rl.draw_rect_lines(300.0, 448.0, 220.0, 26.0, 1.0, heal_c)
+        ashen_veil.rl.draw_str("[3/L3] $q1", 310, 454, gs.cfg.text_scale_px(12), 0xFFE699FFu32)
+        ashen_veil.rl.Rl.draw_rect(530.0, 448.0, 230.0, 26.0, 0x263042EEu32)
+        ashen_veil.rl.Rl.draw_rect_lines(530.0, 448.0, 230.0, 26.0, 1.0, 0x66CCFFFFu32)
+        ashen_veil.rl.draw_str("[4/R3] $q2", 540, 454, gs.cfg.text_scale_px(12), 0xFFE699FFu32)
+    } else {
+        ashen_veil.rl.draw_str("H2 ${h1.name}: ${ashen_veil.party_gen.promo_name(h1.class_id, h1.promo_branch)} (Sub: ${ashen_veil.party_gen.class_name(h1.subjob)}) - ${ashen_veil.party_gen.promo_perk_desc(h1.class_id, h1.promo_branch)}", px.to_i32() + 28, py.to_i32() + 398, gs.cfg.text_scale_px(12), 0xD2C8DCFFu32)
+    }
+
+    // Bottom Action Bar (exact coordinates for src/menus.blood!)
+    ashen_veil.render_ui.draw_gothic_panel(118.0, 492.0, 182.0, 30.0, 0x243428EEu32, heal_c, 0xFFE699FFu32)
+    ashen_veil.rl.draw_str("Save S${gs.active_slot} [ENT/A]", 128, 500, gs.cfg.text_scale_px(12), 0xFFE699FFu32)
+
+    ashen_veil.render_ui.draw_gothic_panel(312.0, 492.0, 160.0, 30.0, 0x261C38EEu32, 0x9AA6B6AAu32, 0xD2C8DCFFu32)
+    ashen_veil.rl.draw_str("Slot [TAB/Y]", 324, 500, gs.cfg.text_scale_px(12), 0xD2C8DCFFu32)
+
+    ashen_veil.render_ui.draw_gothic_panel(484.0, 492.0, 160.0, 30.0, 0x261C38EEu32, 0xE8C04EAAu32, 0xFFE699FFu32)
+    ashen_veil.rl.draw_str("Options [O/RT]", 496, 500, gs.cfg.text_scale_px(12), 0xFFE699FFu32)
+
+    let ng_ready = sc >= 3 && ol >= 3
+    ashen_veil.render_ui.draw_gothic_panel(656.0, 492.0, 280.0, 30.0, if ng_ready { 0x3C1E48EEu32 } else { 0x1A1424CCu32 }, if ng_ready { 0xFF88FFFFu32 } else { 0x5D4F6C88u32 }, if ng_ready { 0xFFE699FFu32 } else { 0x8E8298AAu32 })
+    ashen_veil.rl.draw_str(if ng_ready { "NG+ [N/LT+RT] (READY!)" } else { "NG+ [N/LT+RT] (3 Seals+Lords)" }, 666, 500, gs.cfg.text_scale_px(12), if ng_ready { 0xFFCCFFFFu32 } else { 0x8E8298FFu32 })
+
+    ashen_veil.render_ui.draw_gothic_panel(948.0, 492.0, 192.0, 30.0, 0x381A22EEu32, gs.cfg.danger_color(), 0xFF99AAFFu32)
+    ashen_veil.rl.draw_str("Title Screen [T/VIEW]", 958, 500, gs.cfg.text_scale_px(12), 0xFF99AAFFu32)
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "bestiary specimen lookup" {
+    let assets = ashen_veil.types.SpriteAssets {
+        vanguard: 1, occultist: 2, reaper: 3, nightblade: 4, inquisitor: 5,
+        aldric: 10, maren: 11, thrall: 20, acolyte: 21, hound: 22, brute: 23, hexer: 24,
+        hoplite: 25, corsair: 26, draugr: 27, ronin: 28, warden: 29, vespera: 30, sovereign: 31, architect: 32, wayfarer: 12,
+        cloister_tiles: 0, crypt_tiles: 0, floor_variants: 0, props_tiles: 0, training_dummy: 0, item_icons: 0,
+        vfx_slash: 0, vfx_parry: 0, vfx_void: 0, vfx_fire: 0, vfx_blood: 0,
+        realm_tiles: Vec.new(), realm_props: Vec.new(),
+    }
+    assert bestiary_specimen_tex(0, assets) == 20
+    assert bestiary_specimen_tex(1, assets) == 21
+    assert bestiary_specimen_tex(2, assets) == 22
+    assert bestiary_specimen_tex(3, assets) == 29
+    assert bestiary_specimen_tex(4, assets) == 23
+    assert bestiary_specimen_tex(5, assets) == 24
+    assert bestiary_specimen_frame_size(3) == 96
+    assert bestiary_specimen_frame_size(0) == 64
+}
+
+test "realm map annotation" {
+    assert realm_map_annotation(0).len() > 10u64
+    assert realm_map_annotation(19).len() > 10u64
+    assert realm_map_annotation(99).len() > 10u64
+}

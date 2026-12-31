@@ -142,7 +142,7 @@ pub fn GameConfig.glyph_for(cfg: GameConfig, mode: i32, action: str) -> str {
     }
     if action == "confirm" { "ENTER" }
     else if action == "attack" { "${key_name(cfg.key_attack)}/LMB" }
-    else if action == "skill" { "${key_name(cfg.key_skill)}/RMB" }
+    else if action == "skill" { key_name(cfg.key_skill) }
     else if action == "guard" { key_name(cfg.key_guard) }
     else if action == "dodge" { key_name(cfg.key_dodge) }
     else if action == "interact" { key_name(cfg.key_interact) }
@@ -319,7 +319,7 @@ pub fn glyph_label_preset(mode: i32, preset: i32, action: str) -> str {
         // Keyboard/Mouse
         if action == "confirm" { "ENTER" }
         else if action == "attack" { "J/LMB" }
-        else if action == "skill" { "K/RMB" }
+        else if action == "skill" { "K" }
         else if action == "guard" { "SHIFT" }
         else if action == "dodge" { "SPACE" }
         else if action == "interact" { "E" }

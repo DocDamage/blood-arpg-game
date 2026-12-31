@@ -2,7 +2,7 @@ spritekiln: 1
 name: occultist
 extends: humanoid
 size: 64
-directions: 4
+directions: 8
 palette: gothic
 camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
 remove: [use.sword, parts.belt]

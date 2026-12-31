@@ -130,8 +130,19 @@ pub fn roll_loot_item(rng: u32, next_id: i32, tier: i32, is_boss: bool) -> GearI
     let scale = 1 + rarity + tier
 
     let prefix = if rarity == 0 { "Weathered" } else if rarity == 1 { "Tainted" } else if rarity == 2 { "Eldritch" } else { "Cursed" }
+    let alt_var = ((rng >> 20u32) % 2u32).to_i32()
     let noun = if slot == 0 {
-        if wclass == 0 { "Greatsword" } else if wclass == 1 { "Void Staff" } else if wclass == 2 { "Blood Halberd" } else if wclass == 3 { "Shadow Daggers" } else { "Ashen Maul" }
+        if wclass == 0 {
+            if alt_var == 0 { "Broadsword" } else { "Greatsword" }
+        } else if wclass == 1 {
+            if alt_var == 0 { "Void Staff" } else { "Chain Whip" }
+        } else if wclass == 2 {
+            if alt_var == 0 { "Blood Halberd" } else { "Reaper Scythe" }
+        } else if wclass == 3 {
+            if alt_var == 0 { "Shadow Daggers" } else { "Hunter Bow" }
+        } else {
+            if alt_var == 0 { "Ashen Maul" } else { "Iron Gauntlets" }
+        }
     } else if slot == 1 { "Relic Aegis" }
     else if slot == 2 { "Crown" }
     else if slot == 3 { "Mail" }
@@ -164,11 +175,11 @@ pub fn upgrade_cost_shards(item: GearItem) -> i32 {
 }
 
 pub fn weapon_class_name(wc: i32) -> str {
-    if wc == 0 { "Vanguard (Sword)" }
-    else if wc == 1 { "Occultist (Staff)" }
-    else if wc == 2 { "Reaper (Spear)" }
-    else if wc == 3 { "Nightblade (Daggers)" }
-    else if wc == 4 { "Inquisitor (Hammer)" }
+    if wc == 0 { "Vanguard (Sword/Greatsword)" }
+    else if wc == 1 { "Occultist (Staff/Whip)" }
+    else if wc == 2 { "Reaper (Spear/Scythe)" }
+    else if wc == 3 { "Nightblade (Daggers/Bow)" }
+    else if wc == 4 { "Inquisitor (Hammer/Gauntlets)" }
     else if wc == 5 { "Off-Hand" }
     else { "Armor/Ring" }
 }

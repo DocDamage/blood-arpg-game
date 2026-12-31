@@ -1,0 +1,252 @@
+namespace ashen_veil.combat_weapons_ext
+
+// Scythe (5): Pulling enemies inward (negative knockback) & harvesting Souls (0..5)
+pub fn scythe_move(move_id: i32) -> ashen_veil.combat_weapons.WeaponMove {
+    if move_id == 0 {
+        ashen_veil.combat_weapons.make_move(0.28, 0.26, 0.68, 105, 22, 84.0, 1.55, 110.0, 120.0, 0.0, 0.036, 4.0, 0.30, -1.50, 1.50, 22.0, 82.0, 0x44FFCCFFu32, false, false, false, 1, "REAP SLASH")
+    } else if move_id == 1 {
+        ashen_veil.combat_weapons.make_move(0.28, 0.26, 0.68, 115, 28, 92.0, 1.65, 115.0, -240.0, 0.0, 0.042, 4.6, 0.38, 1.60, -1.60, 24.0, 90.0, 0x33EEBBFFu32, false, false, false, 1, "REAP HOOK")
+    } else if move_id == 2 {
+        ashen_veil.combat_weapons.make_move(0.36, 0.26, 0.76, 135, 36, 88.0, 3.14, 130.0, -195.0, 0.0, 0.050, 5.5, 0.48, -3.14, 3.14, 22.0, 86.0, 0x66FFEEFFu32, false, true, false, 1, "SOUL SPIN")
+    } else if move_id == 10 {
+        ashen_veil.combat_weapons.make_move(0.34, 0.26, 0.70, 138, 42, 102.0, 1.45, 125.0, -330.0, 0.0, 0.054, 5.8, 0.52, -1.40, 1.40, 22.0, 100.0, 0x22EEAAFFu32, true, false, false, 1, "SOUL YANK")
+    } else if move_id == 11 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.26, 0.70, 132, 44, 98.0, 1.55, 135.0, -300.0, 0.0, 0.050, 5.4, 0.48, 1.50, -1.50, 22.0, 96.0, 0x44FFDDFFu32, true, false, false, 1, "HARVEST PULL")
+    } else if move_id == 12 {
+        ashen_veil.combat_weapons.make_move(0.34, 0.26, 0.72, 150, 52, 84.0, 1.75, 145.0, -120.0, 335.0, 0.058, 6.4, 0.58, 1.75, -1.75, 22.0, 82.0, 0x88FFEEFFu32, true, false, false, 1, "REAPER'S TOLL")
+    } else if move_id == 20 {
+        ashen_veil.combat_weapons.make_move(0.34, 0.22, 0.72, 165, 58, 98.0, 3.14, 150.0, -240.0, 0.0, 0.060, 6.6, 0.62, -3.14, 3.14, 24.0, 94.0, 0x44FFCCFFu32, false, true, false, 1, "SOUL REAP I")
+    } else if move_id == 21 {
+        ashen_veil.combat_weapons.make_move(0.38, 0.20, 0.74, 225, 82, 112.0, 3.14, 175.0, -290.0, 150.0, 0.075, 8.2, 0.78, -3.14, 3.14, 24.0, 108.0, 0x22EEBBFFu32, true, true, false, 1, "SOUL REAP II")
+    } else if move_id == 22 {
+        ashen_veil.combat_weapons.make_move(0.44, 0.18, 0.78, 300, 112, 126.0, 3.14, 200.0, -340.0, 220.0, 0.092, 10.2, 0.94, -3.14, 3.14, 26.0, 122.0, 0xAAFFFFFFu32, true, true, false, 1, "SOUL REAP III!")
+    } else if move_id == 32 {
+        ashen_veil.combat_weapons.make_move(0.24, 0.16, 0.64, 185, 68, 96.0, 2.20, 220.0, -260.0, 0.0, 0.072, 7.6, 0.76, -2.10, 2.10, 22.0, 92.0, 0x66FFEEFFu32, true, false, false, 1, "DEATH SENTENCE!")
+    } else {
+        ashen_veil.combat_weapons.make_move(0.28, 0.26, 0.68, 105, 22, 84.0, 1.55, 110.0, 120.0, 0.0, 0.036, 4.0, 0.30, -1.50, 1.50, 22.0, 82.0, 0x44FFCCFFu32, false, false, false, 1, "REAP SLASH")
+    }
+}
+
+// Bow (6): Precision shots, piercing charge shots & elemental trick arrows
+pub fn bow_move(move_id: i32) -> ashen_veil.combat_weapons.WeaponMove {
+    if move_id == 0 {
+        ashen_veil.combat_weapons.make_move(0.22, 0.24, 0.56, 88, 14, 36.0, 0.50, 0.0, 120.0, 0.0, 0.018, 2.0, 0.16, -0.05, 0.05, 10.0, 34.0, 0xAAFFDDFFu32, false, false, true, 1, "QUICK SHOT")
+    } else if move_id == 1 {
+        ashen_veil.combat_weapons.make_move(0.21, 0.22, 0.56, 94, 16, 36.0, 0.50, 0.0, 130.0, 0.0, 0.020, 2.2, 0.18, -0.05, 0.05, 10.0, 36.0, 0xCCFFEEFFu32, false, false, true, 1, "SNAP SHOT")
+    } else if move_id == 2 {
+        ashen_veil.combat_weapons.make_move(0.30, 0.24, 0.60, 78, 16, 42.0, 0.65, -80.0, 140.0, 0.0, 0.026, 3.0, 0.24, -0.22, 0.22, 10.0, 40.0, 0xFFE899FFu32, false, false, true, 1, "TRIPLE VOLLEY")
+    } else if move_id == 10 {
+        ashen_veil.combat_weapons.make_move(0.34, 0.26, 0.62, 135, 36, 42.0, 0.60, -60.0, 210.0, 0.0, 0.044, 5.2, 0.45, -0.08, 0.08, 10.0, 42.0, 0xFF7722FFu32, true, true, true, 1, "EMBER ARROW")
+    } else if move_id == 11 {
+        ashen_veil.combat_weapons.make_move(0.30, 0.24, 0.60, 120, 48, 42.0, 0.60, -60.0, 170.0, 0.0, 0.040, 4.4, 0.36, -0.08, 0.08, 10.0, 42.0, 0x66DDFFFFu32, false, false, true, 1, "FROST ARROW")
+    } else if move_id == 12 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.24, 0.62, 115, 38, 44.0, 0.65, -90.0, 130.0, 335.0, 0.046, 5.0, 0.44, -0.10, 0.10, 10.0, 44.0, 0x88FFEEFFu32, false, true, true, 1, "GALE ARROW")
+    } else if move_id == 20 {
+        ashen_veil.combat_weapons.make_move(0.28, 0.16, 0.56, 165, 42, 46.0, 0.50, -90.0, 240.0, 0.0, 0.048, 5.6, 0.48, -0.06, 0.06, 10.0, 46.0, 0xFFEE88FFu32, true, false, true, 1, "POWER SHOT")
+    } else if move_id == 21 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.16, 0.58, 230, 68, 50.0, 0.50, -130.0, 320.0, 0.0, 0.064, 7.2, 0.66, -0.06, 0.06, 10.0, 50.0, 0xFFCC44FFu32, true, false, true, 1, "RAIL PIERCE")
+    } else if move_id == 22 {
+        ashen_veil.combat_weapons.make_move(0.38, 0.14, 0.62, 315, 98, 54.0, 0.50, -170.0, 400.0, 180.0, 0.084, 9.2, 0.88, -0.06, 0.06, 12.0, 54.0, 0xFFEE44FFu32, true, true, true, 1, "STARFALL!")
+    } else if move_id == 32 {
+        ashen_veil.combat_weapons.make_move(0.24, 0.14, 0.56, 178, 56, 44.0, 0.50, -260.0, 280.0, 0.0, 0.056, 6.2, 0.56, -0.06, 0.06, 10.0, 44.0, 0x88EEFFFFu32, true, false, true, 1, "BACKSTEP SHOT!")
+    } else {
+        ashen_veil.combat_weapons.make_move(0.22, 0.24, 0.56, 90, 14, 36.0, 0.50, 0.0, 120.0, 0.0, 0.018, 2.0, 0.16, -0.05, 0.05, 10.0, 34.0, 0xAAFFDDFFu32, false, false, true, 1, "QUICK SHOT")
+    }
+}
+
+// Whip (8): Tip sweetspot (+35% DMG), Snare Pull & Grapple Zip
+pub fn whip_move(move_id: i32) -> ashen_veil.combat_weapons.WeaponMove {
+    if move_id == 0 {
+        ashen_veil.combat_weapons.make_move(0.24, 0.24, 0.64, 96, 18, 104.0, 0.58, 70.0, 115.0, 0.0, 0.028, 3.0, 0.22, -0.18, 0.18, 14.0, 102.0, 0xDD88FFFFu32, false, false, true, 1, "SNAP LASH")
+    } else if move_id == 1 {
+        ashen_veil.combat_weapons.make_move(0.24, 0.24, 0.64, 104, 22, 108.0, 0.95, 80.0, 130.0, 0.0, 0.032, 3.6, 0.26, 0.90, -0.90, 18.0, 106.0, 0xCC66FFFFu32, false, false, false, 1, "CROSS WHIP")
+    } else if move_id == 2 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.24, 0.72, 126, 32, 100.0, 3.14, 95.0, 245.0, 0.0, 0.044, 5.0, 0.42, -3.14, 3.14, 20.0, 98.0, 0xEE77FFFFu32, false, false, false, 1, "CYCLONE LASH")
+    } else if move_id == 10 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.22, 0.66, 118, 42, 130.0, 0.52, 60.0, -360.0, 0.0, 0.048, 5.4, 0.48, -0.12, 0.12, 14.0, 128.0, 0x99EEFFFFu32, false, false, true, 1, "SNARE PULL")
+    } else if move_id == 11 {
+        ashen_veil.combat_weapons.make_move(0.30, 0.20, 0.68, 122, 38, 142.0, 0.58, 460.0, 90.0, 0.0, 0.046, 5.2, 0.46, -0.12, 0.12, 14.0, 140.0, 0x66EEFFFFu32, false, false, true, 1, "GRAPPLE ZIP")
+    } else if move_id == 12 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.24, 0.68, 128, 44, 114.0, 1.35, 110.0, 90.0, 345.0, 0.052, 5.8, 0.52, 1.30, -1.30, 18.0, 112.0, 0xFF88DDFFu32, false, false, false, 1, "WHIPLASH LIFT")
+    } else if move_id == 20 {
+        ashen_veil.combat_weapons.make_move(0.36, 0.18, 0.78, 80, 28, 118.0, 3.14, 90.0, -240.0, 0.0, 0.042, 5.2, 0.46, -3.14, 3.14, 20.0, 114.0, 0xCC55FFFFu32, false, false, false, 2, "TEMPEST LASH I")
+    } else if move_id == 21 {
+        ashen_veil.combat_weapons.make_move(0.40, 0.18, 0.80, 108, 42, 130.0, 3.14, 110.0, -240.0, 140.0, 0.056, 6.8, 0.62, -3.14, 3.14, 22.0, 126.0, 0xEE55FFFFu32, true, true, false, 2, "TEMPEST LASH II")
+    } else if move_id == 22 {
+        ashen_veil.combat_weapons.make_move(0.44, 0.16, 0.82, 144, 58, 142.0, 3.14, 130.0, -240.0, 190.0, 0.072, 8.6, 0.80, -3.14, 3.14, 24.0, 138.0, 0xFF88FFFFu32, true, true, false, 2, "TEMPEST LASH III!")
+    } else if move_id == 32 {
+        ashen_veil.combat_weapons.make_move(0.22, 0.14, 0.60, 180, 62, 132.0, 0.70, 180.0, 260.0, 0.0, 0.068, 7.2, 0.72, -0.25, 0.25, 16.0, 130.0, 0xFFEE88FFu32, true, false, true, 1, "VIPER CRACK!")
+    } else {
+        ashen_veil.combat_weapons.make_move(0.24, 0.24, 0.64, 96, 18, 104.0, 0.58, 70.0, 115.0, 0.0, 0.028, 3.0, 0.22, -0.18, 0.18, 14.0, 102.0, 0xDD88FFFFu32, false, false, true, 1, "SNAP LASH")
+    }
+}
+
+// Gauntlets (9): Martial arts 4-hit chain, rising launchers & bowling grapple throws
+pub fn gauntlets_move(move_id: i32) -> ashen_veil.combat_weapons.WeaponMove {
+    if move_id == 0 {
+        ashen_veil.combat_weapons.make_move(0.16, 0.20, 0.66, 78, 20, 48.0, 1.15, 145.0, 110.0, 0.0, 0.022, 2.6, 0.20, -0.75, 0.75, 12.0, 46.0, 0xFFCC88FFu32, false, false, false, 1, "JAB")
+    } else if move_id == 1 {
+        ashen_veil.combat_weapons.make_move(0.16, 0.20, 0.66, 86, 24, 50.0, 1.20, 155.0, 125.0, 0.0, 0.024, 3.0, 0.24, 0.80, -0.80, 12.0, 48.0, 0xFFAA55FFu32, false, false, false, 1, "CROSS")
+    } else if move_id == 2 {
+        ashen_veil.combat_weapons.make_move(0.21, 0.22, 0.68, 112, 32, 56.0, 1.65, 175.0, 200.0, 0.0, 0.036, 4.4, 0.36, -1.65, 1.65, 14.0, 54.0, 0xFF8833FFu32, false, false, false, 1, "SPIN KICK")
+    } else if move_id == 3 {
+        ashen_veil.combat_weapons.make_move(0.26, 0.22, 0.70, 135, 44, 54.0, 1.40, 185.0, 140.0, 345.0, 0.052, 6.0, 0.54, 1.40, -1.40, 14.0, 52.0, 0xFFEE55FFu32, true, false, false, 1, "DRAGON UPPER")
+    } else if move_id == 10 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.24, 0.68, 145, 52, 58.0, 1.25, 220.0, 460.0, 0.0, 0.068, 8.2, 0.78, -0.95, 0.95, 14.0, 56.0, 0xFF6622FFu32, true, false, false, 1, "IRON GRAPPLE")
+    } else if move_id == 11 {
+        ashen_veil.combat_weapons.make_move(0.28, 0.20, 0.68, 130, 48, 54.0, 1.35, 195.0, 130.0, 370.0, 0.058, 6.6, 0.60, 1.35, -1.35, 14.0, 52.0, 0x88EEFFFFu32, false, false, false, 1, "SHORYU LAUNCH")
+    } else if move_id == 12 {
+        ashen_veil.combat_weapons.make_move(0.34, 0.26, 0.74, 175, 76, 88.0, 3.14, 160.0, 320.0, -520.0, 0.074, 9.2, 0.86, -3.14, 3.14, 18.0, 84.0, 0xFF5522FFu32, true, true, false, 1, "METEOR DROP")
+    } else if move_id == 20 {
+        ashen_veil.combat_weapons.make_move(0.28, 0.20, 0.66, 185, 62, 62.0, 1.20, 260.0, 420.0, 0.0, 0.068, 8.2, 0.78, -0.50, 0.50, 14.0, 60.0, 0xFFAA33FFu32, false, false, true, 1, "SEISMIC PALM")
+    } else if move_id == 21 {
+        ashen_veil.combat_weapons.make_move(0.32, 0.18, 0.70, 255, 88, 74.0, 1.50, 310.0, 480.0, 120.0, 0.084, 9.8, 0.90, -0.80, 0.80, 16.0, 72.0, 0xFF6622FFu32, true, true, true, 1, "ONE-INCH PUNCH")
+    } else if move_id == 22 {
+        ashen_veil.combat_weapons.make_move(0.36, 0.16, 0.78, 170, 64, 86.0, 2.20, 340.0, 540.0, 180.0, 0.092, 11.4, 1.00, -1.80, 1.80, 18.0, 82.0, 0xFFEE44FFu32, true, true, false, 2, "ASURA BARRAGE!")
+    } else if move_id == 32 {
+        ashen_veil.combat_weapons.make_move(0.22, 0.14, 0.62, 185, 75, 62.0, 1.30, 240.0, 440.0, 0.0, 0.078, 8.8, 0.84, -0.60, 0.60, 14.0, 60.0, 0xFFEE66FFu32, true, true, true, 1, "PALM COUNTER!")
+    } else {
+        ashen_veil.combat_weapons.make_move(0.16, 0.20, 0.66, 78, 20, 48.0, 1.15, 145.0, 110.0, 0.0, 0.022, 2.6, 0.20, -0.75, 0.75, 12.0, 46.0, 0xFFCC88FFu32, false, false, false, 1, "JAB")
+    }
+}
+
+pub fn staff_elem_name(elem: i32) -> str {
+    if elem == 2 { "Fire" }
+    else if elem == 3 { "Void" }
+    else if elem == 4 { "Blood" }
+    else { "Light" }
+}
+
+pub fn staff_elem_color(elem: i32) -> u32 {
+    if elem == 2 { 0xFF7722FFu32 }
+    else if elem == 3 { 0xC864FFFFu32 }
+    else if elem == 4 { 0xFF3355FFu32 }
+    else { 0xFFEE66FFu32 }
+}
+
+pub fn next_staff_elem(elem: i32) -> i32 {
+    if elem == 2 { 3 }       // Burn -> Void (primes SHATTER!)
+    else if elem == 3 { 5 }  // Void -> Light (primes ECLIPSE!)
+    else if elem == 5 { 4 }  // Light -> Blood
+    else { 2 }               // Blood -> Burn
+}
+
+// Spawn Bow arrow projectiles (pierce, trick AoE explosions, ranged launchers)
+pub fn fire_bow_arrows(
+    mut gs: ashen_veil.types.GameState,
+    hi: u64,
+    move_id: i32,
+    dmg: i32,
+    fx: f32, fy: f32,
+    base_ang: f32,
+    base_proc: i32
+) needs { ashen_veil.rl.Rl } {
+    let hx = gs.heroes[hi].x + fx * 16.0
+    let hy = gs.heroes[hi].y + fy * 16.0
+    let proc = base_proc
+    let spd: f32 = 550.0
+    let pierce: i32 = 0
+    let exp_r: f32 = 0.0
+    let lvz: f32 = 0.0
+    let kb: f32 = 140.0
+    let col: u32 = 0xAAFFDDFFu32
+    let ttl: f32 = 0.95
+    let count: i32 = 1
+
+    if move_id == 2 {
+        count = 3; spd = 520.0; col = 0xFFE899FFu32
+    } else if move_id == 10 {
+        // Ember Arrow: explosive AoE + Ash Burn
+        spd = 460.0; proc = 2; exp_r = 78.0; kb = 210.0; col = 0xFF7722FFu32
+    } else if move_id == 11 {
+        // Frost Arrow: Void Slow
+        spd = 500.0; proc = 3; kb = 170.0; col = 0x66DDFFFFu32
+    } else if move_id == 12 {
+        // Gale Arrow: ranged AoE launcher!
+        spd = 500.0; exp_r = 68.0; lvz = 335.0; kb = 130.0; col = 0x88FFEEFFu32
+    } else if move_id == 20 {
+        spd = 680.0; pierce = 2; kb = 240.0; col = 0xFFEE88FFu32; ttl = 1.05
+    } else if move_id == 21 {
+        spd = 760.0; pierce = 4; kb = 320.0; col = 0xFFCC44FFu32; ttl = 1.15
+    } else if move_id == 22 {
+        spd = 860.0; pierce = 8; exp_r = 92.0; lvz = 180.0; kb = 400.0; col = 0xFFEE44FFu32; ttl = 1.25
+    } else if move_id == 32 {
+        spd = 720.0; pierce = 3; kb = 280.0; col = 0x88EEFFFFu32; ttl = 1.10
+    }
+
+    let i_start: i32 = if count == 3 { -1 } else { 0 }
+    let i_end: i32 = if count == 3 { 1 } else { 0 }
+    let k = i_start
+    while k <= i_end {
+        let ang = base_ang + k.to_f32() * 0.16
+        let p = ashen_veil.types.make_projectile(
+            hx, hy,
+            ashen_veil.types.cos_approx(ang) * spd,
+            ashen_veil.types.sin_approx(ang) * spd,
+            dmg, 7.0, true, proc, col, ttl
+        )
+        p.pierce = pierce
+        p.explode_rad = exp_r
+        p.launch_vz = lvz
+        p.knock_speed = kb
+        gs.projectiles.push(move p)
+        k = k + 1
+    }
+    ashen_veil.combat.spawn_particles(mut gs, hx, hy - 8.0, 5, col, 80.0)
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
+}
+
+test "all 10 weapon identities resolve and have distinct profiles" {
+    let bag = Vec.new<ashen_veil.gear.GearItem>()
+    bag.push(ashen_veil.gear.GearItem { id: 1, name: "Iron Broadsword", slot: 0, weapon_class: 0, rarity: 0, set_id: 1, atk: 10, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 2, name: "Weathered Greatsword", slot: 0, weapon_class: 0, rarity: 0, set_id: 1, atk: 14, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 3, name: "Shadow Twin Daggers", slot: 0, weapon_class: 3, rarity: 0, set_id: 4, atk: 9, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 1, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 4, name: "Crypt Halberd", slot: 0, weapon_class: 2, rarity: 0, set_id: 1, atk: 11, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 5, name: "Ashen Warhammer", slot: 0, weapon_class: 4, rarity: 0, set_id: 1, atk: 14, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 6, name: "Soulreaver Scythe", slot: 0, weapon_class: 2, rarity: 1, set_id: 2, atk: 12, def: 0, mag: 4, hp_bonus: 0, mp_bonus: 0, status_proc: 4, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 7, name: "Ashen Recurve Bow", slot: 0, weapon_class: 3, rarity: 1, set_id: 4, atk: 10, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 8, name: "Void Staff", slot: 0, weapon_class: 1, rarity: 0, set_id: 3, atk: 4, def: 0, mag: 12, hp_bonus: 0, mp_bonus: 0, status_proc: 3, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 9, name: "Thorn Chain Whip", slot: 0, weapon_class: 1, rarity: 1, set_id: 2, atk: 9, def: 0, mag: 6, hp_bonus: 0, mp_bonus: 0, status_proc: 1, upgrade_lvl: 0 })
+    bag.push(ashen_veil.gear.GearItem { id: 10, name: "Iron Gauntlets", slot: 0, weapon_class: 4, rarity: 1, set_id: 1, atk: 11, def: 2, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 })
+
+    let h = ashen_veil.types.Hero {
+        id: 0, name: "Test", race: 0, class_id: 0, subjob: 0, promo_branch: 0,
+        x: 0.0, y: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+        hp: 100, max_hp: 100, mp: 50, max_mp: 50, level: 1, xp: 0, next_xp: 100,
+        base_atk: 20, base_def: 10, base_mag: 10,
+        bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
+        active_proc: 0, set_bonus_desc: "", loadout: ashen_veil.gear.empty_loadout(),
+        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 0.0, dodge_buff_timer: 0.0,
+        guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
+        aim_dir: 0, aim_x: 0.0, aim_y: 1.0, z: 0.0, vz: 0.0,
+        attack_duration: 0.0, attack_move_id: 0, attack_hits_remaining: 0, attack_prev_angle: 0.0, attack_trail_active: false,
+        charge_timer: 0.0, charge_level: 0, charging: false, buffered_input: 0, buffer_timer: 0.0,
+        perfect_dodge_window: 0.0, counter_window: 0.0, exec_timer: 0.0, exec_target: -1, exec_phase: 0, air_combo_count: 0,
+        souls: 0, staff_elem: 2, tex_id: 0, ecs_id: 0u64,
+    }
+    let expected = [0i32, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    let i: u64 = 0
+    while i < 10 {
+        h.loadout.main_hand = i.to_i32()
+        assert ashen_veil.combat_weapons.weapon_type_for_hero(h, bag.clone()) == expected[i]
+        i = i + 1
+    }
+
+    // Scythe pulls inward, Whip snares from long reach, Gauntlets launch on L4 & hurl on H
+    let sc_h = scythe_move(10)
+    assert sc_h.knockback < 0.0
+    let wh_h = whip_move(10)
+    assert wh_h.knockback < -300.0 && wh_h.reach >= 125.0
+    let ga_l4 = gauntlets_move(3)
+    assert ga_l4.launch_vz > 300.0
+    assert ashen_veil.combat_weapons.next_combo_move(9, 2, 0.5, false, false, false, false) == 3
+    let ga_h = gauntlets_move(10)
+    assert ga_h.knockback >= 450.0
+    // Staff element cycles Burn -> Void -> Light -> Blood -> Burn
+    assert next_staff_elem(2) == 3
+    assert next_staff_elem(3) == 5
+    assert next_staff_elem(5) == 4
+    assert next_staff_elem(4) == 2
+}

@@ -16,7 +16,7 @@ view = "topdown"
 size = 64
 palette = "gothic"
 camera = { pitch = 38, scale = 0.03667 }
-directions = 4
+directions = 8
 
 [style]                   # the art style every asset follows (`spritekiln style`); change it only when asked
 recorded = 2026-12-30
@@ -24,7 +24,7 @@ view = "topdown"
 height = 48               # px on screen of a human-sized character
 scale = 0.03667           # camera.scale of every asset (from height)
 size = 64                 # frame px for that character
-directions = 4
+directions = 8
 mirror = false
 palette = "gothic"
 colors = ""

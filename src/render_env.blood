@@ -1,0 +1,366 @@
+namespace ashen_veil.render_env
+
+pub struct EnvLighting {
+    pub amb_r: f32
+    pub amb_g: f32
+    pub amb_b: f32
+    pub dir_x: f32
+    pub dir_y: f32
+    pub dir_z: f32
+    pub dir_r: f32
+    pub dir_g: f32
+    pub dir_b: f32
+    pub shadow_dx: f32
+    pub shadow_dy: f32
+    pub lantern_boost: f32
+    pub tint_overlay: u32
+    pub is_night: bool
+    pub tod_label: str
+}
+
+fn lerp_f32(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+fn biome_base_ambient(zone: i32) -> (f32, f32, f32) {
+    if zone == 0 { (0.86, 0.80, 0.82) }                              // Ashen Sanctuary
+    else if zone == 2 || zone == 11 || zone == 19 { (0.72, 0.86, 0.76) } // Marsh/Forest/Elven
+    else if zone == 3 || zone == 13 { (0.86, 0.64, 0.70) }           // Cathedral/Dread
+    else if zone == 5 || zone == 7 { (0.94, 0.92, 0.84) }            // Olympus/Sky
+    else if zone == 6 || zone == 15 || zone == 16 || zone == 17 { (0.94, 0.72, 0.60) } // Fire/Forge/Volcanic
+    else if zone == 8 || zone == 9 { (0.74, 0.86, 0.98) }            // Frostbound/Glacial
+    else if zone == 14 { (0.92, 0.80, 0.86) }                        // Sakura Shrine
+    else if zone == 18 { (0.70, 0.78, 0.96) }                        // Moonfall Terrace
+    else { (0.76, 0.72, 0.84) }                                      // Cloister / Crypt
+}
+
+pub fn compute_env_lighting(zone: i32, tod: f32) -> EnvLighting {
+    let base = biome_base_ambient(zone)
+    let underground = zone == 20 || zone == 21
+    // Daylight curve: 0.0=midnight, 0.25=dawn, 0.50=noon, 0.75=dusk
+    let angle = (tod - 0.25) * 6.2831853
+    let sun_h = ashen_veil.types.sin_approx(angle) // -1..+1
+    let day_t = (sun_h + 1.0) * 0.5                // 0=night, 1=noon
+
+    let amb_r = base.0
+    let amb_g = base.1
+    let amb_b = base.2
+    let dir_r: f32 = 1.0
+    let dir_g: f32 = 0.94
+    let dir_b: f32 = 0.82
+    let tint: u32 = 0x00000000u32
+    let label = "Day"
+    let boost: f32 = 1.0
+    let is_night = false
+
+    if underground {
+        amb_r = base.0 * 0.78
+        amb_g = base.1 * 0.76
+        amb_b = base.2 * 0.84
+        boost = 1.38
+        label = "Crypt"
+        is_night = true
+    } else if tod < 0.18 || tod >= 0.86 {
+        // Moonlit Night (cool indigo, high lantern contrast!)
+        amb_r = base.0 * 0.58
+        amb_g = base.1 * 0.62
+        amb_b = base.2 * 0.82
+        dir_r = 0.58; dir_g = 0.68; dir_b = 1.0
+        boost = 1.48
+        tint = 0x10183A26u32
+        label = "Night"
+        is_night = true
+    } else if tod < 0.34 {
+        // Warm Golden Dawn
+        let t = (tod - 0.18) / 0.16
+        amb_r = base.0 * lerp_f32(0.76, 0.98, t)
+        amb_g = base.1 * lerp_f32(0.70, 0.94, t)
+        amb_b = base.2 * lerp_f32(0.80, 0.92, t)
+        dir_r = 1.0; dir_g = 0.82; dir_b = 0.60
+        boost = lerp_f32(1.32, 1.02, t)
+        tint = 0xFF995514u32
+        label = "Dawn"
+    } else if tod >= 0.68 {
+        // Rich Amber-Crimson Dusk
+        let t = (tod - 0.68) / 0.18
+        amb_r = base.0 * lerp_f32(0.98, 0.72, t)
+        amb_g = base.1 * lerp_f32(0.90, 0.60, t)
+        amb_b = base.2 * lerp_f32(0.88, 0.78, t)
+        dir_r = 1.0; dir_g = 0.66; dir_b = 0.48
+        boost = lerp_f32(1.05, 1.42, t)
+        tint = 0xCC552818u32
+        label = "Dusk"
+    } else {
+        // Crisp Day
+        amb_r = base.0 * (0.94 + day_t * 0.08)
+        amb_g = base.1 * (0.94 + day_t * 0.08)
+        amb_b = base.2 * (0.92 + day_t * 0.06)
+        boost = 0.98
+        label = "Day"
+    }
+
+    let sun_x = ashen_veil.types.cos_approx(angle)
+    let sh_dx = -sun_x * 9.0
+    let sh_dy = 3.5 + (1.0 - day_t) * 2.5
+
+    EnvLighting {
+        amb_r, amb_g, amb_b,
+        dir_x: sun_x * 0.65, dir_y: 0.45, dir_z: 0.72,
+        dir_r, dir_g, dir_b,
+        shadow_dx: sh_dx, shadow_dy: sh_dy,
+        lantern_boost: boost,
+        tint_overlay: tint,
+        is_night,
+        tod_label: label,
+    }
+}
+
+// 0=clear/ambient, 1=rain, 2=embers/ash, 3=snow, 4=petals, 5=void_mist
+pub fn biome_weather(zone: i32, tod: f32) -> i32 {
+    if zone == 8 || zone == 9 { 3 }
+    else if zone == 14 { 4 }
+    else if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 2 }
+    else if zone == 2 || zone == 4 || zone == 12 { 1 }
+    else if zone == 3 || zone == 13 || zone == 18 || zone == 20 || zone == 21 { 5 }
+    else if zone == 0 && tod > 0.72 && tod < 0.84 { 1 }
+    else { 0 }
+}
+
+pub fn draw_cast_shadow(
+    sx: f32, sy: f32,
+    rx: f32, ry: f32,
+    sh_dx: f32, sh_dy: f32,
+    z_lift: f32
+) needs { ashen_veil.rl.Rl } {
+    let sc: f32 = 1.0 - (z_lift / 140.0)
+    if sc < 0.42 { sc = 0.42 }
+    // Angled directional sun/moon cast shadow
+    ashen_veil.rl.Rl.draw_ellipse(sx + sh_dx * (0.85 + z_lift * 0.015), sy + sh_dy, rx * 1.15 * sc, ry * 0.92 * sc, 0x05030C52u32)
+    // Crisp dark contact shadow directly underneath base
+    ashen_veil.rl.Rl.draw_ellipse(sx, sy, rx * 0.88 * sc, ry * 0.72 * sc, 0x04020AA8u32)
+}
+
+pub fn should_fade_prop(ch: u8, prop_wx: f32, prop_wy: f32, ts: f32, hero_x: f32, hero_y: f32) -> bool {
+    let is_tall = ch == 69u8 || ch == 70u8 || ch == 80u8 || ch == 81u8 || ch == 89u8 || ch == 90u8 || ch == 74u8
+    if !is_tall { return false }
+    let pcx = prop_wx + ts * 0.5
+    let dx = hero_x - pcx
+    if dx < 0.0 { dx = -dx }
+    dx < ts * 0.95 && hero_y < prop_wy + ts && hero_y > prop_wy - ts * 0.85
+}
+
+pub fn draw_tile_foliage_and_details(
+    m: ashen_veil.world.ZoneMap,
+    tx: i32, ty: i32,
+    wx: f32, wy: f32, ts: f32,
+    cam_x: f32, cam_y: f32,
+    clock: f32, zone: i32,
+    reduced_motion: bool
+) needs { ashen_veil.rl.Rl } {
+    let ch = m.tile_at(tx, ty)
+    let sx = wx - cam_x
+    let sy = wy - cam_y
+    let h = ((tx * 73 + ty * 151) % 19 + 19) % 19
+    let sway: f32 = if reduced_motion { 0.0 } else { ashen_veil.types.sin_approx(clock * 2.6 + tx.to_f32() * 0.7 + ty.to_f32() * 0.4) * 2.4 }
+
+    // Animated water ripples inside Wells ('W' = 87)
+    if ch == 87u8 {
+        let r_t = (clock * 1.4 + tx.to_f32() * 0.3)
+        let frac = r_t - r_t.to_i32().to_f32()
+        ashen_veil.rl.Rl.draw_circle_lines(sx + ts * 0.5, sy + ts * 0.48, 3.0 + frac * 10.0, 0x99EEFF88u32)
+        return
+    }
+
+    if ch == 46u8 {
+        // Open grass/earth tile: swaying blades, wildflowers, leaves & organic path border overhang!
+        let grass_col: u32 = if zone == 8 || zone == 9 { 0xA8D4EEBBu32 }
+            else if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 0x7A4434AAu32 }
+            else if zone == 3 || zone == 13 { 0x6A3A48AAu32 }
+            else if zone == 14 { 0x7E9C66BBu32 }
+            else { 0x4E7E38C4u32 }
+        let tip_col: u32 = if zone == 8 || zone == 9 { 0xDCEEFFCCu32 }
+            else if zone == 6 || zone == 17 { 0xAA6633AAu32 }
+            else if zone == 14 { 0xFF99CCBBu32 }
+            else { 0x7EB44EC8u32 }
+
+        if h == 0 || h == 4 || h == 8 || h == 12 || h == 16 {
+            let bx = sx + 10.0 + (h * 7 % 26).to_f32()
+            let by = sy + 14.0 + (h * 11 % 22).to_f32()
+            ashen_veil.rl.Rl.draw_line(bx, by, bx - 3.0 + sway, by - 7.0, 1.5, grass_col)
+            ashen_veil.rl.Rl.draw_line(bx + 3.0, by, bx + 2.0 + sway * 1.1, by - 9.0, 1.6, tip_col)
+            ashen_veil.rl.Rl.draw_line(bx + 6.0, by, bx + 8.0 + sway * 0.9, by - 6.0, 1.4, grass_col)
+        }
+        if h == 2 || h == 11 {
+            // Tiny wildflower / fallen petal cluster
+            let fx = sx + 14.0 + (h * 5 % 20).to_f32()
+            let fy = sy + 16.0 + (h * 9 % 20).to_f32()
+            let fcol: u32 = if zone == 14 { 0xFFAACCFFu32 }
+                else if zone == 8 || zone == 9 { 0xDDEEFFDDu32 }
+                else if zone == 6 || zone == 17 { 0xFF8833BBu32 }
+                else if h == 2 { 0xFFE899DDu32 }
+                else { 0xC896FFCCu32 }
+            ashen_veil.rl.Rl.draw_circle(fx, fy, 2.2, fcol)
+            ashen_veil.rl.Rl.draw_circle(fx + 5.0, fy + 3.0, 1.6, fcol)
+        } else if h == 5 || h == 15 {
+            // Scattered pebbles / fallen leaves
+            ashen_veil.rl.Rl.draw_ellipse(sx + 20.0 + (h % 9).to_f32(), sy + 28.0, 3.0, 1.8, 0x3A2E24AAu32)
+        }
+
+        // Natural overhanging grass tufts along cobble/path transitions!
+        if ashen_veil.world.is_path_tile(m.tile_at(tx + 1, ty)) {
+            ashen_veil.rl.Rl.draw_line(sx + ts - 2.0, sy + 12.0, sx + ts + 4.0 + sway * 0.4, sy + 8.0, 1.6, tip_col)
+            ashen_veil.rl.Rl.draw_line(sx + ts - 2.0, sy + 32.0, sx + ts + 3.0 + sway * 0.4, sy + 28.0, 1.6, grass_col)
+        }
+        if ashen_veil.world.is_path_tile(m.tile_at(tx - 1, ty)) {
+            ashen_veil.rl.Rl.draw_line(sx + 2.0, sy + 16.0, sx - 4.0 + sway * 0.4, sy + 12.0, 1.6, tip_col)
+            ashen_veil.rl.Rl.draw_line(sx + 2.0, sy + 36.0, sx - 3.0 + sway * 0.4, sy + 32.0, 1.6, grass_col)
+        }
+        if ashen_veil.world.is_path_tile(m.tile_at(tx, ty + 1)) {
+            ashen_veil.rl.Rl.draw_line(sx + 14.0, sy + ts - 2.0, sx + 12.0 + sway * 0.5, sy + ts + 4.0, 1.6, tip_col)
+            ashen_veil.rl.Rl.draw_line(sx + 34.0, sy + ts - 2.0, sx + 36.0 + sway * 0.5, sy + ts + 3.0, 1.6, grass_col)
+        }
+    } else if ch == 44u8 {
+        // Cobble path: subtle moss flecks & mortar pebbles to break up flat repetition
+        if h == 3 || h == 9 {
+            ashen_veil.rl.Rl.draw_ellipse(sx + 12.0 + (h * 3 % 22).to_f32(), sy + 18.0 + (h * 2 % 18).to_f32(), 3.2, 1.8, 0x3C5A2C88u32)
+        } else if h == 7 || h == 14 {
+            ashen_veil.rl.Rl.draw_circle(sx + 26.0, sy + 30.0, 1.5, 0x7A728488u32)
+        }
+    }
+}
+
+pub fn draw_weather_and_atmosphere(
+    gs: ashen_veil.types.GameState,
+    env: EnvLighting,
+    sw: i32, sh: i32
+) needs { ashen_veil.rl.Rl } {
+    // Subtle day/night tint wash
+    if env.tint_overlay != 0u32 && !gs.cfg.high_contrast {
+        ashen_veil.rl.Rl.draw_rect(0.0, 0.0, sw.to_f32(), sh.to_f32(), env.tint_overlay)
+    }
+
+    if !gs.cfg.reduced_motion {
+        let w = gs.weather_kind
+        let wi: i32 = 0
+        if w == 1 {
+            // Dynamic Rain with diagonal streaks & expanding ground splash rings!
+            while wi < 44 {
+                let raw_x = (wi * 173 - (gs.clock * 140.0).to_i32()) % sw
+                let raw_y = (wi * 97 + (gs.clock * 460.0).to_i32()) % sh
+                let rx = (if raw_x < 0 { raw_x + sw } else { raw_x }).to_f32()
+                let ry = (if raw_y < 0 { raw_y + sh } else { raw_y }).to_f32()
+                ashen_veil.rl.Rl.draw_line(rx, ry, rx - 6.0, ry + 18.0, 1.2, 0x99CCFF78u32)
+                if wi % 4 == 0 {
+                    let st = (gs.clock * 3.0 + wi.to_f32() * 0.4)
+                    let sf = st - st.to_i32().to_f32()
+                    let spx = ((wi * 199) % sw).to_f32()
+                    let spy = ((wi * 127) % sh).to_f32()
+                    ashen_veil.rl.Rl.draw_circle_lines(spx, spy, 2.0 + sf * 7.0, 0xAADDDD00u32 | ((1.0 - sf) * 90.0).to_u32())
+                }
+                wi = wi + 1
+            }
+        } else if w == 2 {
+            // Rising embers + drifting dark ash flakes
+            while wi < 34 {
+                let raw_x = (wi * 137 + (gs.clock * 18.0).to_i32()) % sw
+                let raw_y = (wi * 89 - (gs.clock * 46.0).to_i32()) % sh
+                let ex = (if raw_x < 0 { raw_x + sw } else { raw_x }).to_f32()
+                let ey = (if raw_y < 0 { raw_y + sh } else { raw_y }).to_f32()
+                if wi % 3 == 0 {
+                    ashen_veil.rl.Rl.draw_circle(ex, ey, 2.4, 0x22181888u32)
+                } else {
+                    ashen_veil.rl.Rl.draw_circle(ex, ey, 4.5, 0xFF662238u32)
+                    ashen_veil.rl.Rl.draw_circle(ex, ey, 2.0, 0xFFCC55CCu32)
+                }
+                wi = wi + 1
+            }
+        } else if w == 3 {
+            // Layered parallax Snowflakes
+            while wi < 38 {
+                let spd: f32 = if wi % 2 == 0 { 36.0 } else { 22.0 }
+                let sway = ashen_veil.types.sin_approx(gs.clock * 2.0 + wi.to_f32()) * 8.0
+                let raw_x = (wi * 137 + (gs.clock * 20.0).to_i32()) % sw
+                let raw_y = (wi * 89 + (gs.clock * spd).to_i32()) % sh
+                let sx_f = (if raw_x < 0 { raw_x + sw } else { raw_x }).to_f32() + sway
+                let sy_f = (if raw_y < 0 { raw_y + sh } else { raw_y }).to_f32()
+                ashen_veil.rl.Rl.draw_circle(sx_f, sy_f, if wi % 2 == 0 { 3.0 } else { 1.8 }, 0xE6F4FF99u32)
+                wi = wi + 1
+            }
+        } else if w == 4 {
+            // Drifting Sakura petals
+            while wi < 32 {
+                let sway = ashen_veil.types.sin_approx(gs.clock * 3.0 + wi.to_f32()) * 7.0
+                let raw_x = (wi * 137 + (gs.clock * 28.0).to_i32()) % sw
+                let raw_y = (wi * 89 + (gs.clock * 30.0).to_i32()) % sh
+                let px = (if raw_x < 0 { raw_x + sw } else { raw_x }).to_f32() + sway
+                let py = (if raw_y < 0 { raw_y + sh } else { raw_y }).to_f32()
+                ashen_veil.rl.Rl.draw_ellipse(px, py, 4.2, 2.2, 0xFF99CCAAu32)
+                wi = wi + 1
+            }
+        } else if w == 5 {
+            // Void Mist wisps + arcane motes
+            while wi < 26 {
+                let raw_x = (wi * 151 + (gs.clock * 14.0).to_i32()) % sw
+                let raw_y = (wi * 93 + (gs.clock * 10.0).to_i32()) % sh
+                let mx = (if raw_x < 0 { raw_x + sw } else { raw_x }).to_f32()
+                let my = (if raw_y < 0 { raw_y + sh } else { raw_y }).to_f32()
+                if wi % 4 == 0 {
+                    ashen_veil.rl.Rl.draw_ellipse(mx, my, 48.0, 14.0, 0x5522881Cu32)
+                } else {
+                    ashen_veil.rl.Rl.draw_circle(mx, my, 2.5, 0xBB88FF66u32)
+                }
+                wi = wi + 1
+            }
+        } else {
+            // Clear ambient: daytime drifting pollen/leaves -> dusk/night glowing fireflies!
+            let count: i32 = if env.is_night { 24 } else { 20 }
+            while wi < count {
+                let raw_x = (wi * 137 + (gs.clock * 12.0).to_i32()) % sw
+                let raw_y = (wi * 89 + (gs.clock * (if env.is_night { -14.0 } else { 14.0 })).to_i32()) % sh
+                let fx = (if raw_x < 0 { raw_x + sw } else { raw_x }).to_f32() + ashen_veil.types.sin_approx(gs.clock * 2.2 + wi.to_f32()) * 10.0
+                let fy = (if raw_y < 0 { raw_y + sh } else { raw_y }).to_f32()
+                if env.is_night {
+                    let pulse = (ashen_veil.types.sin_approx(gs.clock * 4.5 + wi.to_f32()) * 0.5 + 0.5)
+                    let ha = (pulse * 90.0).to_u32() & 0xFFu32
+                    ashen_veil.rl.Rl.draw_circle(fx, fy, 7.0, 0xFFE87700u32 | ha)
+                    ashen_veil.rl.Rl.draw_circle(fx, fy, 2.2, 0xFFFFAAEEu32)
+                } else {
+                    ashen_veil.rl.Rl.draw_ellipse(fx, fy, 3.2, 1.8, 0xFFD98872u32)
+                }
+                wi = wi + 1
+            }
+        }
+    }
+
+    // Subtle dark-fantasy screen-edge vignette (kept light so gameplay stays crisp!)
+    if !gs.cfg.high_contrast {
+        ashen_veil.rl.Rl.draw_rect(0.0, 0.0, sw.to_f32(), 18.0, 0x05020A38u32)
+        ashen_veil.rl.Rl.draw_rect(0.0, sh.to_f32() - 18.0, sw.to_f32(), 18.0, 0x05020A38u32)
+        ashen_veil.rl.Rl.draw_rect(0.0, 0.0, 18.0, sh.to_f32(), 0x05020A38u32)
+        ashen_veil.rl.Rl.draw_rect(sw.to_f32() - 18.0, 0.0, 18.0, sh.to_f32(), 0x05020A38u32)
+    }
+}
+
+test "env lighting day/night, biome weather & prop occlusion fade" {
+    let noon = compute_env_lighting(0, 0.50)
+    let night = compute_env_lighting(0, 0.05)
+    assert night.amb_r < noon.amb_r
+    assert night.lantern_boost > noon.lantern_boost
+    assert night.is_night == true && noon.is_night == false
+    assert night.shadow_dx != noon.shadow_dx
+
+    assert biome_weather(8, 0.5) == 3   // Snow
+    assert biome_weather(14, 0.5) == 4  // Sakura petals
+    assert biome_weather(17, 0.5) == 2  // Embers
+    assert biome_weather(2, 0.5) == 1   // Rain
+    assert biome_weather(0, 0.5) == 0   // Clear day
+
+    // Hero standing directly behind tree ('E' = 69) fades it; standing in front does not
+    assert should_fade_prop(69u8, 100.0, 100.0, 48.0, 120.0, 110.0) == true
+    assert should_fade_prop(69u8, 100.0, 100.0, 48.0, 120.0, 190.0) == false
+    assert should_fade_prop(46u8, 100.0, 100.0, 48.0, 120.0, 110.0) == false
+
+    // Auto-detect 8-direction vs 4-direction SpriteKiln atlases
+    assert ashen_veil.render.is_8dir_atlas(1536, 64) == true
+    assert ashen_veil.render.is_8dir_atlas(768, 64) == false
+}

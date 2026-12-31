@@ -109,6 +109,29 @@ pub struct Hero {
     pub burn_tick: f32
     pub slow_timer: f32
     pub mp_regen_acc: f32
+    pub aim_dir: i32
+    pub aim_x: f32
+    pub aim_y: f32
+    pub z: f32
+    pub vz: f32
+    pub attack_duration: f32
+    pub attack_move_id: i32
+    pub attack_hits_remaining: i32
+    pub attack_prev_angle: f32
+    pub attack_trail_active: bool
+    pub charge_timer: f32
+    pub charge_level: i32
+    pub charging: bool
+    pub buffered_input: i32
+    pub buffer_timer: f32
+    pub perfect_dodge_window: f32
+    pub counter_window: f32
+    pub exec_timer: f32
+    pub exec_target: i32
+    pub exec_phase: i32
+    pub air_combo_count: i32
+    pub souls: i32
+    pub staff_elem: i32
     pub tex_id: i32
     pub ecs_id: u64
 }
@@ -165,6 +188,28 @@ pub struct Enemy {
     pub is_boss: bool
     pub tint: u32
     pub attack_proc: i32
+    pub z: f32
+    pub vz: f32
+    pub air_hits: i32
+    pub slammed: bool
+    pub wall_slam_cd: f32
+    pub thrown_hit_cd: f32
+    pub suspend_timer: f32
+    pub last_hit_hero: i32
+    pub ai_state: i32
+    pub patrol_angle: f32
+    pub alert_x: f32
+    pub alert_y: f32
+    pub alert_timer: f32
+    pub faction: i32
+    pub mutation: i32
+    pub heal_cd: f32
+    pub boss_phase: i32
+    pub boss_armor: i32
+    pub boss_max_armor: i32
+    pub boss_limb_hp: i32
+    pub boss_max_limb_hp: i32
+    pub boss_weakness: i32
     pub tex_id: i32
     pub frame_size: i32
     pub ecs_id: u64
@@ -181,6 +226,22 @@ pub struct Projectile {
     pub proc: i32
     pub color: u32
     pub ttl: f32
+    pub pierce: i32
+    pub last_hit_id: i32
+    pub explode_rad: f32
+    pub launch_vz: f32
+    pub knock_speed: f32
+}
+
+pub fn make_projectile(
+    x: f32, y: f32, vx: f32, vy: f32,
+    damage: i32, radius: f32, from_player: bool,
+    proc: i32, color: u32, ttl: f32
+) -> Projectile {
+    Projectile {
+        x, y, vx, vy, damage, radius, from_player, proc, color, ttl,
+        pierce: 0, last_hit_id: -1, explode_rad: 0.0, launch_vz: 0.0, knock_speed: 140.0,
+    }
 }
 
 pub struct Particle {
@@ -200,6 +261,29 @@ pub struct FloatingText {
     pub text: str
     pub color: u32
     pub ttl: f32
+}
+
+pub struct WeaponTrailSeg {
+    pub x1: f32
+    pub y1: f32
+    pub x2: f32
+    pub y2: f32
+    pub x3: f32
+    pub y3: f32
+    pub x4: f32
+    pub y4: f32
+    pub color: u32
+    pub ttl: f32
+    pub max_ttl: f32
+}
+
+pub struct GroundDecal {
+    pub x: f32
+    pub y: f32
+    pub radius: f32
+    pub kind: i32
+    pub ttl: f32
+    pub max_ttl: f32
 }
 
 pub struct LootDrop {
@@ -289,6 +373,24 @@ pub struct GameState {
     pub shake_mag: f32
     pub hit_stop: f32
     pub parry_flash: f32
+    pub slowmo_timer: f32
+    pub slowmo_scale: f32
+    pub perfect_dodge_cd: f32
+    pub trails: Vec<WeaponTrailSeg>
+    pub decals: Vec<GroundDecal>
+    pub bond_xp: i32
+    pub bond_rank: i32
+    pub tag_cd: f32
+    pub assist_cd: f32
+    pub rescue_cd: f32
+    pub combo_transfer_count: i32
+    pub dual_ult_timer: f32
+    pub dual_ult_phase: i32
+    pub dual_ult_kind: i32
+    pub dual_ult_x: f32
+    pub dual_ult_y: f32
+    pub time_of_day: f32
+    pub weather_kind: i32
     pub resonance: f32         // 0..100 (50=Solo Ult, 100=Dual-Hero Synergy Ult)
     pub companion_stance: i32  // 0=Balanced, 1=Aggressive, 2=Defensive, 3=Support
     pub lock_target: i32       // -1 = unlocked, >=0 = enemy index
@@ -320,6 +422,59 @@ pub struct GameState {
     pub ng_plus_requested: bool
     pub return_to_title: bool
     pub quit_requested: bool
+    pub show_controls_help: bool
+    pub town_station: i32
+    pub town_cursor: i32
+    pub town_msg: str
+    pub herb_stock: i32
+    pub herb_timer: f32
+    pub church_blessing: i32
+    pub research_tier: i32
+    pub familiar_species: i32
+    pub familiar_rank: i32
+    pub bounty_claimed: Vec<bool>
+    pub npc_affinity: Vec<i32>
+    pub fish_caught: i32
+    pub house_rested: bool
+    pub noise_x: f32
+    pub noise_y: f32
+    pub noise_radius: f32
+    pub noise_timer: f32
+    pub traversal_unlocks: i32
+    pub active_relic: i32
+    pub jump_count: i32
+    pub air_dash_used: bool
+    pub gliding: bool
+    pub grapple_timer: f32
+    pub grapple_tx: f32
+    pub grapple_ty: f32
+    pub spirit_timer: f32
+    pub dive_timer: f32
+    pub morph_timer: f32
+    pub relic_cd: f32
+    pub realm_mech_timer: f32
+    pub realm_mech_state: i32
+    pub realm_meter: f32
+    pub realm_hazard_x: f32
+    pub realm_hazard_y: f32
+    pub skill_points: i32
+    pub skill_tree: Vec<i32>
+    pub weapon_mastery_xp: Vec<i32>
+    pub hero_runes: Vec<i32>
+    pub hero_tier3: Vec<i32>
+    pub build_cursor: i32
+    pub build_msg: str
+    pub moral_alignment: i32
+    pub story_choices: Vec<i32>
+    pub companion_quest_stage: i32
+    pub lore_found: i32
+    pub banter_speaker: i32
+    pub banter_text: str
+    pub banter_timer: f32
+    pub banter_cd: f32
+    pub story_scene_id: i32
+    pub story_cursor: i32
+    pub realm_corrupted: Vec<bool>
 }
 
 pub fn next_rand(mut gs: GameState) -> u32 {
@@ -386,4 +541,81 @@ pub fn facing_dx(f: i32) -> f32 {
 
 pub fn facing_dy(f: i32) -> f32 {
     if f == 0 { 1.0 } else if f == 2 { -1.0 } else { 0.0 }
+}
+
+// 8-direction helpers: 0=S, 1=SE, 2=E, 3=NE, 4=N, 5=NW, 6=W, 7=SW
+pub fn dir8_from_vec(dx: f32, dy: f32, fallback: i32) -> i32 {
+    let adx = if dx < 0.0 { -dx } else { dx }
+    let ady = if dy < 0.0 { -dy } else { dy }
+    if adx < 0.01 && ady < 0.01 { return fallback }
+    let tan22: f32 = 0.41421356
+    if adx > ady {
+        if ady <= adx * tan22 {
+            if dx >= 0.0 { 2 } else { 6 }
+        } else if dx >= 0.0 {
+            if dy >= 0.0 { 1 } else { 3 }
+        } else {
+            if dy >= 0.0 { 7 } else { 5 }
+        }
+    } else {
+        if adx <= ady * tan22 {
+            if dy >= 0.0 { 0 } else { 4 }
+        } else if dx >= 0.0 {
+            if dy >= 0.0 { 1 } else { 3 }
+        } else {
+            if dy >= 0.0 { 7 } else { 5 }
+        }
+    }
+}
+
+pub fn dir8_dx(d8: i32) -> f32 {
+    let inv: f32 = 0.70710678
+    if d8 == 2 { 1.0 }
+    else if d8 == 6 { -1.0 }
+    else if d8 == 1 || d8 == 3 { inv }
+    else if d8 == 5 || d8 == 7 { -inv }
+    else { 0.0 }
+}
+
+pub fn dir8_dy(d8: i32) -> f32 {
+    let inv: f32 = 0.70710678
+    if d8 == 0 { 1.0 }
+    else if d8 == 4 { -1.0 }
+    else if d8 == 1 || d8 == 7 { inv }
+    else if d8 == 3 || d8 == 5 { -inv }
+    else { 0.0 }
+}
+
+pub fn dir8_angle(d8: i32) -> f32 {
+    if d8 == 0 { 1.5707963 }
+    else if d8 == 1 { 0.78539816 }
+    else if d8 == 2 { 0.0 }
+    else if d8 == 3 { -0.78539816 }
+    else if d8 == 4 { -1.5707963 }
+    else if d8 == 5 { -2.3561945 }
+    else if d8 == 6 { 3.14159265 }
+    else { 2.3561945 }
+}
+
+pub fn cardinal_from_dir8(d8: i32) -> i32 {
+    if d8 == 0 { 0 }
+    else if d8 == 1 || d8 == 2 || d8 == 3 { 1 }
+    else if d8 == 4 { 2 }
+    else { 3 }
+}
+
+pub fn atan2_approx(y: f32, x: f32) -> f32 {
+    let pi: f32 = 3.14159265
+    let ax = if x < 0.0 { -x } else { x }
+    let ay = if y < 0.0 { -y } else { y }
+    if ax < 0.0001 && ay < 0.0001 { return 0.0 }
+    let mx = if ax > ay { ax } else { ay }
+    let mn = if ax > ay { ay } else { ax }
+    let a = mn / mx
+    let s = a * a
+    let r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a
+    if ay > ax { r = 1.5707963 - r }
+    if x < 0.0 { r = pi - r }
+    if y < 0.0 { r = -r }
+    r
 }

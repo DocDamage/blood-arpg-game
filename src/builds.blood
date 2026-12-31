@@ -1,0 +1,359 @@
+namespace ashen_veil.builds
+
+// ---------------------------------------------------------------------------
+// Weapon Mastery Tree (10 Weapon Types, Ranks 1..5)
+// ---------------------------------------------------------------------------
+
+pub fn mastery_rank_from_xp(xp: i32) -> i32 {
+    if xp >= 280 { 5 }
+    else if xp >= 180 { 4 }
+    else if xp >= 100 { 3 }
+    else if xp >= 40 { 2 }
+    else { 1 }
+}
+
+pub fn mastery_next_xp(rank: i32) -> i32 {
+    if rank == 1 { 40 }
+    else if rank == 2 { 100 }
+    else if rank == 3 { 180 }
+    else if rank == 4 { 280 }
+    else { 280 }
+}
+
+pub fn mastery_dmg_bonus_pct(rank: i32) -> i32 {
+    if rank <= 1 { 0 } else if rank >= 5 { 20 } else { (rank - 1) * 5 }
+}
+
+pub fn mastery_poise_bonus_pct(rank: i32) -> i32 {
+    if rank >= 3 { 15 } else { 0 }
+}
+
+pub fn add_weapon_mastery_xp(mut gs: ashen_veil.types.GameState, wt: i32, xp_gain: i32) needs { ashen_veil.rl.Rl } {
+    if wt < 0 || wt.to_u64() >= gs.weapon_mastery_xp.len() { return }
+    let idx = wt.to_u64()
+    let prev_r = mastery_rank_from_xp(gs.weapon_mastery_xp[idx])
+    gs.weapon_mastery_xp[idx] = gs.weapon_mastery_xp[idx] + xp_gain
+    let new_r = mastery_rank_from_xp(gs.weapon_mastery_xp[idx])
+    if new_r > prev_r {
+        let act = gs.active_hero.to_u64()
+        let wname = ashen_veil.combat_weapons.weapon_type_name(wt)
+        ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 54.0, "MASTERY UP: $wname Lv.$new_r!", 0xFFE666FFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Socketable Runes (0..6)
+// ---------------------------------------------------------------------------
+
+pub fn rune_name(r: i32) -> str {
+    if r == 1 { "Rune of Embers (+6 ATK, Burn)" }
+    else if r == 2 { "Rune of Frost (+6 MAG, Slow)" }
+    else if r == 3 { "Rune of Blood (+4 ATK, Bleed)" }
+    else if r == 4 { "Rune of Iron (+8 DEF, +30 HP)" }
+    else if r == 5 { "Rune of Haste (+12% Speed)" }
+    else if r == 6 { "Rune of the Veil (+25% Res)" }
+    else { "None" }
+}
+
+pub fn rune_atk_bonus(r: i32) -> i32 {
+    if r == 1 { 6 } else if r == 3 { 4 } else { 0 }
+}
+
+pub fn rune_mag_bonus(r: i32) -> i32 {
+    if r == 2 { 6 } else if r == 6 { 4 } else { 0 }
+}
+
+pub fn rune_def_bonus(r: i32) -> i32 {
+    if r == 4 { 8 } else { 0 }
+}
+
+pub fn rune_hp_bonus(r: i32) -> i32 {
+    if r == 4 { 30 } else { 0 }
+}
+
+pub fn rune_proc_override(r: i32) -> i32 {
+    if r == 1 { 2 }
+    else if r == 2 { 3 }
+    else if r == 3 { 1 }
+    else { 0 }
+}
+
+// ---------------------------------------------------------------------------
+// Tier-3, Hidden Class & NG+ Exclusive Promotions
+// ---------------------------------------------------------------------------
+
+pub fn tier3_promo_name(class_id: i32, t3: i32) -> str {
+    if t3 == 3 { return "Veil Chronomancer" }
+    if t3 == 4 { return "Ashen Sovereign" }
+    if t3 == 1 {
+        if class_id == 0 { "Paladin" }
+        else if class_id == 1 { "Arcane Archon" }
+        else if class_id == 2 { "Blood Reaver" }
+        else if class_id == 3 { "Arcane Duelist" }
+        else { "Solar Titan" }
+    } else if t3 == 2 {
+        if class_id == 0 { "Death Knight" }
+        else if class_id == 1 { "Voidweaver" }
+        else if class_id == 2 { "Soul Harvester" }
+        else if class_id == 3 { "Voidblade" }
+        else { "Astral Judge" }
+    } else {
+        ""
+    }
+}
+
+pub fn hidden_class_unlocked(gs: ashen_veil.types.GameState) -> bool {
+    gs.deepest_crypt >= 2 || ashen_veil.traversal.count_unlocked_abilities(gs.traversal_unlocks) >= 7
+}
+
+// ---------------------------------------------------------------------------
+// Legendary Ability Modifiers & Weapon Evolution
+// ---------------------------------------------------------------------------
+
+pub fn legendary_ability_kind(h: ashen_veil.types.Hero, bag: Vec<ashen_veil.gear.GearItem>) -> i32 {
+    let mh = h.loadout.main_hand
+    if mh < 0 || mh.to_u64() >= bag.len() { return 0 }
+    let it = bag[mh.to_u64()]
+    if it.rarity < 3 { return 0 }
+    if it.status_proc == 2 { 1 }       // Ember Wave
+    else if it.status_proc == 3 { 2 }  // Void MP Siphon
+    else if it.status_proc == 1 || it.status_proc == 4 { 3 } // Crimson Surge (+20% DMG)
+    else if it.status_proc == 5 { 4 }  // Radiant Lifesteal
+    else { 0 }
+}
+
+pub fn legendary_ability_label(kind: i32) -> str {
+    if kind == 1 { "Ember Wave (+8 Fire DMG)" }
+    else if kind == 2 { "Void Siphon (+5 MP / hit)" }
+    else if kind == 3 { "Crimson Edge (+20% DMG)" }
+    else if kind == 4 { "Radiant Grace (+4 HP / hit)" }
+    else { "None (Equip Epic/Legendary)" }
+}
+
+pub fn can_evolve_weapon(it: ashen_veil.gear.GearItem) -> bool {
+    it.slot == 0 && it.upgrade_lvl >= 5 && it.rarity < 3
+}
+
+// ---------------------------------------------------------------------------
+// Interactive Build, Skill Tree, Rune & Evolution Modal (ui_mode == 7, [B])
+// ---------------------------------------------------------------------------
+
+pub fn handle_build_menu_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_b()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        gs.ui_mode = 0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_tab()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_y()) != 0 {
+        gs.oot_hero_idx = (gs.oot_hero_idx + 1) % 2
+        gs.build_msg = ""
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.menu_up() {
+        gs.build_cursor = (gs.build_cursor + 7) % 8
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.build_cursor = (gs.build_cursor + 1) % 8
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let click_ok = false
+    if ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 && mx >= 120 && mx <= 640 && my >= 184 && my < 184 + 8 * 48 {
+        let row = (my - 184) / 48
+        if row >= 0 && row < 8 {
+            gs.build_cursor = row
+            click_ok = true
+        }
+    }
+    let ok = click_ok || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+    if !ok { return }
+
+    let c = gs.build_cursor
+    let hi = gs.oot_hero_idx.to_u64()
+
+    if c >= 0 && c < 4 {
+        let idx = c.to_u64()
+        if gs.skill_points > 0 && gs.skill_tree[idx] < 5 {
+            gs.skill_points = gs.skill_points - 1
+            gs.skill_tree[idx] = gs.skill_tree[idx] + 1
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            gs.build_msg = "Invested 1 Skill Point! (Rank ${gs.skill_tree[idx]}/5)"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else if gs.skill_tree[idx] >= 5 {
+            gs.build_msg = "Branch is already at max Rank 5."
+        } else {
+            gs.build_msg = "No Skill Points available (level up to earn more!)."
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+        }
+    } else if c == 4 {
+        let nr = (gs.hero_runes[hi] + 1) % 7
+        gs.hero_runes[hi] = nr
+        ashen_veil.combat.apply_equipment_bonuses(mut gs)
+        gs.build_msg = "Socketed: ${rune_name(nr)}"
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+    } else if c == 5 {
+        let mh = gs.heroes[hi].loadout.main_hand
+        if mh >= 0 && mh.to_u64() < gs.inv.bag.len() {
+            if can_evolve_weapon(gs.inv.bag[mh.to_u64()]) {
+                gs.inv.bag[mh.to_u64()].rarity = 3
+                gs.inv.bag[mh.to_u64()].atk = gs.inv.bag[mh.to_u64()].atk + 8
+                gs.inv.bag[mh.to_u64()].mag = gs.inv.bag[mh.to_u64()].mag + 4
+                let old_n = gs.inv.bag[mh.to_u64()].name.clone()
+                gs.inv.bag[mh.to_u64()].name = "Awakened $old_n"
+                ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                gs.build_msg = "EVOLVED -> Awakened $old_n!"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.build_msg = "Requires a +5 non-Legendary equipped weapon."
+            }
+        } else {
+            gs.build_msg = "Equip a weapon first."
+        }
+    } else if c == 6 {
+        if hidden_class_unlocked(gs) {
+            gs.hero_tier3[hi] = 3
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            gs.build_msg = "${gs.heroes[hi].name} ascended to HIDDEN CLASS: Veil Chronomancer!"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else if gs.heroes[hi].level >= 5 && gs.hero_tier3[hi] == 0 {
+            let b = if gs.heroes[hi].promo_branch == 2 { 2 } else { 1 }
+            gs.hero_tier3[hi] = b
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            gs.build_msg = "Promoted to Tier-3: ${tier3_promo_name(gs.heroes[hi].class_id, b)}!"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else {
+            gs.build_msg = "Tier-3 needs Lv.5 | Hidden Class needs Crypt Fl.2 or 7+ Relics."
+        }
+    } else {
+        if gs.ng_plus >= 1 {
+            gs.hero_tier3[hi] = 4
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            gs.build_msg = "NG+ ASCENSION: ${gs.heroes[hi].name} is now Ashen Sovereign!"
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else {
+            gs.build_msg = "Ashen Sovereign requires New Game+ (NG+1 or higher)."
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+        }
+    }
+}
+
+pub fn render_build_menu(
+    gs: ashen_veil.types.GameState,
+    _assets: ashen_veil.types.SpriteAssets,
+    sw: i32,
+    sh: i32
+) needs { ashen_veil.rl.Rl } {
+    let px: f32 = 100.0
+    let py: f32 = 70.0
+    let pw: f32 = sw.to_f32() - 200.0
+    let ph: f32 = sh.to_f32() - 140.0
+    let hi = gs.oot_hero_idx.to_u64()
+    let h = gs.heroes[hi]
+
+    ashen_veil.rl.Rl.draw_rect(0.0, 0.0, sw.to_f32(), sh.to_f32(), 0x05030BD6u32)
+    ashen_veil.render_ui.draw_gothic_panel(px, py, pw, ph, gs.cfg.panel_bg(), 0xE8C04EFFu32, 0xFFF2AAFFu32)
+
+    let t3_n = tier3_promo_name(h.class_id, gs.hero_tier3[hi])
+    let title_s = if t3_n.len() > 0 { "${h.name} - $t3_n" } else { "${h.name} - ${ashen_veil.party_gen.promo_name(h.class_id, h.promo_branch)}" }
+    ashen_veil.render.draw_str_shadow("BUILDS, SKILL TREE & WEAPON MASTERY  ($title_s)", px.to_i32() + 24, py.to_i32() + 16, gs.cfg.text_scale_px(17), 0xF0CC66FFu32)
+    ashen_veil.rl.draw_str("Skill Points: ${gs.skill_points}  |  [TAB/Y] Switch Hero  |  [ENTER/Click] Upgrade / Cycle", px.to_i32() + 24, py.to_i32() + 44, 13, 0x88EEFFFFu32)
+    ashen_veil.rl.Rl.draw_line(px + 20.0, py + 72.0, px + pw - 20.0, py + 72.0, 1.0, 0xE8C04E66u32)
+
+    let rows = [
+        "Warfare Tree (Lv.${gs.skill_tree[0]}/5) : +3 ATK/rank",
+        "Bastion Tree (Lv.${gs.skill_tree[1]}/5) : +3 DEF & +18 HP/rank",
+        "Arcana Tree  (Lv.${gs.skill_tree[2]}/5) : +3 MAG & +12 MP/rank",
+        "Veilcraft    (Lv.${gs.skill_tree[3]}/5) : +8% Resonance/rank",
+        "Rune Slot : ${rune_name(gs.hero_runes[hi])}",
+        "Evolve Equipped +5 Weapon -> Awakened Legendary",
+        "Tier-3 / Hidden Class (Veil Chronomancer)",
+        "NG+ Exclusive Promotion (Ashen Sovereign)",
+    ]
+    let ri: u64 = 0
+    while ri < 8 {
+        let sel = ri.to_i32() == gs.build_cursor
+        let ry = py + 114.0 + ri.to_f32() * 48.0
+        ashen_veil.render_ui.draw_gothic_panel(
+            px + 20.0, ry, 520.0, 40.0,
+            if sel { 0x3A2454EEu32 } else { 0x160F24CCu32 },
+            if sel { 0xE8C04EFFu32 } else { 0x5D4F6C88u32 },
+            if sel { 0xFFE699FFu32 } else { 0x8A789866u32 }
+        )
+        ashen_veil.render.draw_str_shadow(rows[ri].clone(), px.to_i32() + 34, ry.to_i32() + 12, 12, if sel { 0xFFE699FFu32 } else { 0xF1E6C2FFu32 })
+        if ri < 4 {
+            ashen_veil.render_ui.draw_ornate_bar(px + 420.0, ry + 14.0, 100.0, 12.0, gs.skill_tree[ri].to_f32() / 5.0, 0xE8C04EFFu32, 0x181024FFu32, 0x8A7046AAu32, 5)
+        }
+        ri = ri + 1
+    }
+
+    // Right Column: 10-Weapon Mastery Ledger + Legendary Ability
+    ashen_veil.render_ui.draw_gothic_panel(px + 560.0, py + 114.0, pw - 580.0, 376.0, 0x0C0818EEu32, 0xA88846AAu32, 0xE8C04EFFu32)
+    ashen_veil.render.draw_str_shadow("10-WEAPON MASTERY TREES (+5% DMG / Rank)", px.to_i32() + 576, py.to_i32() + 126, 13, 0xF0CC66FFu32)
+    let wi: u64 = 0
+    while wi < 10 {
+        let xp = gs.weapon_mastery_xp[wi]
+        let rk = mastery_rank_from_xp(xp)
+        let nx = mastery_next_xp(rk)
+        let wy = py.to_i32() + 158 + wi.to_i32() * 28
+        let wn = ashen_veil.combat_weapons.weapon_type_name(wi.to_i32())
+        ashen_veil.rl.draw_str("$wn Lv.$rk", px.to_i32() + 576, wy, 12, 0xE8D8FFFFu32)
+        let frac: f32 = if rk >= 5 { 1.0 } else { xp.to_f32() / nx.to_f32() }
+        ashen_veil.render_ui.draw_ornate_bar(px + 720.0, wy.to_f32() + 2.0, 260.0, 10.0, frac, 0x66CCFFFFu32, 0x141024FFu32, 0x5A72AA88u32, 4)
+        ashen_veil.rl.draw_str("+${mastery_dmg_bonus_pct(rk)}%", px.to_i32() + 992, wy, 11, 0xFFE699FFu32)
+        wi = wi + 1
+    }
+
+    let lk = legendary_ability_kind(h, gs.inv.bag.clone())
+    ashen_veil.rl.draw_str("Legendary Trait: ${legendary_ability_label(lk)}", px.to_i32() + 576, py.to_i32() + 452, 12, 0xFFD955FFu32)
+
+    if gs.build_msg.len() > 0 {
+        ashen_veil.render.draw_str_shadow(gs.build_msg.clone(), px.to_i32() + 24, (py + ph - 58.0).to_i32(), 13, 0x88FFEEFFu32)
+    }
+    ashen_veil.rl.draw_str("[ESC / B] Close Build Sheet", px.to_i32() + 24, (py + ph - 30.0).to_i32(), 13, 0x9AA6B6FFu32)
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "weapon mastery rank and damage scaling" {
+    assert mastery_rank_from_xp(0) == 1
+    assert mastery_rank_from_xp(40) == 2
+    assert mastery_rank_from_xp(100) == 3
+    assert mastery_rank_from_xp(180) == 4
+    assert mastery_rank_from_xp(280) == 5
+    assert mastery_dmg_bonus_pct(1) == 0
+    assert mastery_dmg_bonus_pct(5) == 20
+    assert mastery_poise_bonus_pct(2) == 0
+    assert mastery_poise_bonus_pct(3) == 15
+}
+
+test "socketable rune bonuses and procs" {
+    assert rune_atk_bonus(1) == 6
+    assert rune_proc_override(1) == 2
+    assert rune_mag_bonus(2) == 6
+    assert rune_proc_override(2) == 3
+    assert rune_def_bonus(4) == 8
+    assert rune_hp_bonus(4) == 30
+}
+
+test "tier3 hidden and ng plus promotion names" {
+    assert tier3_promo_name(0, 1) == "Paladin"
+    assert tier3_promo_name(3, 2) == "Voidblade"
+    assert tier3_promo_name(1, 3) == "Veil Chronomancer"
+    assert tier3_promo_name(2, 4) == "Ashen Sovereign"
+}
+
+test "weapon evolution eligibility" {
+    let it4 = ashen_veil.gear.GearItem { id: 1, name: "Blade", slot: 0, weapon_class: 0, rarity: 1, set_id: 0, atk: 10, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 4 }
+    let it5 = ashen_veil.gear.GearItem { id: 2, name: "Blade", slot: 0, weapon_class: 0, rarity: 1, set_id: 0, atk: 10, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 0, upgrade_lvl: 5 }
+    let leg = ashen_veil.gear.GearItem { id: 3, name: "Legend", slot: 0, weapon_class: 0, rarity: 3, set_id: 0, atk: 20, def: 0, mag: 0, hp_bonus: 0, mp_bonus: 0, status_proc: 2, upgrade_lvl: 5 }
+    assert !can_evolve_weapon(it4)
+    assert can_evolve_weapon(it5)
+    assert !can_evolve_weapon(leg)
+}

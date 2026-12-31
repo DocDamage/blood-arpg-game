@@ -8,7 +8,7 @@
 #define MAX_TEXTURES 256
 #define MAX_SFX 32
 #define MAX_MUSIC 26
-#define MAX_LIGHTS 8
+#define MAX_LIGHTS 16
 #define VIRTUAL_W 1280
 #define VIRTUAL_H 720
 
@@ -56,12 +56,17 @@ static int g_loc_has_emissive = -1;
 static int g_loc_flip_x = -1;
 static int g_loc_canvas_size = -1;
 static int g_loc_ambient = -1;
+static int g_loc_dir_light_dir = -1;
+static int g_loc_dir_light_col = -1;
 static int g_loc_light_count = -1;
 static int g_loc_lights_pos = -1;
 static int g_loc_lights_col = -1;
 
 static float g_ambient[3] = { 0.66f, 0.62f, 0.74f };
+static float g_dir_light_dir[3] = { -0.35f, 0.55f, 0.75f };
+static float g_dir_light_col[3] = { 1.0f, 0.96f, 0.90f };
 static int g_light_count = 0;
+static int g_lights_dirty = 1;
 static float g_lights_pos[MAX_LIGHTS * 4];
 static float g_lights_col[MAX_LIGHTS * 4];
 
@@ -78,9 +83,11 @@ static const char *LIT_SPRITE_FRAG =
     "uniform float flipX;\n"
     "uniform vec2 canvasSize;\n"
     "uniform vec3 ambientColor;\n"
+    "uniform vec3 dirLightDir;\n"
+    "uniform vec3 dirLightCol;\n"
     "uniform int lightCount;\n"
-    "uniform vec4 lightsPosRad[8];\n"
-    "uniform vec4 lightsCol[8];\n"
+    "uniform vec4 lightsPosRad[16];\n"
+    "uniform vec4 lightsCol[16];\n"
     "out vec4 finalColor;\n"
     "void main() {\n"
     "    vec4 texel = texture(texture0, fragTexCoord);\n"
@@ -94,27 +101,34 @@ static const char *LIT_SPRITE_FRAG =
     "            N.x *= flipX;\n"
     "        }\n"
     "    }\n"
-    "    // Soft toon half-Lambert directional rim/overhead light\n"
-    "    vec3 dirL = normalize(vec3(-0.35, 0.55, 0.75));\n"
-    "    float ndl = clamp(dot(N, dirL) * 0.5 + 0.5, 0.0, 1.0);\n"
-    "    float toon = mix(0.76, 1.12, smoothstep(0.32, 0.68, ndl));\n"
-    "    vec3 lit = ambientColor * toon;\n"
+    "    vec3 lit = ambientColor;\n"
+    "    if (hasNormal == 1) {\n"
+    "        vec3 dirL = normalize(dirLightDir);\n"
+    "        float ndl = clamp(dot(N, dirL) * 0.5 + 0.5, 0.0, 1.0);\n"
+    "        float toon = mix(0.76, 1.14, smoothstep(0.30, 0.68, ndl));\n"
+    "        float rim = pow(1.0 - max(N.z, 0.0), 2.0) * 0.28;\n"
+    "        lit = ambientColor * toon + dirLightCol * rim;\n"
+    "    }\n"
     "    // Dynamic point lights in virtual canvas coordinates\n"
     "    vec2 screenPos = vec2(gl_FragCoord.x, canvasSize.y - gl_FragCoord.y);\n"
-    "    for (int i = 0; i < 8; i++) {\n"
+    "    float lz = (hasNormal == 1) ? 44.0 : 56.0;\n"
+    "    for (int i = 0; i < 16; i++) {\n"
     "        if (i >= lightCount) break;\n"
-    "        vec3 toLight = vec3(lightsPosRad[i].x - screenPos.x, screenPos.y - lightsPosRad[i].y, 44.0);\n"
+    "        vec3 toLight = vec3(lightsPosRad[i].x - screenPos.x, screenPos.y - lightsPosRad[i].y, lz);\n"
     "        float dist = length(toLight.xy);\n"
     "        float rad = max(lightsPosRad[i].z, 1.0);\n"
     "        if (dist < rad) {\n"
     "            float att = clamp(1.0 - dist / rad, 0.0, 1.0);\n"
     "            att = att * att;\n"
-    "            vec3 L = normalize(toLight);\n"
-    "            float diff = clamp(dot(N, L) * 0.65 + 0.35, 0.15, 1.0);\n"
+    "            float diff = 1.0;\n"
+    "            if (hasNormal == 1) {\n"
+    "                vec3 L = normalize(toLight);\n"
+    "                diff = clamp(dot(N, L) * 0.65 + 0.35, 0.15, 1.0);\n"
+    "            }\n"
     "            lit += lightsCol[i].rgb * (diff * att * lightsPosRad[i].w);\n"
     "        }\n"
     "    }\n"
-    "    vec3 rgb = base.rgb * clamp(lit, vec3(0.42), vec3(1.55));\n"
+    "    vec3 rgb = base.rgb * clamp(lit, vec3(0.38), vec3(1.65));\n"
     "    if (hasEmissive == 1) {\n"
     "        vec4 em = texture(emissiveMap, fragTexCoord);\n"
     "        float lum = max(em.r, max(em.g, em.b));\n"
@@ -240,12 +254,16 @@ void rlb_init(int32_t width, int32_t height, const char *title, int32_t target_f
         g_loc_flip_x = GetShaderLocation(g_lit_shader, "flipX");
         g_loc_canvas_size = GetShaderLocation(g_lit_shader, "canvasSize");
         g_loc_ambient = GetShaderLocation(g_lit_shader, "ambientColor");
+        g_loc_dir_light_dir = GetShaderLocation(g_lit_shader, "dirLightDir");
+        g_loc_dir_light_col = GetShaderLocation(g_lit_shader, "dirLightCol");
         g_loc_light_count = GetShaderLocation(g_lit_shader, "lightCount");
         g_loc_lights_pos = GetShaderLocation(g_lit_shader, "lightsPosRad");
         g_loc_lights_col = GetShaderLocation(g_lit_shader, "lightsCol");
         float csz[2] = { (float)VIRTUAL_W, (float)VIRTUAL_H };
         SetShaderValue(g_lit_shader, g_loc_canvas_size, csz, SHADER_UNIFORM_VEC2);
         SetShaderValue(g_lit_shader, g_loc_ambient, g_ambient, SHADER_UNIFORM_VEC3);
+        SetShaderValue(g_lit_shader, g_loc_dir_light_dir, g_dir_light_dir, SHADER_UNIFORM_VEC3);
+        SetShaderValue(g_lit_shader, g_loc_dir_light_col, g_dir_light_col, SHADER_UNIFORM_VEC3);
         g_lit_shader_ready = 1;
     }
 }
@@ -533,6 +551,7 @@ int32_t rlb_load_texture(const char *path) {
 
 void rlb_clear_lights(void) {
     g_light_count = 0;
+    g_lights_dirty = 1;
 }
 
 void rlb_set_ambient(float r, float g, float b) {
@@ -541,6 +560,19 @@ void rlb_set_ambient(float r, float g, float b) {
     g_ambient[2] = b;
     if (g_lit_shader_ready) {
         SetShaderValue(g_lit_shader, g_loc_ambient, g_ambient, SHADER_UNIFORM_VEC3);
+    }
+}
+
+void rlb_set_dir_light(float dx, float dy, float dz, float r, float g, float b) {
+    g_dir_light_dir[0] = dx;
+    g_dir_light_dir[1] = dy;
+    g_dir_light_dir[2] = dz;
+    g_dir_light_col[0] = r;
+    g_dir_light_col[1] = g;
+    g_dir_light_col[2] = b;
+    if (g_lit_shader_ready) {
+        SetShaderValue(g_lit_shader, g_loc_dir_light_dir, g_dir_light_dir, SHADER_UNIFORM_VEC3);
+        SetShaderValue(g_lit_shader, g_loc_dir_light_col, g_dir_light_col, SHADER_UNIFORM_VEC3);
     }
 }
 
@@ -556,6 +588,44 @@ void rlb_add_light(float sx, float sy, float radius, float r, float g, float b, 
     g_lights_col[base + 2] = b;
     g_lights_col[base + 3] = 1.0f;
     g_light_count++;
+    g_lights_dirty = 1;
+}
+
+static void rlb_upload_lights_if_dirty(void) {
+    if (!g_lights_dirty || !g_lit_shader_ready) return;
+    SetShaderValue(g_lit_shader, g_loc_light_count, &g_light_count, SHADER_UNIFORM_INT);
+    if (g_light_count > 0) {
+        SetShaderValueV(g_lit_shader, g_loc_lights_pos, g_lights_pos, SHADER_UNIFORM_VEC4, g_light_count);
+        SetShaderValueV(g_lit_shader, g_loc_lights_col, g_lights_col, SHADER_UNIFORM_VEC4, g_light_count);
+    }
+    g_lights_dirty = 0;
+}
+
+void rlb_draw_lit_world_rect(
+    int32_t id,
+    float sx, float sy, float sw, float sh,
+    float dx, float dy, float dw, float dh,
+    int32_t flip_x,
+    uint32_t tint_rgba
+) {
+    if (id < 0 || id >= MAX_TEXTURES || !g_tex_used[id]) return;
+    Rectangle src = { sx, sy, flip_x ? -sw : sw, sh };
+    Rectangle dst = { dx, dy, dw, dh };
+    Vector2 origin = { 0.0f, 0.0f };
+    if (g_lit_shader_ready) {
+        int hn = 0;
+        int he = 0;
+        float fx = flip_x ? -1.0f : 1.0f;
+        BeginShaderMode(g_lit_shader);
+        SetShaderValue(g_lit_shader, g_loc_has_normal, &hn, SHADER_UNIFORM_INT);
+        SetShaderValue(g_lit_shader, g_loc_has_emissive, &he, SHADER_UNIFORM_INT);
+        SetShaderValue(g_lit_shader, g_loc_flip_x, &fx, SHADER_UNIFORM_FLOAT);
+        rlb_upload_lights_if_dirty();
+        DrawTexturePro(g_textures[id], src, dst, origin, 0.0f, unpack_rgba(tint_rgba));
+        EndShaderMode();
+    } else {
+        DrawTexturePro(g_textures[id], src, dst, origin, 0.0f, unpack_rgba(tint_rgba));
+    }
 }
 
 void rlb_draw_lit_tex_rect(
@@ -577,11 +647,7 @@ void rlb_draw_lit_tex_rect(
         SetShaderValue(g_lit_shader, g_loc_has_normal, &hn, SHADER_UNIFORM_INT);
         SetShaderValue(g_lit_shader, g_loc_has_emissive, &he, SHADER_UNIFORM_INT);
         SetShaderValue(g_lit_shader, g_loc_flip_x, &fx, SHADER_UNIFORM_FLOAT);
-        SetShaderValue(g_lit_shader, g_loc_light_count, &g_light_count, SHADER_UNIFORM_INT);
-        if (g_light_count > 0) {
-            SetShaderValueV(g_lit_shader, g_loc_lights_pos, g_lights_pos, SHADER_UNIFORM_VEC4, g_light_count);
-            SetShaderValueV(g_lit_shader, g_loc_lights_col, g_lights_col, SHADER_UNIFORM_VEC4, g_light_count);
-        }
+        rlb_upload_lights_if_dirty();
         if (hn) SetShaderValueTexture(g_lit_shader, g_loc_normal_map, g_tex_normal[id]);
         if (he) SetShaderValueTexture(g_lit_shader, g_loc_emissive_map, g_tex_emissive[id]);
         DrawTexturePro(g_textures[id], src, dst, origin, 0.0f, unpack_rgba(tint_rgba));
@@ -640,6 +706,33 @@ void rlb_draw_line(float x1, float y1, float x2, float y2, float thick, uint32_t
     Vector2 a = { x1, y1 };
     Vector2 b = { x2, y2 };
     DrawLineEx(a, b, thick, unpack_rgba(rgba));
+}
+
+void rlb_draw_quad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, uint32_t rgba) {
+    Color c = unpack_rgba(rgba);
+    Vector2 p1 = { x1, y1 };
+    Vector2 p2 = { x2, y2 };
+    Vector2 p3 = { x3, y3 };
+    Vector2 p4 = { x4, y4 };
+    // Ensure counter-clockwise winding so raylib backface culling never hides ribbon segments
+    float cross1 = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1);
+    if (cross1 > 0.0f) {
+        DrawTriangle(p1, p3, p2, c);
+    } else {
+        DrawTriangle(p1, p2, p3, c);
+    }
+    float cross2 = (x3 - x2) * (y4 - y2) - (y3 - y2) * (x4 - x2);
+    if (cross2 > 0.0f) {
+        DrawTriangle(p2, p4, p3, c);
+    } else {
+        DrawTriangle(p2, p3, p4, c);
+    }
+}
+
+void rlb_set_rumble(float left_motor, float right_motor, float duration) {
+    if (IsGamepadAvailable(0)) {
+        SetGamepadVibration(0, left_motor, right_motor, duration);
+    }
 }
 
 void rlb_draw_text(const char *text, int32_t x, int32_t y, int32_t size, uint32_t rgba) {

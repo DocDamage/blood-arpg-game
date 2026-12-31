@@ -34,8 +34,16 @@ pub extern service Rl {
         flip_x: i32,
         tint_rgba: u32
     ) = "rlb_draw_lit_tex_rect"
+    fn draw_lit_world_rect(
+        id: i32,
+        sx: f32, sy: f32, sw: f32, sh: f32,
+        dx: f32, dy: f32, dw: f32, dh: f32,
+        flip_x: i32,
+        tint_rgba: u32
+    ) = "rlb_draw_lit_world_rect"
     fn clear_lights() = "rlb_clear_lights"
     fn set_ambient(r: f32, g: f32, b: f32) = "rlb_set_ambient"
+    fn set_dir_light(dx: f32, dy: f32, dz: f32, r: f32, g: f32, b: f32) = "rlb_set_dir_light"
     fn add_light(sx: f32, sy: f32, radius: f32, r: f32, g: f32, b: f32, intensity: f32) = "rlb_add_light"
     fn draw_rect(x: f32, y: f32, w: f32, h: f32, rgba: u32) = "rlb_draw_rect"
     fn draw_rect_lines(x: f32, y: f32, w: f32, h: f32, thick: f32, rgba: u32) = "rlb_draw_rect_lines"
@@ -43,6 +51,8 @@ pub extern service Rl {
     fn draw_circle_lines(cx: f32, cy: f32, radius: f32, rgba: u32) = "rlb_draw_circle_lines"
     fn draw_ellipse(cx: f32, cy: f32, rx: f32, ry: f32, rgba: u32) = "rlb_draw_ellipse"
     fn draw_line(x1: f32, y1: f32, x2: f32, y2: f32, thick: f32, rgba: u32) = "rlb_draw_line"
+    fn draw_quad(x1: f32, y1: f32, x2: f32, y2: f32, x3: f32, y3: f32, x4: f32, y4: f32, rgba: u32) = "rlb_draw_quad"
+    fn set_rumble(left: f32, right: f32, duration: f32) = "rlb_set_rumble"
     fn draw_text(text: std.ffi.CStr, x: i32, y: i32, size: i32, rgba: u32) = "rlb_draw_text"
     fn measure_text(text: std.ffi.CStr, size: i32) -> i32 = "rlb_measure_text"
     fn is_key_down(key: i32) -> i32 = "rlb_is_key_down"
@@ -109,10 +119,14 @@ pub fn menu_right() -> bool needs { Rl } {
 // Keyboard constants
 pub fn key_w() -> i32 { 87 }
 pub fn key_a() -> i32 { 65 }
+pub fn key_b() -> i32 { 66 }
+pub fn key_c() -> i32 { 67 }
 pub fn key_s() -> i32 { 83 }
 pub fn key_d() -> i32 { 68 }
 pub fn key_e() -> i32 { 69 }
 pub fn key_f() -> i32 { 70 }
+pub fn key_g() -> i32 { 71 }
+pub fn key_h() -> i32 { 72 }
 pub fn key_i() -> i32 { 73 }
 pub fn key_j() -> i32 { 74 }
 pub fn key_k() -> i32 { 75 }
@@ -125,7 +139,9 @@ pub fn key_q() -> i32 { 81 }
 pub fn key_r() -> i32 { 82 }
 pub fn key_t() -> i32 { 84 }
 pub fn key_u() -> i32 { 85 }
+pub fn key_v() -> i32 { 86 }
 pub fn key_x() -> i32 { 88 }
+pub fn key_z() -> i32 { 90 }
 pub fn key_1() -> i32 { 49 }
 pub fn key_2() -> i32 { 50 }
 pub fn key_3() -> i32 { 51 }

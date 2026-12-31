@@ -1,0 +1,507 @@
+namespace ashen_veil.combat_ai
+
+// ---------------------------------------------------------------------------
+// Pure Helpers: Mutations, Boss Phases, Weaknesses & Unique Boss Weapons
+// ---------------------------------------------------------------------------
+
+pub fn mutation_name(m: i32) -> str {
+    if m == 1 { "Volatile" }
+    else if m == 2 { "Vampiric" }
+    else if m == 3 { "Frenzied" }
+    else if m == 4 { "Armored" }
+    else if m == 5 { "Venomous" }
+    else { "" }
+}
+
+pub fn mutation_aura_color(m: i32) -> u32 {
+    if m == 1 { 0xFF7722CCu32 }
+    else if m == 2 { 0xEE2255CCu32 }
+    else if m == 3 { 0xFFCC33CCu32 }
+    else if m == 4 { 0x88CCFFCCu32 }
+    else if m == 5 { 0x55EE66CCu32 }
+    else { 0u32 }
+}
+
+pub fn boss_weakness_for_zone(zone: i32) -> i32 {
+    if zone == 2 || zone == 8 || zone == 9 || zone == 11 || zone == 19 { 2 }       // Fire
+    else if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 3 }              // Void
+    else if zone == 1 || zone == 3 || zone == 4 || zone == 13 || zone == 14 || zone == 18 { 5 } // Light
+    else { 1 }                                                                     // Bleed
+}
+
+pub fn weakness_name(w: i32) -> str {
+    if w == 1 { "Bleed" }
+    else if w == 2 { "Fire" }
+    else if w == 3 { "Void" }
+    else if w == 5 { "Light" }
+    else { "None" }
+}
+
+pub fn boss_phase_for_hp(hp: i32, max_hp: i32) -> i32 {
+    if max_hp <= 0 { return 1 }
+    if hp * 3 <= max_hp { 3 }
+    else if hp * 3 <= max_hp * 2 { 2 }
+    else { 1 }
+}
+
+pub fn boss_weapon_for_zone(zone: i32, next_id: i32) -> ashen_veil.gear.GearItem {
+    let atk = 20 + zone
+    let mag = 8 + zone / 2
+    if zone == 1 { ashen_veil.gear.GearItem { id: next_id, name: "Warden's Ashen Greatsword", slot: 0, weapon_class: 0, rarity: 3, set_id: 1, atk, def: 4, mag: 4, hp_bonus: 25, mp_bonus: 0, status_proc: 2, upgrade_lvl: 1 } }
+    else if zone == 2 { ashen_veil.gear.GearItem { id: next_id, name: "Mirefang Scythe", slot: 0, weapon_class: 2, rarity: 3, set_id: 2, atk: atk - 1, def: 2, mag: mag + 2, hp_bonus: 15, mp_bonus: 10, status_proc: 4, upgrade_lvl: 1 } }
+    else if zone == 3 { ashen_veil.gear.GearItem { id: next_id, name: "Crimson Matriarch Whip", slot: 0, weapon_class: 1, rarity: 3, set_id: 2, atk: atk - 2, def: 2, mag: mag + 4, hp_bonus: 10, mp_bonus: 15, status_proc: 1, upgrade_lvl: 1 } }
+    else if zone == 5 { ashen_veil.gear.GearItem { id: next_id, name: "Olympian Thunder Spear", slot: 0, weapon_class: 0, rarity: 3, set_id: 1, atk: atk + 2, def: 3, mag: mag + 2, hp_bonus: 20, mp_bonus: 10, status_proc: 5, upgrade_lvl: 1 } }
+    else if zone == 6 || zone == 17 { ashen_veil.gear.GearItem { id: next_id, name: "Cinder Lord's Warhammer", slot: 0, weapon_class: 4, rarity: 3, set_id: 1, atk: atk + 4, def: 5, mag: 4, hp_bonus: 30, mp_bonus: 0, status_proc: 2, upgrade_lvl: 1 } }
+    else if zone == 8 || zone == 9 { ashen_veil.gear.GearItem { id: next_id, name: "Glacial Sovereign Bow", slot: 0, weapon_class: 3, rarity: 3, set_id: 4, atk, def: 1, mag: mag + 3, hp_bonus: 10, mp_bonus: 20, status_proc: 3, upgrade_lvl: 1 } }
+    else if zone == 14 || zone == 18 { ashen_veil.gear.GearItem { id: next_id, name: "Lunar Eclipse Daggers", slot: 0, weapon_class: 3, rarity: 3, set_id: 4, atk: atk + 1, def: 1, mag: mag + 4, hp_bonus: 10, mp_bonus: 18, status_proc: 1, upgrade_lvl: 1 } }
+    else if zone == 15 || zone == 16 { ashen_veil.gear.GearItem { id: next_id, name: "Steamforge Gauntlets", slot: 0, weapon_class: 4, rarity: 3, set_id: 1, atk: atk + 3, def: 6, mag: 2, hp_bonus: 28, mp_bonus: 0, status_proc: 2, upgrade_lvl: 1 } }
+    else if zone == 19 { ashen_veil.gear.GearItem { id: next_id, name: "Veiled Highlord's Staff", slot: 0, weapon_class: 1, rarity: 3, set_id: 2, atk: atk - 4, def: 3, mag: mag + 10, hp_bonus: 15, mp_bonus: 35, status_proc: 3, upgrade_lvl: 1 } }
+    else { ashen_veil.gear.GearItem { id: next_id, name: "Relic Blade of the Veil", slot: 0, weapon_class: 0, rarity: 3, set_id: 1, atk: atk + 1, def: 3, mag: mag + 2, hp_bonus: 20, mp_bonus: 10, status_proc: 5, upgrade_lvl: 1 } }
+}
+
+// ---------------------------------------------------------------------------
+// Sound Investigation & Morale
+// ---------------------------------------------------------------------------
+
+pub fn emit_noise(mut gs: ashen_veil.types.GameState, x: f32, y: f32, radius: f32) needs { ashen_veil.rl.Rl } {
+    gs.noise_x = x
+    gs.noise_y = y
+    gs.noise_radius = radius
+    gs.noise_timer = 0.65
+    let i: u64 = 0
+    while i < gs.enemies.len() {
+        let e_alive = gs.enemies[i].alive
+        let e_boss = gs.enemies[i].is_boss
+        let e_st = gs.enemies[i].ai_state
+        let ex = gs.enemies[i].x
+        let ey = gs.enemies[i].y
+        if e_alive && !e_boss && (e_st == 0 || e_st == 1) {
+            let dx = ex - x
+            let dy = ey - y
+            if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) <= radius {
+                gs.enemies[i].ai_state = 2
+                gs.enemies[i].alert_x = x
+                gs.enemies[i].alert_y = y
+                gs.enemies[i].alert_timer = 4.5
+                ashen_veil.combat.add_text(mut gs, ex, ey - 42.0, "?", 0xFFE666FFu32)
+            }
+        }
+        i = i + 1
+    }
+}
+
+pub fn trigger_leader_death_morale(mut gs: ashen_veil.types.GameState, dead_x: f32, dead_y: f32, was_boss: bool, was_elite: bool) needs { ashen_veil.rl.Rl } {
+    if !was_boss && !was_elite { return }
+    let i: u64 = 0
+    while i < gs.enemies.len() {
+        if gs.enemies[i].alive && !gs.enemies[i].is_boss && gs.enemies[i].ai_state != 4 {
+            let dx = gs.enemies[i].x - dead_x
+            let dy = gs.enemies[i].y - dead_y
+            if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 280.0 {
+                gs.enemies[i].ai_state = 4
+                ashen_veil.combat.add_text(mut gs, gs.enemies[i].x, gs.enemies[i].y - 46.0, "FLEEING!", 0xFFCC66FFu32)
+            }
+        }
+        i = i + 1
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Ecosystem Tactical Steering, Healer Retreat & Rival Factions
+// ---------------------------------------------------------------------------
+
+pub fn compute_tactical_target(gs: ashen_veil.types.GameState, ei: u64, hx: f32, hy: f32) -> (f32, f32) {
+    if ei >= gs.enemies.len() { return (hx, hy) }
+    let en = gs.enemies[ei]
+    let ex = en.x
+    let ey = en.y
+    let dx_h = hx - ex
+    let dy_h = hy - ey
+    let dist_h = ashen_veil.types.sqrt_f32(dx_h * dx_h + dy_h * dy_h)
+
+    // Shield Bearer (kind 4): intercept between hero and nearest allied caster!
+    if en.kind == 4 && dist_h > 68.0 {
+        let best_c: i32 = -1
+        let best_d: f32 = 220.0
+        let ci: u64 = 0
+        while ci < gs.enemies.len() {
+            if ci != ei && gs.enemies[ci].alive && (gs.enemies[ci].kind == 1 || gs.enemies[ci].kind == 5) && gs.enemies[ci].faction == en.faction {
+                let cdx = gs.enemies[ci].x - ex
+                let cdy = gs.enemies[ci].y - ey
+                let cd = ashen_veil.types.sqrt_f32(cdx * cdx + cdy * cdy)
+                if cd < best_d { best_d = cd; best_c = ci.to_i32() }
+            }
+            ci = ci + 1
+        }
+        if best_c >= 0 {
+            let ca = gs.enemies[best_c.to_u64()]
+            return (ca.x + (hx - ca.x) * 0.38, ca.y + (hy - ca.y) * 0.38)
+        }
+    }
+
+    // Pack Hunter (kind 2 Hound): flank perpendicular to the hero to surround!
+    if en.kind == 2 && dist_h > 78.0 {
+        let side: f32 = if en.id % 2 == 0 { 1.0 } else { -1.0 }
+        let nx = dx_h / dist_h
+        let ny = dy_h / dist_h
+        return (hx + (-ny * side) * 85.0, hy + (nx * side) * 85.0)
+    }
+
+    // Retreating Healer / Spellcaster (kind 1 or 5): slip behind nearest melee ally when pressed!
+    if (en.kind == 1 || en.kind == 5) && dist_h < 140.0 {
+        let best_m: i32 = -1
+        let best_md: f32 = 240.0
+        let mi: u64 = 0
+        while mi < gs.enemies.len() {
+            if mi != ei && gs.enemies[mi].alive && (gs.enemies[mi].kind == 0 || gs.enemies[mi].kind == 4) && gs.enemies[mi].faction == en.faction {
+                let mdx = gs.enemies[mi].x - ex
+                let mdy = gs.enemies[mi].y - ey
+                let md = ashen_veil.types.sqrt_f32(mdx * mdx + mdy * mdy)
+                if md < best_md { best_md = md; best_m = mi.to_i32() }
+            }
+            mi = mi + 1
+        }
+        if best_m >= 0 {
+            let ally = gs.enemies[best_m.to_u64()]
+            let adx = ally.x - hx
+            let ady = ally.y - hy
+            let ad = ashen_veil.types.sqrt_f32(adx * adx + ady * ady)
+            if ad > 1.0 {
+                return (ally.x + (adx / ad) * 48.0, ally.y + (ady / ad) * 48.0)
+            }
+        }
+    }
+
+    (hx, hy)
+}
+
+pub fn try_healer_pulse(mut gs: ashen_veil.types.GameState, ei: u64) -> bool needs { ashen_veil.rl.Rl } {
+    if ei >= gs.enemies.len() { return false }
+    let en = gs.enemies[ei]
+    if (en.kind != 1 && en.kind != 5) || en.heal_cd > 0.0 { return false }
+    let oi: u64 = 0
+    while oi < gs.enemies.len() {
+        if oi != ei && gs.enemies[oi].alive && gs.enemies[oi].faction == en.faction {
+            let al_hp = gs.enemies[oi].hp
+            let al_mhp = gs.enemies[oi].max_hp
+            let al_x = gs.enemies[oi].x
+            let al_y = gs.enemies[oi].y
+            if al_hp * 100 < al_mhp * 72 {
+                let dx = al_x - en.x
+                let dy = al_y - en.y
+                if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 210.0 {
+                    let heal_amt = (al_mhp * 18) / 100
+                    if heal_amt < 8 { heal_amt = 8 }
+                    let new_hp = al_hp + heal_amt
+                    if new_hp > al_mhp { new_hp = al_mhp }
+                    gs.enemies[oi].hp = new_hp
+                    gs.enemies[ei].heal_cd = 6.5
+                    ashen_veil.combat.add_text(mut gs, al_x, al_y - 38.0, "+$heal_amt HEAL", 0x66FF99FFu32)
+                    ashen_veil.combat.spawn_particles(mut gs, al_x, al_y, 10, 0x66FF99FFu32, 70.0)
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+                    return true
+                }
+            }
+        }
+        oi = oi + 1
+    }
+    false
+}
+
+pub fn find_rival_faction_target(gs: ashen_veil.types.GameState, ei: u64) -> i32 {
+    if ei >= gs.enemies.len() || gs.enemies[ei].is_boss || gs.enemies[ei].ai_state == 4 { return -1 }
+    let en = gs.enemies[ei]
+    let best: i32 = -1
+    let best_d: f32 = 135.0
+    let oi: u64 = 0
+    while oi < gs.enemies.len() {
+        if oi != ei && gs.enemies[oi].alive && !gs.enemies[oi].is_boss && gs.enemies[oi].faction != en.faction {
+            let dx = gs.enemies[oi].x - en.x
+            let dy = gs.enemies[oi].y - en.y
+            let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+            if d < best_d {
+                best_d = d
+                best = oi.to_i32()
+            }
+        }
+        oi = oi + 1
+    }
+    best
+}
+
+// ---------------------------------------------------------------------------
+// 3-Phase Boss Mechanics: Weakness, Armor, Severable Appendages, Loot
+// ---------------------------------------------------------------------------
+
+pub fn apply_boss_part_damage(mut gs: ashen_veil.types.GameState, ei: u64, dmg_in: i32, poise_dmg: i32, proc: i32) -> i32 needs { ashen_veil.rl.Rl } {
+    let dmg = dmg_in
+    let ex = gs.enemies[ei].x
+    let ey = gs.enemies[ei].y
+
+    // Secret elemental weakness (+45% DMG + extra poise crack!)
+    if proc > 0 && proc == gs.enemies[ei].boss_weakness {
+        dmg = (dmg * 145) / 100
+        gs.enemies[ei].poise = gs.enemies[ei].poise - 12
+        ashen_veil.combat.add_text(mut gs, ex, ey - 58.0, "WEAKNESS!", 0xFFE666FFu32)
+    }
+
+    // Destructible Armor Plating
+    if gs.enemies[ei].boss_armor > 0 {
+        let arm_hit = if poise_dmg >= 22 { dmg * 2 } else { dmg / 2 }
+        gs.enemies[ei].boss_armor = gs.enemies[ei].boss_armor - arm_hit
+        dmg = (dmg * 70) / 100
+        if gs.enemies[ei].boss_armor <= 0 {
+            gs.enemies[ei].boss_armor = 0
+            gs.enemies[ei].stagger_timer = 2.2
+            ashen_veil.combat.add_text(mut gs, ex, ey - 66.0, "ARMOR SHATTERED!", 0xFFE666FFu32)
+            ashen_veil.combat.spawn_particles(mut gs, ex, ey, 24, 0xFFCC55FFu32, 165.0)
+            ashen_veil.combat.trigger_shake(mut gs, 0.25, 7.5)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+        }
+    }
+
+    // Severable Appendage / Core (vulnerable in Phase II+)
+    if gs.enemies[ei].boss_phase >= 2 && gs.enemies[ei].boss_limb_hp > 0 {
+        let lhit = if poise_dmg >= 20 { dmg } else { dmg / 2 }
+        gs.enemies[ei].boss_limb_hp = gs.enemies[ei].boss_limb_hp - lhit
+        if gs.enemies[ei].boss_limb_hp <= 0 {
+            gs.enemies[ei].boss_limb_hp = 0
+            gs.enemies[ei].stagger_timer = 2.5
+            gs.inv.ash_shards = gs.inv.ash_shards + 12
+            ashen_veil.combat.add_text(mut gs, ex, ey - 74.0, "APPENDAGE SEVERED! +12S", 0xFF6688FFu32)
+            ashen_veil.combat.spawn_particles(mut gs, ex, ey, 24, 0xFF4466FFu32, 160.0)
+            ashen_veil.combat.trigger_shake(mut gs, 0.28, 8.0)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+        }
+    }
+    dmg
+}
+
+pub fn update_boss_phases(
+    mut gs: ashen_veil.types.GameState,
+    mut m: ashen_veil.world.ZoneMap,
+    ei: u64,
+    ex: f32,
+    ey: f32,
+    hound_tex: i32
+) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
+    let np = boss_phase_for_hp(gs.enemies[ei].hp, gs.enemies[ei].max_hp)
+    if np <= gs.enemies[ei].boss_phase { return }
+    let prev = gs.enemies[ei].boss_phase
+    gs.enemies[ei].boss_phase = np
+    let bid = gs.enemies[ei].id
+    let bname = gs.enemies[ei].name.clone()
+
+    if np >= 2 && prev < 2 {
+        ashen_veil.combat.handle_destructibles_at(mut gs, mut m, ex, ey, 165.0, true)
+        ashen_veil.combat.add_decal(mut gs, ex, ey, 58.0, 0, 12.0)
+        gs.banner_text = "$bname: PHASE II - SEVERABLE CORE EXPOSED!"
+        gs.banner_timer = 2.8
+        ashen_veil.combat.trigger_shake(mut gs, 0.30, 7.5)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+        if (bid == 101 || bid == 102) && !gs.boss_summoned_add {
+            gs.boss_summoned_add = true
+            let m_atk = gs.enemies[ei].atk / 2
+            let m_eid = ashen_veil.ecs.Ecs.spawn(ex + 48.0, ey + 24.0, 55, 55, 1, 1, m_atk, 3)
+            gs.enemies.push(ashen_veil.types.Enemy {
+                id: 901, kind: 2, name: "Spectral Hound",
+                x: ex + 48.0, y: ey + 24.0, home_x: ex, home_y: ey,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+                hp: 55, max_hp: 55, poise: 40, max_poise: 40, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk: m_atk, speed: 125.0, xp_reward: 25, gold_reward: 15,
+                atk_cd: 0.9, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+                tint: 0xCC99FFFFu32, attack_proc: 3, z: 0.0, vz: 0.0, air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0, suspend_timer: 0.0, last_hit_hero: -1,
+                ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+                faction: 0, mutation: 0, heal_cd: 0.0,
+                boss_phase: 1, boss_armor: 0, boss_max_armor: 0, boss_limb_hp: 0, boss_max_limb_hp: 0, boss_weakness: 0,
+                tex_id: hound_tex, frame_size: 64, ecs_id: m_eid,
+            })
+            ashen_veil.combat.add_text(mut gs, ex + 48.0, ey - 10.0, "MINION SUMMONED!", 0xCC66FFFFu32)
+        }
+    }
+    if np >= 3 {
+        gs.enemies[ei].tint = 0xFF77BBFFu32
+        gs.enemies[ei].speed = gs.enemies[ei].speed * 1.18
+        gs.enemies[ei].atk = gs.enemies[ei].atk + 5
+        ashen_veil.combat.handle_destructibles_at(mut gs, mut m, ex, ey, 210.0, true)
+        ashen_veil.combat.add_decal(mut gs, ex - 28.0, ey + 14.0, 44.0, 1, 14.0)
+        ashen_veil.combat.add_decal(mut gs, ex + 28.0, ey - 12.0, 44.0, 1, 14.0)
+        ashen_veil.combat.spawn_particles(mut gs, ex, ey, 28, 0xFF55AAFFu32, 185.0)
+        gs.banner_text = "$bname: PHASE III - ASCENDED FURY!"
+        gs.banner_timer = 3.2
+        ashen_veil.combat.trigger_shake(mut gs, 0.38, 9.5)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+    }
+}
+
+pub fn handle_mutation_death_and_boss_loot(mut gs: ashen_veil.types.GameState, ei: u64) needs { ashen_veil.rl.Rl } {
+    let ex = gs.enemies[ei].x
+    let ey = gs.enemies[ei].y
+    let mut_id = gs.enemies[ei].mutation
+    let was_boss = gs.enemies[ei].is_boss
+
+    // Volatile Elite explodes on death!
+    if mut_id == 1 {
+        ashen_veil.combat.spawn_vfx(mut gs, ex, ey, 3, 0.40, 0.55, 0xFF7722FFu32)
+        ashen_veil.combat.spawn_particles(mut gs, ex, ey, 22, 0xFF8833FFu32, 165.0)
+        ashen_veil.combat.add_decal(mut gs, ex, ey, 48.0, 1, 7.0)
+        ashen_veil.combat.add_text(mut gs, ex, ey - 48.0, "VOLATILE BLAST!", 0xFF8833FFu32)
+        let blast_dmg = 18 + gs.zone * 2
+        let hi: u64 = 0
+        while hi < gs.heroes.len() {
+            let dx = gs.heroes[hi].x - ex
+            let dy = gs.heroes[hi].y - ey
+            if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 96.0 {
+                ashen_veil.combat.damage_hero(mut gs, hi, blast_dmg, -1, 2)
+            }
+            hi = hi + 1
+        }
+    }
+
+    // Leader Death Morale Break
+    trigger_leader_death_morale(mut gs, ex, ey, was_boss, mut_id > 0)
+
+    // Guaranteed Unique Boss Weapon & Flawless Subjugation Bonus!
+    if was_boss && gs.zone >= 1 {
+        let nid = gs.inv.next_item_id
+        gs.inv.next_item_id = nid + 1
+        let bw = boss_weapon_for_zone(gs.zone, nid)
+        ashen_veil.combat.add_text(mut gs, ex, ey - 60.0, "BOSS WEAPON: ${bw.name}!", 0xFFD955FFu32)
+        gs.inv.bag.push(move bw)
+        if gs.enemies[ei].boss_max_armor > 0 && gs.enemies[ei].boss_armor == 0 && gs.enemies[ei].boss_limb_hp == 0 {
+            gs.inv.gold = gs.inv.gold + 80
+            gs.inv.ash_shards = gs.inv.ash_shards + 20
+            ashen_veil.combat.add_text(mut gs, ex, ey - 80.0, "FLAWLESS SUBJUGATION! +80G +20S", 0xFFE699FFu32)
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "boss three phase thresholds and weakness mapping" {
+    assert boss_phase_for_hp(300, 300) == 1
+    assert boss_phase_for_hp(201, 300) == 1
+    assert boss_phase_for_hp(200, 300) == 2
+    assert boss_phase_for_hp(101, 300) == 2
+    assert boss_phase_for_hp(100, 300) == 3
+    assert boss_phase_for_hp(1, 300) == 3
+    assert boss_weakness_for_zone(1) == 5
+    assert boss_weakness_for_zone(9) == 2
+    assert boss_weakness_for_zone(17) == 3
+    assert boss_weakness_for_zone(5) == 1
+}
+
+test "unique boss weapon generation" {
+    let w1 = boss_weapon_for_zone(1, 50)
+    let w6 = boss_weapon_for_zone(6, 51)
+    let w19 = boss_weapon_for_zone(19, 52)
+    assert w1.rarity == 3
+    assert w6.rarity == 3
+    assert w19.rarity == 3
+    assert w1.name != w6.name
+    assert w6.name != w19.name
+}
+
+test "mutation names and weakness labels" {
+    assert mutation_name(1) == "Volatile"
+    assert mutation_name(2) == "Vampiric"
+    assert mutation_name(3) == "Frenzied"
+    assert mutation_name(4) == "Armored"
+    assert mutation_name(5) == "Venomous"
+    assert weakness_name(2) == "Fire"
+    assert weakness_name(5) == "Light"
+}
+
+test "tactical flank and shield bearer steering" {
+    let h0 = ashen_veil.types.Hero {
+        id: 0, name: "K", race: 0, class_id: 0, subjob: 0, promo_branch: 0,
+        x: 200.0, y: 100.0, facing: 0, anim: 0, anim_time: 0.0,
+        hp: 120, max_hp: 120, mp: 60, max_mp: 60, level: 1, xp: 0, next_xp: 80,
+        base_atk: 18, base_def: 8, base_mag: 8, bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
+        active_proc: 0, set_bonus_desc: "None", loadout: ashen_veil.gear.empty_loadout(),
+        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 1.0, dodge_buff_timer: 0.0,
+        guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
+        aim_dir: 0, aim_x: 0.0, aim_y: 1.0, z: 0.0, vz: 0.0,
+        attack_duration: 0.0, attack_move_id: 0, attack_hits_remaining: 0, attack_prev_angle: 0.0, attack_trail_active: false,
+        charge_timer: 0.0, charge_level: 0, charging: false, buffered_input: 0, buffer_timer: 0.0,
+        perfect_dodge_window: 0.0, counter_window: 0.0, exec_timer: 0.0, exec_target: -1, exec_phase: 0, air_combo_count: 0,
+        souls: 0, staff_elem: 2, tex_id: 0, ecs_id: 0u64,
+    }
+    let heroes: Vec<ashen_veil.types.Hero> = Vec.new()
+    heroes.push(h0)
+    let enemies: Vec<ashen_veil.types.Enemy> = Vec.new()
+    // Hound (id 2) flanks off-axis
+    enemies.push(ashen_veil.types.Enemy {
+        id: 2, kind: 2, name: "Hound", x: 50.0, y: 100.0, home_x: 50.0, home_y: 100.0,
+        vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+        hp: 60, max_hp: 60, poise: 40, max_poise: 40, stagger_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+        atk: 12, speed: 120.0, xp_reward: 20, gold_reward: 10, atk_cd: 0.0,
+        telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+        hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+        tint: 0xFFFFFFFFu32, attack_proc: 1, z: 0.0, vz: 0.0,
+        air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0,
+        suspend_timer: 0.0, last_hit_hero: -1,
+        ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+        faction: 1, mutation: 0, heal_cd: 0.0,
+        boss_phase: 1, boss_armor: 0, boss_max_armor: 0, boss_limb_hp: 0, boss_max_limb_hp: 0, boss_weakness: 0,
+        tex_id: 0, frame_size: 64, ecs_id: 0u64,
+    })
+    let gs = ashen_veil.types.GameState {
+        screen: 2, prev_screen: 2, title_cursor: 0, opt_cursor: 0, opt_tab: 0, rebind_slot: -1, active_slot: 1,
+        char_create: ashen_veil.party_gen.default_char_create(), cfg: ashen_veil.config.default_config(),
+        zone: 1, active_hero: 0, heroes,
+        familiar: ashen_veil.types.Familiar { active: false, ttl: 0.0, orbit_angle: 0.0, x: 0.0, y: 0.0, fire_cd: 0.0 },
+        enemies, npcs: Vec.new(), realm_npcs: Vec.new(),
+        projectiles: Vec.new(), particles: Vec.new(), vfx: Vec.new(),
+        dummy: ashen_veil.types.TrainingDummy { x: 0.0, y: 0.0, hits: 0, total_dmg: 0, dps_timer: 0.0, dps_value: 0, hurt_timer: 0.0, strike_back: false, atk_cd: 0.0, telegraph: 0.0 },
+        selected_spell: 0, wheel_open: false, wheel_hold_time: 0.0,
+        texts: Vec.new(), drops: Vec.new(),
+        inv: ashen_veil.types.Inventory { gold: 0, ash_shards: 0, hp_potions: 1, mp_potions: 1, ash_bombs: 1, elixirs: 1, bag: Vec.new(), next_item_id: 1 },
+        quest: ashen_veil.types.QuestState { status: 0, kills: 0, boss_slain: false },
+        ui_mode: 0, oot_page: 0, oot_cursor: 0, oot_hero_idx: 0, oot_ring_slot: 0,
+        equip_msg: "", bestiary_cursor: 0, map_cursor: 0, travel_target: 0,
+        dialogue_speaker: "", dialogue_line1: "", dialogue_line2: "", shop_cursor: 0,
+        banner_text: "", banner_timer: 0.0, sound_cue_text: "", sound_cue_timer: 0.0,
+        cam_x: 0.0, cam_y: 0.0, shake_timer: 0.0, shake_mag: 0.0, hit_stop: 0.0, parry_flash: 0.0,
+        slowmo_timer: 0.0, slowmo_scale: 1.0, perfect_dodge_cd: 0.0,
+        trails: Vec.new(), decals: Vec.new(),
+        bond_xp: 0, bond_rank: 1, tag_cd: 0.0, assist_cd: 0.0, rescue_cd: 0.0,
+        combo_transfer_count: 0, dual_ult_timer: 0.0, dual_ult_phase: 0, dual_ult_kind: 0, dual_ult_x: 0.0, dual_ult_y: 0.0,
+        time_of_day: 0.30, weather_kind: 0,
+        resonance: 0.0, companion_stance: 0, lock_target: -1,
+        realm_map_revealed: Vec.filled<bool>(20, false), bestiary_kills: Vec.filled<i32>(6, 0),
+        clock: 0.0, playtime: 0.0, rng_state: 1u32,
+        boss_engaged: false, boss_summoned_add: false, hazard_cd: 0.0,
+        realm_discovered: Vec.filled<bool>(20, false), realm_boss_slain: Vec.filled<bool>(20, false),
+        realm_gate_open: Vec.filled<bool>(20, false), realm_secret_open: Vec.filled<bool>(20, false),
+        realm_bounty_claimed: Vec.filled<bool>(20, false), realm_cleared: Vec.filled<bool>(20, false),
+        ecs_active_count: 0, crypt_floor: 0, deepest_crypt: 0,
+        seal_ash: false, seal_blood: false, seal_void: false,
+        faction: 0, forge_tier: 1, apothecary_tier: 1, ng_plus: 0, jukebox_track: -1,
+        ng_plus_requested: false, return_to_title: false, quit_requested: false,
+        show_controls_help: false,
+        town_station: -1, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
+        church_blessing: 0, research_tier: 0, familiar_species: 0, familiar_rank: 1,
+        bounty_claimed: Vec.filled<bool>(4, false), npc_affinity: Vec.filled<i32>(6, 10),
+        fish_caught: 0, house_rested: false,
+        noise_x: 0.0, noise_y: 0.0, noise_radius: 0.0, noise_timer: 0.0,
+        traversal_unlocks: 23, active_relic: 0, jump_count: 0, air_dash_used: false,
+        gliding: false, grapple_timer: 0.0, grapple_tx: 0.0, grapple_ty: 0.0,
+        spirit_timer: 0.0, dive_timer: 0.0, morph_timer: 0.0, relic_cd: 0.0,
+        realm_mech_timer: 0.0, realm_mech_state: 0, realm_meter: 100.0, realm_hazard_x: 0.0, realm_hazard_y: 0.0,
+        skill_points: 2, skill_tree: Vec.filled<i32>(4, 0), weapon_mastery_xp: Vec.filled<i32>(10, 0),
+        hero_runes: Vec.filled<i32>(2, 0), hero_tier3: Vec.filled<i32>(2, 0), build_cursor: 0, build_msg: "",
+        moral_alignment: 0, story_choices: Vec.filled<i32>(3, 0), companion_quest_stage: 0, lore_found: 0,
+        banter_speaker: 0, banter_text: "", banter_timer: 0.0, banter_cd: 8.0,
+        story_scene_id: 0, story_cursor: 0, realm_corrupted: Vec.filled<bool>(20, false),
+    }
+    let tgt = compute_tactical_target(gs, 0u64, 200.0, 100.0)
+    assert tgt.1 != 100.0
+}

@@ -1,0 +1,419 @@
+namespace ashen_veil.traversal
+
+// ---------------------------------------------------------------------------
+// 11 Permanent Metroidvania Traversal Abilities (Bitmask + Progression)
+// ---------------------------------------------------------------------------
+// Bits:
+//   0 = Double Jump (1)          6 = Swimming & Diving (64)
+//   1 = Air Dash (2)             7 = Spirit Walking (128)
+//   2 = Gliding (4)              8 = Shadow Teleportation (256)
+//   3 = Boulder Breaking (8)     9 = Time Manipulation (512)
+//   4 = Grappling Hook (16)     10 = Creature Transformation (1024)
+//   5 = Wall Climbing (32)
+
+pub fn ability_bit(idx: i32) -> i32 {
+    if idx == 0 { 1 }
+    else if idx == 1 { 2 }
+    else if idx == 2 { 4 }
+    else if idx == 3 { 8 }
+    else if idx == 4 { 16 }
+    else if idx == 5 { 32 }
+    else if idx == 6 { 64 }
+    else if idx == 7 { 128 }
+    else if idx == 8 { 256 }
+    else if idx == 9 { 512 }
+    else if idx == 10 { 1024 }
+    else { 0 }
+}
+
+pub fn has_ability(mask: i32, idx: i32) -> bool {
+    let b = ability_bit(idx)
+    b > 0 && (mask & b) != 0
+}
+
+pub fn count_unlocked_abilities(mask: i32) -> i32 {
+    let c: i32 = 0
+    let i: i32 = 0
+    while i <= 10 {
+        if has_ability(mask, i) { c = c + 1 }
+        i = i + 1
+    }
+    c
+}
+
+pub fn ability_name(idx: i32) -> str {
+    if idx == 0 { "Double Jump" }
+    else if idx == 1 { "Air Dash" }
+    else if idx == 2 { "Veil Gliding" }
+    else if idx == 3 { "Boulder Break" }
+    else if idx == 4 { "Grappling Hook" }
+    else if idx == 5 { "Wall Climb" }
+    else if idx == 6 { "Swim & Dive" }
+    else if idx == 7 { "Spirit Walk" }
+    else if idx == 8 { "Shadow Blink" }
+    else if idx == 9 { "Time Field" }
+    else if idx == 10 { "Creature Morph" }
+    else { "Unknown" }
+}
+
+pub fn active_relic_ability_idx(slot: i32) -> i32 {
+    if slot == 0 { 4 }       // Grappling Hook
+    else if slot == 1 { 3 }  // Boulder Break
+    else if slot == 2 { 6 }  // Swim & Dive
+    else if slot == 3 { 7 }  // Spirit Walk
+    else if slot == 4 { 8 }  // Shadow Blink
+    else if slot == 5 { 9 }  // Time Field
+    else { 10 }              // Creature Morph
+}
+
+pub fn active_relic_name(slot: i32) -> str {
+    ability_name(active_relic_ability_idx(slot))
+}
+
+pub fn compute_unlock_mask_for_liberated(liberated: i32) -> i32 {
+    let mask = 23 // Base: Double Jump + Air Dash + Gliding + Grappling Hook
+    if liberated >= 1 { mask = mask | 8 }
+    if liberated >= 2 { mask = mask | 32 }
+    if liberated >= 3 { mask = mask | 64 }
+    if liberated >= 4 { mask = mask | 128 }
+    if liberated >= 5 { mask = mask | 256 }
+    if liberated >= 6 { mask = mask | 512 }
+    if liberated >= 7 { mask = mask | 1024 }
+    mask
+}
+
+pub fn sync_traversal_unlocks(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    let lib = ashen_veil.sanctuary.count_liberated_realms(gs)
+    let expected = gs.traversal_unlocks | compute_unlock_mask_for_liberated(lib)
+    if expected != gs.traversal_unlocks {
+        let diff = expected ^ gs.traversal_unlocks
+        let new_idx: i32 = 3
+        let i: i32 = 0
+        while i <= 10 {
+            if (diff & ability_bit(i)) != 0 {
+                new_idx = i
+                break
+            }
+            i = i + 1
+        }
+        gs.traversal_unlocks = expected
+        gs.banner_text = "VEIL RELIC UNLOCKED: ${ability_name(new_idx)}! Revisit earlier realms!"
+        gs.banner_timer = 4.0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    }
+}
+
+pub fn cycle_active_relic(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    let start = gs.active_relic
+    let step: i32 = 1
+    while step <= 7 {
+        let cand = (start + step) % 7
+        if has_ability(gs.traversal_unlocks, active_relic_ability_idx(cand)) {
+            gs.active_relic = cand
+            let act = gs.active_hero.to_u64()
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "RELIC: ${active_relic_name(cand)}", 0x88EEFFFFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            return
+        }
+        step = step + 1
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Live Traversal Input, Physics & Active Veil Relic Execution
+// ---------------------------------------------------------------------------
+
+pub fn update_traversal(
+    mut gs: ashen_veil.types.GameState,
+    mut m: ashen_veil.world.ZoneMap,
+    dt: f32,
+    ix: f32,
+    iy: f32
+) needs { ashen_veil.rl.Rl } {
+    let act = gs.active_hero.to_u64()
+    if act >= gs.heroes.len() || gs.heroes[act].hp <= 0 { return }
+
+    if gs.relic_cd > 0.0 { gs.relic_cd = gs.relic_cd - dt; if gs.relic_cd < 0.0 { gs.relic_cd = 0.0 } }
+    if gs.spirit_timer > 0.0 { gs.spirit_timer = gs.spirit_timer - dt; if gs.spirit_timer < 0.0 { gs.spirit_timer = 0.0 } }
+    if gs.dive_timer > 0.0 { gs.dive_timer = gs.dive_timer - dt; if gs.dive_timer < 0.0 { gs.dive_timer = 0.0 } }
+    if gs.morph_timer > 0.0 { gs.morph_timer = gs.morph_timer - dt; if gs.morph_timer < 0.0 { gs.morph_timer = 0.0 } }
+
+    // Reset airborne traversal charges on landing
+    if gs.heroes[act].z <= 0.0 {
+        gs.jump_count = 0
+        gs.air_dash_used = false
+        gs.gliding = false
+    }
+
+    // Active Grappling Hook Zip Travel
+    if gs.grapple_timer > 0.0 {
+        gs.grapple_timer = gs.grapple_timer - dt
+        let gx = gs.grapple_tx - gs.heroes[act].x
+        let gy = gs.grapple_ty - gs.heroes[act].y
+        let gd = ashen_veil.types.sqrt_f32(gx * gx + gy * gy)
+        if gd <= 16.0 || gs.grapple_timer <= 0.0 {
+            gs.grapple_timer = 0.0
+            gs.heroes[act].z = 0.0
+        } else {
+            let step = 560.0 * dt
+            if step > gd { step = gd }
+            gs.heroes[act].x = gs.heroes[act].x + (gx / gd) * step
+            gs.heroes[act].y = gs.heroes[act].y + (gy / gd) * step
+            gs.heroes[act].z = 16.0
+        }
+        return
+    }
+
+    let mask = gs.traversal_unlocks
+
+    // Double Jump & Veil Gliding (Z key)
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_z()) != 0 {
+        if gs.jump_count == 0 {
+            gs.jump_count = 1
+            gs.heroes[act].vz = 320.0
+            if gs.heroes[act].z < 4.0 { gs.heroes[act].z = 4.0 }
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 8, 0xD2D8EEFFu32, 65.0)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
+        } else if gs.jump_count == 1 && has_ability(mask, 0) {
+            gs.jump_count = 2
+            gs.heroes[act].vz = 295.0
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y - gs.heroes[act].z, 14, 0x66EEFFFFu32, 95.0)
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - gs.heroes[act].z - 38.0, "DOUBLE JUMP!", 0x66EEFFFFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
+        }
+    }
+
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_z()) != 0 && gs.heroes[act].z > 8.0 && gs.heroes[act].vz < -20.0 && has_ability(mask, 2) {
+        gs.gliding = true
+        if gs.heroes[act].vz < -70.0 { gs.heroes[act].vz = -70.0 }
+        let gpos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, ix * 35.0 * dt, iy * 35.0 * dt, 13.0)
+        gs.heroes[act].x = gpos.0
+        gs.heroes[act].y = gpos.1
+    } else {
+        gs.gliding = false
+    }
+
+    // Wall Climbing Vault over 1-tile barriers (passive when Wall Climb unlocked + hold Z)
+    if has_ability(mask, 5) && ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_z()) != 0 && (ix != 0.0 || iy != 0.0) {
+        let hx = gs.heroes[act].x
+        let hy = gs.heroes[act].y
+        if !m.can_stand(hx + ix * 18.0, hy + iy * 18.0, 13.0) && m.can_stand(hx + ix * 68.0, hy + iy * 68.0, 13.0) {
+            gs.heroes[act].x = hx + ix * 68.0
+            gs.heroes[act].y = hy + iy * 68.0
+            gs.heroes[act].z = 26.0
+            gs.heroes[act].vz = 160.0
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 42.0, "WALL VAULT!", 0xFFE699FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
+        }
+    }
+
+    // Spirit Walking phases cleanly through locked gates ('g' = 103)
+    if gs.spirit_timer > 0.0 && (ix != 0.0 || iy != 0.0) {
+        let ts = ashen_veil.world.tile_size()
+        let hx = gs.heroes[act].x
+        let hy = gs.heroes[act].y
+        let front_ch = m.tile_at(((hx + ix * 22.0) / ts).to_i32(), ((hy + iy * 22.0) / ts).to_i32())
+        if front_ch == 103u8 && m.can_stand(hx + ix * 58.0, hy + iy * 58.0, 12.0) {
+            gs.heroes[act].x = hx + ix * 58.0
+            gs.heroes[act].y = hy + iy * 58.0
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 40.0, "PHASED GATE!", 0x66EEFFFFu32)
+        }
+    }
+
+    // Creature Transformation contact slash
+    if gs.morph_timer > 0.0 {
+        let hx = gs.heroes[act].x
+        let hy = gs.heroes[act].y
+        ashen_veil.combat.handle_destructibles_at(mut gs, mut m, hx, hy, 34.0, true)
+        let ei: u64 = 0
+        while ei < gs.enemies.len() {
+            if gs.enemies[ei].alive && gs.enemies[ei].hurt_timer <= 0.0 {
+                let dx = gs.enemies[ei].x - hx
+                let dy = gs.enemies[ei].y - hy
+                if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 38.0 {
+                    let mdmg = 14 + gs.heroes[act].level * 2
+                    ashen_veil.combat.damage_enemy_ext(mut gs, ei, mdmg, gs.heroes[act].aim_x, gs.heroes[act].aim_y, 160.0, 0.0, 20, 1, 0.015, 2.5, 0.25)
+                }
+            }
+            ei = ei + 1
+        }
+    }
+
+    // Cycle active Veil Relic (C key)
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_c()) != 0 {
+        cycle_active_relic(mut gs)
+    }
+
+    // Trigger active Veil Relic (V key)
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_v()) != 0 && gs.relic_cd <= 0.0 {
+        activate_relic(mut gs, mut m, act)
+    }
+}
+
+fn activate_relic(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap, act: u64) needs { ashen_veil.rl.Rl } {
+    let slot = gs.active_relic
+    let ab_idx = active_relic_ability_idx(slot)
+    if !has_ability(gs.traversal_unlocks, ab_idx) { return }
+    let hx = gs.heroes[act].x
+    let hy = gs.heroes[act].y
+    let ax = gs.heroes[act].aim_x
+    let ay = gs.heroes[act].aim_y
+
+    if slot == 0 {
+        // Grappling Hook: zip to enemy or furthest open point along aim line
+        let best_tx = hx
+        let best_ty = hy
+        let hit_enemy: i32 = -1
+        let d_step: f32 = 40.0
+        while d_step <= 240.0 {
+            let px = hx + ax * d_step
+            let py = hy + ay * d_step
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive {
+                    let edx = gs.enemies[ei].x - px
+                    let edy = gs.enemies[ei].y - py
+                    if ashen_veil.types.sqrt_f32(edx * edx + edy * edy) < 36.0 {
+                        best_tx = gs.enemies[ei].x - ax * 26.0
+                        best_ty = gs.enemies[ei].y - ay * 26.0
+                        hit_enemy = ei.to_i32()
+                        break
+                    }
+                }
+                ei = ei + 1
+            }
+            if hit_enemy >= 0 { break }
+            if m.can_stand(px, py, 12.0) {
+                best_tx = px
+                best_ty = py
+            }
+            d_step = d_step + 24.0
+        }
+        gs.grapple_tx = best_tx
+        gs.grapple_ty = best_ty
+        gs.grapple_timer = 0.36
+        gs.relic_cd = 1.6
+        if hit_enemy >= 0 {
+            gs.enemies[hit_enemy.to_u64()].poise = gs.enemies[hit_enemy.to_u64()].poise - 18
+        }
+        ashen_veil.combat.add_text(mut gs, hx, hy - 44.0, "GRAPPLE!", 0xFFE666FFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_chain())
+    } else if slot == 1 {
+        // Boulder Breaking Charge
+        let pos = ashen_veil.combat.move_with_collision(m, hx, hy, ax * 96.0, ay * 96.0, 13.0)
+        gs.heroes[act].x = pos.0
+        gs.heroes[act].y = pos.1
+        let sec = m.break_secret_near(pos.0 + ax * 24.0, pos.1 + ay * 24.0)
+        if sec.0 {
+            ashen_veil.combat.add_text(mut gs, sec.1, sec.2 - 24.0, "SECRET WALL SHATTERED!", 0xFFE666FFu32)
+        }
+        ashen_veil.combat.handle_destructibles_at(mut gs, mut m, pos.0, pos.1, 68.0, true)
+        ashen_veil.combat.add_decal(mut gs, pos.0, pos.1, 38.0, 0, 7.0)
+        ashen_veil.combat.trigger_shake(mut gs, 0.22, 7.0)
+        let bdmg = 24 + gs.heroes[act].total_atk()
+        let ei: u64 = 0
+        while ei < gs.enemies.len() {
+            if gs.enemies[ei].alive {
+                let dx = gs.enemies[ei].x - pos.0
+                let dy = gs.enemies[ei].y - pos.1
+                if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 68.0 {
+                    ashen_veil.combat.damage_enemy_ext(mut gs, ei, bdmg, ax, ay, 240.0, 0.0, 45, 0, 0.04, 5.5, 0.55)
+                }
+            }
+            ei = ei + 1
+        }
+        gs.relic_cd = 2.0
+        ashen_veil.combat.add_text(mut gs, pos.0, pos.1 - 44.0, "BOULDER BREAKER!", 0xFF9944FFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+    } else if slot == 2 {
+        // Swimming & Diving
+        gs.dive_timer = 2.2
+        gs.heroes[act].invuln_timer = 0.65
+        gs.relic_cd = 3.0
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 18, 0x55BBFFFFu32, 110.0)
+        ashen_veil.combat.add_text(mut gs, hx, hy - 44.0, "VEIL DIVE!", 0x66CCFFFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ice())
+    } else if slot == 3 {
+        // Spirit Walking
+        gs.spirit_timer = 3.0
+        gs.heroes[act].invuln_timer = 0.40
+        gs.relic_cd = 5.0
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 20, 0x77EEFFFFu32, 120.0)
+        ashen_veil.combat.add_text(mut gs, hx, hy - 44.0, "SPIRIT WALK!", 0x77EEFFFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+    } else if slot == 4 {
+        // Shadow Teleportation (blinks straight across walls/gates/hazards!)
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 16, 0xAA44FFFFu32, 110.0)
+        let d_blink: f32 = 155.0
+        while d_blink >= 40.0 {
+            let bx = hx + ax * d_blink
+            let by = hy + ay * d_blink
+            if m.can_stand(bx, by, 13.0) {
+                gs.heroes[act].x = bx
+                gs.heroes[act].y = by
+                break
+            }
+            d_blink = d_blink - 22.0
+        }
+        gs.heroes[act].invuln_timer = 0.25
+        gs.relic_cd = 2.8
+        ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 18, 0xCC66FFFFu32, 120.0)
+        ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "SHADOW BLINK!", 0xCC66FFFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
+    } else if slot == 5 {
+        // Time Manipulation
+        gs.slowmo_timer = 3.2
+        gs.slowmo_scale = 0.28
+        gs.relic_cd = 8.0
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 24, 0x88DDFFFFu32, 150.0)
+        ashen_veil.combat.add_text(mut gs, hx, hy - 46.0, "CHRONOS FIELD!", 0x88EEFFFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+    } else {
+        // Creature Transformation (Shadow Wolf Form)
+        gs.morph_timer = 6.0
+        gs.heroes[act].vz = 140.0
+        gs.relic_cd = 9.0
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 22, 0xFF44AAFFu32, 145.0)
+        ashen_veil.combat.add_text(mut gs, hx, hy - 46.0, "SHADOW WOLF FORM!", 0xFF66BBFFu32)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_boss_roar())
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Unit Tests
+// ---------------------------------------------------------------------------
+
+test "traversal bitmask and unlock progression" {
+    let base = compute_unlock_mask_for_liberated(0)
+    assert count_unlocked_abilities(base) == 4
+    assert has_ability(base, 0)
+    assert has_ability(base, 1)
+    assert has_ability(base, 2)
+    assert has_ability(base, 4)
+    assert !has_ability(base, 3)
+
+    let m3 = compute_unlock_mask_for_liberated(3)
+    assert has_ability(m3, 3)
+    assert has_ability(m3, 5)
+    assert has_ability(m3, 6)
+    assert count_unlocked_abilities(m3) == 7
+
+    let full = compute_unlock_mask_for_liberated(7)
+    assert count_unlocked_abilities(full) == 11
+}
+
+test "active relic mapping and names" {
+    assert active_relic_ability_idx(0) == 4
+    assert active_relic_name(0) == "Grappling Hook"
+    assert active_relic_name(1) == "Boulder Break"
+    assert active_relic_name(4) == "Shadow Blink"
+    assert active_relic_name(6) == "Creature Morph"
+}
+
+test "all 11 ability names non-empty" {
+    let i: i32 = 0
+    while i <= 10 {
+        assert ability_name(i).len() > 3u64
+        i = i + 1
+    }
+}
