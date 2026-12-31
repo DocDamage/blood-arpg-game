@@ -13,6 +13,10 @@ pub struct SpriteAssets {
     pub hound: i32
     pub brute: i32
     pub hexer: i32
+    pub hoplite: i32
+    pub corsair: i32
+    pub draugr: i32
+    pub ronin: i32
     pub warden: i32
     pub vespera: i32
     pub sovereign: i32

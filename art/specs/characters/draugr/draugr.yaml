@@ -1,0 +1,32 @@
+spritekiln: 1
+name: draugr
+extends: humanoid
+size: 64
+directions: 4
+palette: gothic
+camera: {pitch: 38, scale: 0.03667, center: [0, 0.95, 0]}
+remove: [use.sword, use.hair, parts.belt]
+
+brief:
+  summary: Frost Draugr, undead northern raider of the Frostbound and Frozen realms in iron helm, bearded axe, round shield, and heavy cloak
+  head: weathered steel helmet over gaunt frost-pale undead face
+  must_keep: [iron helm, bearded axe, round shield, heavy cloak]
+
+materials:
+  skin: {ramp: bone, gamma: 0.82}
+  cloth: {ramp: stone}
+  steel: {ramp: steel, finish: metal}
+  leather: {ramp: cloth, bands: [1, 3]}
+
+use:
+  - {kit: helmet}
+  - {kit: axe}
+  - {kit: shield, with: {shape: 1}}
+  - {kit: cape}
+  - {kit: belt}
+
+review:
+  keep:
+    helm: {parts: [helmet], min_px: 12}
+    axe: {parts: [axe_head], min_px: 6}
+    shield: {parts: [shield_round], min_px: 10}

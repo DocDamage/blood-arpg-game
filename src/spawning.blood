@@ -25,6 +25,16 @@ pub fn biome_enemy_proc(zone: i32) -> i32 {
     else { 1 }                                                    // Bleed/Venom
 }
 
+pub fn biome_melee_tex(zone: i32, is_brute: bool, assets: ashen_veil.types.SpriteAssets) -> i32 {
+    if !is_brute {
+        if zone == 5 || zone == 7 { return assets.hoplite }          // Olympus / Sky Spire
+        else if zone == 8 || zone == 9 { return assets.draugr }      // Frostbound / Frozen
+        else if zone == 12 || zone == 15 { return assets.corsair }   // Pirate Harbor / Steamworks
+        else if zone == 14 || zone == 18 { return assets.ronin }     // Sakura Shrine / Moonfall
+    }
+    if is_brute { assets.brute } else { assets.thrall }
+}
+
 pub fn biome_enemy_name(zone: i32, base_kind: i32) -> str {
     if zone == 2 || zone == 11 || zone == 19 {
         if base_kind == 0 { "Mire Stalker" } else if base_kind == 1 { "Blight Druid" } else { "Briar Hound" }
@@ -88,7 +98,7 @@ pub fn spawn_enemies_from_entities(
                 atk, speed: if is_brute { 70.0 } else { 78.0 }, xp_reward: 35 + floor_scale * 10, gold_reward: 18 + floor_scale * 5,
                 atk_cd: 0.6, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
                 hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
-                tint: btint, attack_proc: bproc, tex_id: if is_brute { assets.brute } else { assets.thrall }, frame_size: 64, ecs_id: eid,
+                tint: btint, attack_proc: bproc, tex_id: biome_melee_tex(zone, is_brute, assets), frame_size: 64, ecs_id: eid,
             })
             next_id = next_id + 1
         } else if ent.kind == "EnemyAcolyte" && !skip_trash {
