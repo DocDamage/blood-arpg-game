@@ -1,0 +1,772 @@
+namespace ashen_veil.spawning
+
+pub fn sprite_for_class(cls: i32, assets: ashen_veil.types.SpriteAssets) -> i32 {
+    if cls == 1 { assets.occultist }
+    else if cls == 2 { assets.reaper }
+    else if cls == 3 { assets.nightblade }
+    else if cls == 4 { assets.inquisitor }
+    else { assets.vanguard }
+}
+
+pub fn biome_enemy_tint(zone: i32) -> u32 {
+    if zone == 2 || zone == 11 || zone == 19 { 0xA8FFBAFFu32 }                 // Marsh / Glade / Sylvan
+    else if zone == 3 || zone == 13 { 0xFF99AAFFu32 }                          // Cathedral / Dread
+    else if zone == 5 || zone == 7 { 0xFFEEAAFFu32 }                           // Olympus / Sky Spire
+    else if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 0xFFB088FFu32 } // Fire / Forge / Volcanic
+    else if zone == 8 || zone == 9 { 0xA8E0FFFFu32 }                           // Frostbound / Glacial
+    else if zone == 14 { 0xFFC0DDFFu32 }                                       // Sakura Shrine
+    else if zone == 18 { 0xC8CCFFFFu32 }                                       // Moonfall Terrace
+    else { 0xFFFFFFFFu32 }
+}
+
+pub fn biome_enemy_proc(zone: i32) -> i32 {
+    if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 2 }  // Burn
+    else if zone == 8 || zone == 9 || zone == 18 { 3 }            // Frost/Void Slow
+    else { 1 }                                                    // Bleed/Venom
+}
+
+pub fn biome_enemy_name(zone: i32, base_kind: i32) -> str {
+    if zone == 2 || zone == 11 || zone == 19 {
+        if base_kind == 0 { "Mire Stalker" } else if base_kind == 1 { "Blight Druid" } else { "Briar Hound" }
+    } else if zone == 3 || zone == 13 {
+        if base_kind == 0 { "Crimson Zealot" } else if base_kind == 1 { "Choir Cantrix" } else { "Dread Fiend" }
+    } else if zone == 4 {
+        if base_kind == 0 { "Crazed Orderly" } else if base_kind == 1 { "Plague Nurse" } else { "Ward Hound" }
+    } else if zone == 5 || zone == 7 {
+        if base_kind == 0 { "Bronze Hoplite" } else if base_kind == 1 { "Aether Oracle" } else { "Gilded Hound" }
+    } else if zone == 6 || zone == 15 || zone == 16 || zone == 17 {
+        if base_kind == 0 { "Cinder Berserker" } else if base_kind == 1 { "Magma Pyromancer" } else { "Slag Hound" }
+    } else if zone == 8 || zone == 9 {
+        if base_kind == 0 { "Frost Draugr" } else if base_kind == 1 { "Rime Seer" } else { "Winter Wolf" }
+    } else if zone == 10 {
+        if base_kind == 0 { "Obsidian Stalker" } else if base_kind == 1 { "Amber Shaman" } else { "Raptor Fiend" }
+    } else if zone == 12 {
+        if base_kind == 0 { "Drowned Corsair" } else if base_kind == 1 { "Brine Hexer" } else { "Bilge Hound" }
+    } else if zone == 14 {
+        if base_kind == 0 { "Oni Ronin" } else if base_kind == 1 { "Kitsune Mystic" } else { "Shrine Wolf" }
+    } else if zone == 18 {
+        if base_kind == 0 { "Lunar Sentinel" } else if base_kind == 1 { "Moon Weaver" } else { "Astral Hound" }
+    } else {
+        if base_kind == 0 { "Hollow Thrall" } else if base_kind == 1 { "Blood Acolyte" } else { "Bone Hound" }
+    }
+}
+
+pub fn spawn_enemies_from_entities(
+    entities: Vec<ashen_veil.ldtk.LdtkEntity>,
+    assets: ashen_veil.types.SpriteAssets,
+    zone: i32,
+    floor_scale: i32,
+    boss_title: str,
+    skip_boss: bool,
+    skip_trash: bool
+) -> Vec<ashen_veil.types.Enemy> needs { ashen_veil.ecs.Ecs } {
+    let list = Vec.new<ashen_veil.types.Enemy>()
+    let next_id: i32 = 1
+    let hp_mult = 100 + floor_scale * 20
+    let atk_bonus = floor_scale * 3
+    let btint = biome_enemy_tint(zone)
+    let bproc = biome_enemy_proc(zone)
+    let thrall_idx: i32 = 0
+    let aco_idx: i32 = 0
+
+    let i: u64 = 0
+    while i < entities.len() {
+        let ent = entities[i]
+        if ent.kind == "EnemyThrall" && !skip_trash {
+            // In outer realms (zone >= 4), promote every 2nd melee enemy to an Armored Brute (kind 4)!
+            let is_brute = zone >= 4 && (thrall_idx % 2 == 1)
+            thrall_idx = thrall_idx + 1
+            let hp = ((if is_brute { 105 } else { 75 }) * hp_mult) / 100
+            let atk = (if is_brute { 18 } else { 14 }) + atk_bonus
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 1, 1, atk, if is_brute { 7 } else { 4 })
+            list.push(ashen_veil.types.Enemy {
+                id: next_id, kind: if is_brute { 4 } else { 0 }, name: biome_enemy_name(zone, 0),
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+                hp, max_hp: hp, poise: if is_brute { 85 } else { 55 }, max_poise: if is_brute { 85 } else { 55 }, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: if is_brute { 70.0 } else { 78.0 }, xp_reward: 35 + floor_scale * 10, gold_reward: 18 + floor_scale * 5,
+                atk_cd: 0.6, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+                tint: btint, attack_proc: bproc, tex_id: if is_brute { assets.brute } else { assets.thrall }, frame_size: 64, ecs_id: eid,
+            })
+            next_id = next_id + 1
+        } else if ent.kind == "EnemyAcolyte" && !skip_trash {
+            // In outer realms (zone >= 2), promote alternating casters to Arcane Hexers (kind 5: 3-bolt spread)!
+            let is_hexer = zone >= 2 && (aco_idx % 2 == 1)
+            aco_idx = aco_idx + 1
+            let hp = ((if is_hexer { 78 } else { 65 }) * hp_mult) / 100
+            let atk = (if is_hexer { 18 } else { 16 }) + atk_bonus
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 1, 1, atk, 3)
+            list.push(ashen_veil.types.Enemy {
+                id: next_id, kind: if is_hexer { 5 } else { 1 }, name: biome_enemy_name(zone, 1),
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 1, anim: 0, anim_time: 0.2,
+                hp, max_hp: hp, poise: 42, max_poise: 42, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: 74.0, xp_reward: 45 + floor_scale * 12, gold_reward: 24 + floor_scale * 6,
+                atk_cd: 1.0, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+                tint: btint, attack_proc: bproc, tex_id: if is_hexer { assets.hexer } else { assets.acolyte }, frame_size: 64, ecs_id: eid,
+            })
+            next_id = next_id + 1
+        } else if ent.kind == "EnemyHound" && !skip_trash {
+            let hp = (60 * hp_mult) / 100
+            let atk = 18 + atk_bonus
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 1, 1, atk, 3)
+            list.push(ashen_veil.types.Enemy {
+                id: next_id, kind: 2, name: biome_enemy_name(zone, 2),
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.1,
+                hp, max_hp: hp, poise: 45, max_poise: 45, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: 122.0, xp_reward: 42 + floor_scale * 12, gold_reward: 22 + floor_scale * 6,
+                atk_cd: 0.8, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
+                tint: btint, attack_proc: bproc, tex_id: assets.hound, frame_size: 64, ecs_id: eid,
+            })
+            next_id = next_id + 1
+        } else if ent.kind == "BossWarden" && !skip_boss {
+            let hp = (360 * hp_mult) / 100
+            let atk = 24 + atk_bonus
+            let is_super = floor_scale >= 10
+            let bname = if is_super { "The Veiled Architect (Superboss)" } else if boss_title.len() > 0 { boss_title.clone() } else { "The Ashen Warden" }
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 2, 1, atk, 10)
+            list.push(ashen_veil.types.Enemy {
+                id: if is_super { 102 } else { 99 }, kind: 3, name: bname,
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+                hp, max_hp: hp, poise: 140, max_poise: 140, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: 92.0, xp_reward: 200 + floor_scale * 60, gold_reward: 150 + floor_scale * 40,
+                atk_cd: 1.4, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: true,
+                tint: btint, attack_proc: bproc, tex_id: if is_super { assets.architect } else { assets.warden }, frame_size: 80, ecs_id: eid,
+            })
+        } else if ent.kind == "BossArchitect" && !skip_boss {
+            let hp = (480 * hp_mult) / 100
+            let atk = 30 + atk_bonus
+            let bname = if boss_title.len() > 0 { boss_title.clone() } else { "The Veiled Architect" }
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 2, 1, atk, 11)
+            list.push(ashen_veil.types.Enemy {
+                id: 102, kind: 3, name: bname,
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+                hp, max_hp: hp, poise: 160, max_poise: 160, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: 100.0, xp_reward: 320 + floor_scale * 60, gold_reward: 260 + floor_scale * 50,
+                atk_cd: 1.15, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: true,
+                tint: btint, attack_proc: bproc, tex_id: assets.architect, frame_size: 80, ecs_id: eid,
+            })
+        } else if ent.kind == "BossVespera" && !skip_boss {
+            let hp = (420 * hp_mult) / 100
+            let atk = 27 + atk_bonus
+            let bname = if boss_title.len() > 0 { boss_title.clone() } else { "Blood Matriarch Vespera" }
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 2, 1, atk, 8)
+            list.push(ashen_veil.types.Enemy {
+                id: 100, kind: 3, name: bname,
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+                hp, max_hp: hp, poise: 130, max_poise: 130, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: 108.0, xp_reward: 260 + floor_scale * 50, gold_reward: 200 + floor_scale * 40,
+                atk_cd: 1.2, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: true,
+                tint: btint, attack_proc: bproc, tex_id: assets.vespera, frame_size: 80, ecs_id: eid,
+            })
+        } else if ent.kind == "BossSovereign" && !skip_boss {
+            let hp = (520 * hp_mult) / 100
+            let atk = 32 + atk_bonus
+            let bname = if boss_title.len() > 0 { boss_title.clone() } else { "The Hollow Sovereign" }
+            let eid = ashen_veil.ecs.Ecs.spawn(ent.x, ent.y, hp, hp, 2, 1, atk, 12)
+            list.push(ashen_veil.types.Enemy {
+                id: 101, kind: 3, name: bname,
+                x: ent.x, y: ent.y, home_x: ent.x, home_y: ent.y,
+                vx: 0.0, vy: 0.0, facing: 0, anim: 0, anim_time: 0.0,
+                hp, max_hp: hp, poise: 170, max_poise: 170, stagger_timer: 0.0,
+                bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0,
+                atk, speed: 98.0, xp_reward: 340 + floor_scale * 60, gold_reward: 280 + floor_scale * 50,
+                atk_cd: 1.15, telegraph: 0.0, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
+                hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: true,
+                tint: btint, attack_proc: bproc, tex_id: assets.sovereign, frame_size: 80, ecs_id: eid,
+            })
+        }
+        i = i + 1
+    }
+    list
+}
+
+pub fn spawn_realm_npcs(zone: i32, entities: Vec<ashen_veil.ldtk.LdtkEntity>, assets: ashen_veil.types.SpriteAssets) -> Vec<ashen_veil.types.Npc> {
+    let out = Vec.new<ashen_veil.types.Npc>()
+    if zone < 1 || zone >= 20 { return out }
+    let i: u64 = 0
+    while i < entities.len() {
+        if entities[i].kind == "NpcWayfarer" {
+            out.push(ashen_veil.types.Npc {
+                id: 100 + zone,
+                name: ashen_veil.world.realm_wayfarer_name(zone),
+                title: "Realm Wayfarer",
+                x: entities[i].x,
+                y: entities[i].y,
+                tex_id: assets.wayfarer,
+            })
+        }
+        i = i + 1
+    }
+    out
+}
+
+pub fn despawn_enemy_ecs(enemies: Vec<ashen_veil.types.Enemy>) needs { ashen_veil.ecs.Ecs } {
+    let i: u64 = 0
+    while i < enemies.len() {
+        if enemies[i].ecs_id != 0u64 { ashen_veil.ecs.Ecs.despawn(enemies[i].ecs_id) }
+        i = i + 1
+    }
+}
+
+pub fn sync_flecs_world(mut gs: ashen_veil.types.GameState, dt: f32) needs { ashen_veil.ecs.Ecs } {
+    let hi: u64 = 0
+    while hi < gs.heroes.len() {
+        let h = gs.heroes[hi]
+        if h.ecs_id != 0u64 {
+            ashen_veil.ecs.Ecs.sync_pos(h.ecs_id, h.x, h.y)
+            ashen_veil.ecs.Ecs.sync_health(h.ecs_id, h.hp, h.eff_max_hp(), if h.hp > 0 { 1 } else { 0 })
+        }
+        hi = hi + 1
+    }
+    let ei: u64 = 0
+    while ei < gs.enemies.len() {
+        let e = gs.enemies[ei]
+        if e.ecs_id != 0u64 {
+            ashen_veil.ecs.Ecs.sync_pos(e.ecs_id, e.x, e.y)
+            ashen_veil.ecs.Ecs.sync_health(e.ecs_id, e.hp, e.max_hp, if e.alive { 1 } else { 0 })
+        }
+        ei = ei + 1
+    }
+    ashen_veil.ecs.Ecs.progress(dt)
+    gs.ecs_active_count = ashen_veil.ecs.Ecs.count_active()
+}
+
+pub fn build_hero_from_choice(id: i32, name: str, race: i32, cls: i32, subjob: i32, x: f32, y: f32, lo: ashen_veil.gear.HeroLoadout, assets: ashen_veil.types.SpriteAssets) -> ashen_veil.types.Hero needs { ashen_veil.ecs.Ecs } {
+    let mhp = 120 + ashen_veil.party_gen.race_hp_bonus(race) + (if cls == 0 || cls == 4 { 20 } else { 0 })
+    let mmp = 60 + ashen_veil.party_gen.race_mp_bonus(race) + (if cls == 1 { 30 } else { 0 })
+    let batk = 14 + ashen_veil.party_gen.race_atk_bonus(race) + (if cls != 1 { 4 } else { 0 })
+    let bdef = 6 + ashen_veil.party_gen.race_def_bonus(race)
+    let bmag = 8 + ashen_veil.party_gen.race_mag_bonus(race) + (if cls == 1 { 10 } else { 0 })
+    let eid = ashen_veil.ecs.Ecs.spawn(x, y, mhp, mhp, 0, 0, batk, bdef)
+
+    ashen_veil.types.Hero {
+        id, name: name.clone(), race, class_id: cls, subjob, promo_branch: 0,
+        x, y, facing: 2, anim: 0, anim_time: 0.0,
+        hp: mhp, max_hp: mhp, mp: mmp, max_mp: mmp, level: 1, xp: 0, next_xp: 80,
+        base_atk: batk, base_def: bdef, base_mag: bmag,
+        bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
+        active_proc: 0, set_bonus_desc: "None", loadout: lo.clone(),
+        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 1.0, dodge_buff_timer: 0.0,
+        guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
+        tex_id: sprite_for_class(cls, assets), ecs_id: eid,
+    }
+}
+
+pub fn despawn_hero_ecs(heroes: Vec<ashen_veil.types.Hero>) needs { ashen_veil.ecs.Ecs } {
+    let i: u64 = 0
+    while i < heroes.len() {
+        if heroes[i].ecs_id != 0u64 { ashen_veil.ecs.Ecs.despawn(heroes[i].ecs_id) }
+        i = i + 1
+    }
+}
+
+pub fn build_hero_from_save(id: i32, sh: ashen_veil.saves.SavedHero, x: f32, y: f32, assets: ashen_veil.types.SpriteAssets) -> ashen_veil.types.Hero needs { ashen_veil.ecs.Ecs } {
+    let eid = ashen_veil.ecs.Ecs.spawn(x, y, sh.hp, sh.max_hp, 0, 0, sh.base_atk, sh.base_def)
+    ashen_veil.types.Hero {
+        id, name: sh.name.clone(), race: sh.race, class_id: sh.class_id, subjob: sh.subjob, promo_branch: sh.promo_branch,
+        x, y, facing: 2, anim: 0, anim_time: 0.0,
+        hp: sh.hp, max_hp: sh.max_hp, mp: sh.mp, max_mp: sh.max_mp,
+        level: sh.level, xp: sh.xp, next_xp: sh.next_xp,
+        base_atk: sh.base_atk, base_def: sh.base_def, base_mag: sh.base_mag,
+        bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
+        active_proc: 0, set_bonus_desc: "None", loadout: sh.loadout.clone(),
+        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 1.0, dodge_buff_timer: 0.0,
+        guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
+        bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
+        tex_id: sprite_for_class(sh.class_id, assets), ecs_id: eid,
+    }
+}
+
+pub fn save_current_game(gs: ashen_veil.types.GameState, realm_maps: Vec<ashen_veil.world.ZoneMap>) -> bool needs { std.sys.Fs } {
+    let h0 = gs.heroes[0]
+    let h1 = gs.heroes[1]
+    let chests = Vec.new<bool>()
+    let ci: u64 = 0
+    while ci < realm_maps.len() {
+        chests.push(realm_maps[ci].chest_opened)
+        ci = ci + 1
+    }
+    let sd = ashen_veil.saves.SaveData {
+        slot: gs.active_slot,
+        zone: gs.zone,
+        gold: gs.inv.gold,
+        ash_shards: gs.inv.ash_shards,
+        hp_potions: gs.inv.hp_potions,
+        mp_potions: gs.inv.mp_potions,
+        ash_bombs: gs.inv.ash_bombs,
+        elixirs: gs.inv.elixirs,
+        quest_status: gs.quest.status,
+        quest_kills: gs.quest.kills,
+        boss_slain: gs.quest.boss_slain,
+        realm_map_revealed: gs.realm_map_revealed.clone(),
+        crypt_floor: gs.crypt_floor,
+        deepest_crypt: gs.deepest_crypt,
+        seal_ash: gs.seal_ash,
+        seal_blood: gs.seal_blood,
+        seal_void: gs.seal_void,
+        faction: gs.faction,
+        forge_tier: gs.forge_tier,
+        apothecary_tier: gs.apothecary_tier,
+        ng_plus: gs.ng_plus,
+        companion_stance: gs.companion_stance,
+        next_item_id: gs.inv.next_item_id,
+        bestiary_kills: gs.bestiary_kills.clone(),
+        opened_chests: chests,
+        realm_discovered: gs.realm_discovered.clone(),
+        realm_boss_slain: gs.realm_boss_slain.clone(),
+        realm_gate_open: gs.realm_gate_open.clone(),
+        realm_secret_open: gs.realm_secret_open.clone(),
+        realm_bounty_claimed: gs.realm_bounty_claimed.clone(),
+        realm_cleared: gs.realm_cleared.clone(),
+        playtime_sec: gs.playtime.to_i32(),
+        difficulty: gs.cfg.difficulty,
+        h0: ashen_veil.saves.SavedHero {
+            name: h0.name.clone(), race: h0.race, class_id: h0.class_id, subjob: h0.subjob, promo_branch: h0.promo_branch,
+            level: h0.level, xp: h0.xp, next_xp: h0.next_xp, hp: h0.hp, max_hp: h0.max_hp, mp: h0.mp, max_mp: h0.max_mp,
+            base_atk: h0.base_atk, base_def: h0.base_def, base_mag: h0.base_mag, loadout: h0.loadout.clone(),
+        },
+        h1: ashen_veil.saves.SavedHero {
+            name: h1.name.clone(), race: h1.race, class_id: h1.class_id, subjob: h1.subjob, promo_branch: h1.promo_branch,
+            level: h1.level, xp: h1.xp, next_xp: h1.next_xp, hp: h1.hp, max_hp: h1.max_hp, mp: h1.mp, max_mp: h1.max_mp,
+            base_atk: h1.base_atk, base_def: h1.base_def, base_mag: h1.base_mag, loadout: h1.loadout.clone(),
+        },
+        bag: gs.inv.bag.clone(),
+    }
+    ashen_veil.saves.write_save(sd)
+}
+
+pub fn load_save_into_state(
+    mut gs: ashen_veil.types.GameState,
+    sd: ashen_veil.saves.SaveData,
+    mut realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    base_realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    realm_ents: Vec<Vec<ashen_veil.ldtk.LdtkEntity>>,
+    realm_boss_titles: Vec<str>,
+    assets: ashen_veil.types.SpriteAssets,
+    mut crypt_map: ashen_veil.world.ZoneMap
+) needs { ashen_veil.ecs.Ecs, ashen_veil.rl.Rl } {
+    gs.active_slot = sd.slot
+    gs.inv.gold = sd.gold
+    gs.inv.ash_shards = sd.ash_shards
+    gs.inv.hp_potions = sd.hp_potions
+    gs.inv.mp_potions = sd.mp_potions
+    gs.inv.ash_bombs = sd.ash_bombs
+    gs.inv.elixirs = sd.elixirs
+    gs.inv.bag = sd.bag.clone()
+    gs.inv.next_item_id = if sd.next_item_id > 20 { sd.next_item_id } else { 20 + sd.bag.len().to_i32() }
+
+    gs.quest.status = sd.quest_status
+    gs.quest.kills = sd.quest_kills
+    gs.quest.boss_slain = sd.boss_slain
+    gs.crypt_floor = sd.crypt_floor
+    gs.deepest_crypt = sd.deepest_crypt
+    gs.seal_ash = sd.seal_ash
+    gs.seal_blood = sd.seal_blood
+    gs.seal_void = sd.seal_void
+    gs.faction = sd.faction
+    gs.forge_tier = if sd.forge_tier >= 1 && sd.forge_tier <= 3 { sd.forge_tier } else { 1 }
+    gs.apothecary_tier = if sd.apothecary_tier >= 1 && sd.apothecary_tier <= 3 { sd.apothecary_tier } else { 1 }
+    gs.ng_plus = sd.ng_plus
+    gs.companion_stance = sd.companion_stance
+    gs.playtime = sd.playtime_sec.to_f32()
+    gs.cfg.difficulty = sd.difficulty
+
+    let bk = Vec.filled<i32>(6, 0)
+    let bi: u64 = 0
+    while bi < 6 && bi < sd.bestiary_kills.len() {
+        bk[bi] = sd.bestiary_kills[bi]
+        bi = bi + 1
+    }
+    gs.bestiary_kills = move bk
+
+    let rm_rev = Vec.filled<bool>(20, false)
+    rm_rev[0] = true
+    let ri_m: u64 = 0
+    while ri_m < 20 && ri_m < sd.realm_map_revealed.len() {
+        rm_rev[ri_m] = sd.realm_map_revealed[ri_m]
+        ri_m = ri_m + 1
+    }
+    gs.realm_map_revealed = move rm_rev
+
+    // Restore pristine map tiles before re-applying saved chests/gates/secrets
+    let ci: u64 = 0
+    while ci < realm_maps.len() {
+        if ci < base_realm_maps.len() { realm_maps[ci] = base_realm_maps[ci].clone() }
+        if ci < sd.opened_chests.len() { realm_maps[ci].chest_opened = sd.opened_chests[ci] }
+        if ci < sd.realm_discovered.len() { gs.realm_discovered[ci] = sd.realm_discovered[ci] }
+        if ci < sd.realm_boss_slain.len() { gs.realm_boss_slain[ci] = sd.realm_boss_slain[ci] }
+        if ci < sd.realm_gate_open.len() {
+            gs.realm_gate_open[ci] = sd.realm_gate_open[ci]
+            if sd.realm_gate_open[ci] {
+                let rm = realm_maps[ci].clone()
+                let _ = rm.unlock_gates()
+                realm_maps[ci] = rm
+            }
+        }
+        if ci < sd.realm_secret_open.len() {
+            gs.realm_secret_open[ci] = sd.realm_secret_open[ci]
+            if sd.realm_secret_open[ci] {
+                let rm = realm_maps[ci].clone()
+                let _ = rm.open_secret_walls()
+                realm_maps[ci] = rm
+            }
+        }
+        if ci < sd.realm_bounty_claimed.len() { gs.realm_bounty_claimed[ci] = sd.realm_bounty_claimed[ci] }
+        if ci < sd.realm_cleared.len() { gs.realm_cleared[ci] = sd.realm_cleared[ci] }
+        ci = ci + 1
+    }
+
+    despawn_hero_ecs(gs.heroes.clone())
+    let sp0 = find_hero_spawn(realm_ents[0].clone())
+    let new_heroes = Vec.new<ashen_veil.types.Hero>()
+    new_heroes.push(build_hero_from_save(0, sd.h0.clone(), sp0.0, sp0.1, assets))
+    new_heroes.push(build_hero_from_save(1, sd.h1.clone(), sp0.0 - 44.0, sp0.1 + 14.0, assets))
+    gs.heroes = move new_heroes
+    gs.active_hero = 0
+    ashen_veil.combat.apply_equipment_bonuses(mut gs)
+    // Restore saved HP/MP clamped to effective max (ensure alive hero if corrupted 0)
+    gs.heroes[0].hp = if sd.h0.hp > gs.heroes[0].eff_max_hp() { gs.heroes[0].eff_max_hp() } else { sd.h0.hp }
+    gs.heroes[0].mp = if sd.h0.mp > gs.heroes[0].eff_max_mp() { gs.heroes[0].eff_max_mp() } else { sd.h0.mp }
+    gs.heroes[1].hp = if sd.h1.hp > gs.heroes[1].eff_max_hp() { gs.heroes[1].eff_max_hp() } else { sd.h1.hp }
+    gs.heroes[1].mp = if sd.h1.mp > gs.heroes[1].eff_max_mp() { gs.heroes[1].eff_max_mp() } else { sd.h1.mp }
+    if gs.heroes[0].hp <= 0 && gs.heroes[1].hp <= 0 {
+        gs.heroes[0].hp = gs.heroes[0].eff_max_hp()
+    } else if gs.heroes[0].hp <= 0 {
+        gs.active_hero = 1
+    }
+
+    if sd.zone >= 0 && sd.zone.to_u64() < realm_maps.len() {
+        travel_to_realm(mut gs, sd.zone, mut realm_maps, realm_ents.clone(), realm_boss_titles.clone(), assets)
+    } else if sd.zone == 20 && sd.crypt_floor >= 1 {
+        let seed = 0xC0FFEE11u32 ^ (sd.crypt_floor.to_u32() * 997u32)
+        let res = ashen_veil.procgen.generate_abyssal_crypt(seed, sd.crypt_floor)
+        crypt_map = res.map
+        despawn_enemy_ecs(gs.enemies.clone())
+        gs.enemies = spawn_enemies_from_entities(res.entities, assets, 20, sd.crypt_floor + gs.ng_plus * 2, "Abyssal Guardian", false, false)
+        gs.realm_npcs = Vec.new<ashen_veil.types.Npc>()
+        gs.zone = 20
+        gs.boss_engaged = false
+        gs.boss_summoned_add = false
+        gs.heroes[0].x = res.spawn_x; gs.heroes[0].y = res.spawn_y
+        gs.heroes[1].x = res.spawn_x - 32.0; gs.heroes[1].y = res.spawn_y + 12.0
+        gs.cam_x = res.spawn_x; gs.cam_y = res.spawn_y
+    } else {
+        travel_to_realm(mut gs, 0, mut realm_maps, realm_ents.clone(), realm_boss_titles.clone(), assets)
+    }
+}
+
+pub fn create_initial_state(
+    assets: ashen_veil.types.SpriteAssets,
+    cfg: ashen_veil.config.GameConfig,
+    sanc_ents: Vec<ashen_veil.ldtk.LdtkEntity>,
+    start_in_game: bool
+) -> ashen_veil.types.GameState needs { ashen_veil.ecs.Ecs } {
+    let ts = ashen_veil.world.tile_size()
+    let hx: f32 = 17.5 * ts
+    let hy: f32 = 14.0 * ts
+    let npcs = Vec.new<ashen_veil.types.Npc>()
+    let si: u64 = 0
+    while si < sanc_ents.len() {
+        let e = sanc_ents[si]
+        if e.kind == "HeroSpawn" { hx = e.x; hy = e.y }
+        else if e.kind == "NpcAldric" {
+            npcs.push(ashen_veil.types.Npc { id: 0, name: "Gravekeeper Aldric", title: "Sanctuary Keeper", x: e.x, y: e.y, tex_id: assets.aldric })
+        } else if e.kind == "NpcMaren" {
+            npcs.push(ashen_veil.types.Npc { id: 1, name: "Peddler Maren", title: "Relic Merchant", x: e.x, y: e.y, tex_id: assets.maren })
+        }
+        si = si + 1
+    }
+
+    let bag = ashen_veil.gear.create_starter_bag(0, 1)
+    let lo0 = ashen_veil.gear.HeroLoadout { main_hand: 0, off_hand: 1, helm: 4, chest: -1, boots: -1, ring1: 6, ring2: -1 }
+    let lo1 = ashen_veil.gear.HeroLoadout { main_hand: 2, off_hand: 3, helm: -1, chest: 5, boots: -1, ring1: -1, ring2: -1 }
+
+    let heroes = Vec.new<ashen_veil.types.Hero>()
+    heroes.push(build_hero_from_choice(0, "Kaelen", 0, 0, 4, hx, hy, lo0, assets))
+    heroes.push(build_hero_from_choice(1, "Vespera", 4, 1, 3, hx - 64.0, hy + 20.0, lo1, assets))
+
+    let enemies = Vec.new<ashen_veil.types.Enemy>()
+    let active_ecs = ashen_veil.ecs.Ecs.count_active()
+    let disc = Vec.filled<bool>(20, false)
+    disc[0] = true; disc[1] = true; disc[2] = true; disc[3] = true
+    let mrev = Vec.filled<bool>(20, false)
+    mrev[0] = true
+
+    let gs = ashen_veil.types.GameState {
+        screen: if start_in_game { 2 } else { 0 },
+        prev_screen: 0,
+        title_cursor: 0,
+        opt_cursor: 0,
+        active_slot: 1,
+        char_create: ashen_veil.party_gen.default_char_create(),
+        cfg: cfg.clone(),
+        zone: 0,
+        active_hero: 0,
+        heroes,
+        familiar: ashen_veil.types.Familiar { active: false, ttl: 0.0, orbit_angle: 0.0, x: 0.0, y: 0.0, fire_cd: 0.0 },
+        enemies,
+        npcs,
+        realm_npcs: Vec.new<ashen_veil.types.Npc>(),
+        projectiles: Vec.new<ashen_veil.types.Projectile>(),
+        particles: Vec.new<ashen_veil.types.Particle>(),
+        vfx: Vec.new<ashen_veil.types.VfxInstance>(),
+        dummy: ashen_veil.types.TrainingDummy {
+            x: 8.0 * ts, y: 14.5 * ts, hits: 0, total_dmg: 0, dps_timer: 0.0, dps_value: 0,
+            hurt_timer: 0.0, strike_back: false, atk_cd: 1.5, telegraph: 0.0,
+        },
+        selected_spell: 0,
+        wheel_open: false,
+        wheel_hold_time: 0.0,
+        texts: Vec.new<ashen_veil.types.FloatingText>(),
+        drops: Vec.new<ashen_veil.types.LootDrop>(),
+        inv: ashen_veil.types.Inventory { gold: 85, ash_shards: 20, hp_potions: 3, mp_potions: 2, ash_bombs: 2, elixirs: 1, bag, next_item_id: 20 },
+        quest: ashen_veil.types.QuestState { status: 0, kills: 0, boss_slain: false },
+        ui_mode: 0,
+        oot_page: 1,
+        oot_cursor: 0,
+        oot_hero_idx: 0,
+        oot_ring_slot: 0,
+        equip_msg: "",
+        bestiary_cursor: 0,
+        map_cursor: 0,
+        travel_target: -1,
+        dialogue_speaker: "",
+        dialogue_line1: "",
+        dialogue_line2: "",
+        shop_cursor: 0,
+        banner_text: "ASHEN SANCTUARY - ESC: Menu | North: Cloister | P: Crypt",
+        banner_timer: 4.0,
+        sound_cue_text: "",
+        sound_cue_timer: 0.0,
+        cam_x: hx,
+        cam_y: hy - ts,
+        shake_timer: 0.0,
+        shake_mag: 0.0,
+        hit_stop: 0.0,
+        parry_flash: 0.0,
+        resonance: 50.0,
+        companion_stance: 0,
+        lock_target: -1,
+        realm_map_revealed: mrev,
+        bestiary_kills: Vec.filled<i32>(6, 0),
+        clock: 0.0,
+        playtime: 0.0,
+        rng_state: 0xA54E1234u32,
+        boss_engaged: false,
+        boss_summoned_add: false,
+        hazard_cd: 0.0,
+        realm_discovered: disc,
+        realm_boss_slain: Vec.filled<bool>(20, false),
+        realm_gate_open: Vec.filled<bool>(20, false),
+        realm_secret_open: Vec.filled<bool>(20, false),
+        realm_bounty_claimed: Vec.filled<bool>(20, false),
+        realm_cleared: Vec.filled<bool>(20, false),
+        ecs_active_count: active_ecs,
+        crypt_floor: 0,
+        deepest_crypt: 0,
+        seal_ash: false,
+        seal_blood: false,
+        seal_void: false,
+        faction: 0,
+        forge_tier: 1,
+        apothecary_tier: 1,
+        ng_plus: 0,
+        jukebox_track: -1,
+        ng_plus_requested: false,
+        return_to_title: false,
+        quit_requested: false,
+    }
+    ashen_veil.combat.apply_equipment_bonuses(mut gs)
+    gs.heroes[0].hp = gs.heroes[0].eff_max_hp()
+    gs.heroes[0].mp = gs.heroes[0].eff_max_mp()
+    gs.heroes[1].hp = gs.heroes[1].eff_max_hp()
+    gs.heroes[1].mp = gs.heroes[1].eff_max_mp()
+    gs
+}
+
+
+pub fn reset_campaign_for_new_game(
+    mut gs: ashen_veil.types.GameState,
+    mut realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    base_realm_maps: Vec<ashen_veil.world.ZoneMap>
+) {
+    let ci: u64 = 0
+    while ci < realm_maps.len() && ci < base_realm_maps.len() {
+        realm_maps[ci] = base_realm_maps[ci].clone()
+        ci = ci + 1
+    }
+    gs.inv.gold = 85
+    gs.inv.ash_shards = 20
+    gs.inv.hp_potions = 3
+    gs.inv.mp_potions = 2
+    gs.inv.ash_bombs = 2
+    gs.inv.elixirs = 1
+    gs.inv.next_item_id = 20
+    gs.quest.status = 0
+    gs.quest.kills = 0
+    gs.quest.boss_slain = false
+    let disc = Vec.filled<bool>(20, false)
+    disc[0] = true; disc[1] = true; disc[2] = true; disc[3] = true
+    gs.realm_discovered = move disc
+    let mrev = Vec.filled<bool>(20, false)
+    mrev[0] = true
+    gs.realm_map_revealed = move mrev
+    gs.realm_boss_slain = Vec.filled<bool>(20, false)
+    gs.realm_gate_open = Vec.filled<bool>(20, false)
+    gs.realm_secret_open = Vec.filled<bool>(20, false)
+    gs.realm_bounty_claimed = Vec.filled<bool>(20, false)
+    gs.realm_cleared = Vec.filled<bool>(20, false)
+    gs.bestiary_kills = Vec.filled<i32>(6, 0)
+    gs.crypt_floor = 0
+    gs.deepest_crypt = 0
+    gs.seal_ash = false
+    gs.seal_blood = false
+    gs.seal_void = false
+    gs.faction = 0
+    gs.forge_tier = 1
+    gs.apothecary_tier = 1
+    gs.ng_plus = 0
+    gs.companion_stance = 0
+    gs.resonance = 50.0
+    gs.playtime = 0.0
+    gs.familiar.active = false
+    gs.projectiles = Vec.new<ashen_veil.types.Projectile>()
+    gs.drops = Vec.new<ashen_veil.types.LootDrop>()
+    gs.texts = Vec.new<ashen_veil.types.FloatingText>()
+    gs.lock_target = -1
+    gs.boss_engaged = false
+    gs.boss_summoned_add = false
+}
+
+pub fn perform_ng_plus_ascension(
+    mut gs: ashen_veil.types.GameState,
+    mut realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    base_realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    realm_ents: Vec<Vec<ashen_veil.ldtk.LdtkEntity>>,
+    realm_boss_titles: Vec<str>,
+    assets: ashen_veil.types.SpriteAssets
+) needs { ashen_veil.ecs.Ecs, ashen_veil.rl.Rl } {
+    gs.ng_plus = gs.ng_plus + 1
+    gs.seal_ash = false
+    gs.seal_blood = false
+    gs.seal_void = false
+    gs.quest.status = 0
+    gs.quest.kills = 0
+    gs.quest.boss_slain = false
+    let ci: u64 = 0
+    while ci < realm_maps.len() && ci < base_realm_maps.len() {
+        realm_maps[ci] = base_realm_maps[ci].clone()
+        ci = ci + 1
+    }
+    let disc = Vec.filled<bool>(20, false)
+    disc[0] = true; disc[1] = true; disc[2] = true; disc[3] = true
+    gs.realm_discovered = move disc
+    let mrev = Vec.filled<bool>(20, false)
+    mrev[0] = true
+    gs.realm_map_revealed = move mrev
+    gs.realm_boss_slain = Vec.filled<bool>(20, false)
+    gs.realm_gate_open = Vec.filled<bool>(20, false)
+    gs.realm_secret_open = Vec.filled<bool>(20, false)
+    gs.realm_bounty_claimed = Vec.filled<bool>(20, false)
+    gs.realm_cleared = Vec.filled<bool>(20, false)
+    gs.crypt_floor = 0
+    let hi: u64 = 0
+    while hi < gs.heroes.len() {
+        gs.heroes[hi].hp = gs.heroes[hi].eff_max_hp()
+        gs.heroes[hi].mp = gs.heroes[hi].eff_max_mp()
+        gs.heroes[hi].bleed_buildup = 0
+        gs.heroes[hi].burn_timer = 0.0
+        gs.heroes[hi].slow_timer = 0.0
+        hi = hi + 1
+    }
+    travel_to_realm(mut gs, 0, mut realm_maps, realm_ents, realm_boss_titles, assets)
+    gs.banner_text = "ASCENDED TO NEW GAME +${gs.ng_plus}! All 20 Realms, Chests & Gates Reset!"
+    gs.banner_timer = 4.2
+}
+
+
+pub fn find_hero_spawn(ents: Vec<ashen_veil.ldtk.LdtkEntity>) -> (f32, f32) {
+    let ts = ashen_veil.world.tile_size()
+    let i: u64 = 0
+    while i < ents.len() {
+        if ents[i].kind == "HeroSpawn" {
+            return (ents[i].x, ents[i].y)
+        }
+        i = i + 1
+    }
+    (17.5 * ts, 14.0 * ts)
+}
+
+pub fn travel_to_realm(
+    mut gs: ashen_veil.types.GameState,
+    target: i32,
+    mut realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    realm_ents: Vec<Vec<ashen_veil.ldtk.LdtkEntity>>,
+    realm_boss_titles: Vec<str>,
+    assets: ashen_veil.types.SpriteAssets
+) needs { ashen_veil.ecs.Ecs, ashen_veil.rl.Rl } {
+    if target < 0 || target.to_u64() >= realm_maps.len() { return }
+    let ti = target.to_u64()
+    gs.realm_discovered[ti] = true
+
+    // Enforce persistent unlocked gates & broken secret walls on the destination map!
+    if gs.realm_gate_open[ti] {
+        let rm = realm_maps[ti].clone()
+        let _ = rm.unlock_gates()
+        realm_maps[ti] = rm
+    }
+    if gs.realm_secret_open[ti] {
+        let rm = realm_maps[ti].clone()
+        let _ = rm.open_secret_walls()
+        realm_maps[ti] = rm
+    }
+
+    despawn_enemy_ecs(gs.enemies.clone())
+    if target == 0 {
+        gs.enemies = Vec.new<ashen_veil.types.Enemy>()
+        gs.realm_npcs = Vec.new<ashen_veil.types.Npc>()
+    } else {
+        let scale = (target / 3) + gs.ng_plus * 2
+        let btitle = if ti < realm_boss_titles.len() { realm_boss_titles[ti].clone() } else { "Realm Lord" }
+        let skip_b = gs.realm_boss_slain[ti]
+        let skip_t = gs.realm_cleared[ti]
+        gs.enemies = spawn_enemies_from_entities(realm_ents[ti].clone(), assets, target, scale, btitle, skip_b, skip_t)
+        gs.realm_npcs = spawn_realm_npcs(target, realm_ents[ti].clone(), assets)
+    }
+    let sp = find_hero_spawn(realm_ents[ti].clone())
+    gs.zone = target
+    gs.boss_engaged = false
+    gs.boss_summoned_add = false
+    gs.heroes[0].x = sp.0
+    gs.heroes[0].y = sp.1
+    gs.heroes[1].x = sp.0 - 44.0
+    gs.heroes[1].y = sp.1 + 14.0
+    gs.cam_x = sp.0
+    gs.cam_y = sp.1
+    gs.projectiles = Vec.new<ashen_veil.types.Projectile>()
+    let clear_tag = if target >= 1 && gs.realm_boss_slain[ti] { " [CLEARED]" } else { "" }
+    gs.banner_text = "${realm_maps[ti].name}$clear_tag"
+    gs.banner_timer = 3.2
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_door())
+}
+

@@ -62,7 +62,7 @@ Runs `blood check`, `blood test`, builds `ashen_veil.exe` in release mode, and p
 
 ## Project Structure
 
-- `src/` — Game source in Blood (`main.blood`, `combat.blood`, `render.blood`, `world.blood`, `procgen.blood`, `gear.blood`, `party_gen.blood`, `ldtk.blood`, `saves.blood`, `config.blood`, `types.blood`, `rl.blood`, `ecs.blood`)
+- `src/` — Game source in Blood (`main.blood`, `spawning.blood`, `menus.blood`, `combat.blood`, `combat_skills.blood`, `combat_heroes.blood`, `combat_enemies.blood`, `render.blood`, `world.blood`, `procgen.blood`, `gear.blood`, `party_gen.blood`, `ldtk.blood`, `saves.blood`, `config.blood`, `types.blood`, `rl.blood`, `ecs.blood`)
 - `csrc/` — Native C FFI bridges for raylib (`rl_bridge.c`) and flecs (`ecs_bridge.c`)
 - `vendor/` — Vendored C dependencies (`raylib`, `flecs`)
 - `sprites/` — Exported 4-direction sprite atlases, JSON metadata, normal maps, and emissive maps

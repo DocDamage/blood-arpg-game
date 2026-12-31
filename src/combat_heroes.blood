@@ -1,0 +1,566 @@
+namespace ashen_veil.combat_heroes
+
+pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap, dt: f32) needs { ashen_veil.rl.Rl } {
+    let act = gs.active_hero.to_u64()
+    let comp: u64 = if act == 0 { 1 } else { 0 }
+
+    let i: u64 = 0
+    while i < gs.heroes.len() {
+        if gs.heroes[i].combo_window > 0.0 { gs.heroes[i].combo_window = gs.heroes[i].combo_window - dt }
+        if gs.heroes[i].dodge_cd > 0.0 { gs.heroes[i].dodge_cd = gs.heroes[i].dodge_cd - dt }
+        if gs.heroes[i].skill_cd > 0.0 { gs.heroes[i].skill_cd = gs.heroes[i].skill_cd - dt }
+        if gs.heroes[i].hurt_timer > 0.0 { gs.heroes[i].hurt_timer = gs.heroes[i].hurt_timer - dt }
+        if gs.heroes[i].invuln_timer > 0.0 { gs.heroes[i].invuln_timer = gs.heroes[i].invuln_timer - dt }
+        if gs.heroes[i].parry_timer > 0.0 { gs.heroes[i].parry_timer = gs.heroes[i].parry_timer - dt }
+        if gs.heroes[i].dodge_buff_timer > 0.0 { gs.heroes[i].dodge_buff_timer = gs.heroes[i].dodge_buff_timer - dt }
+        if gs.heroes[i].slow_timer > 0.0 { gs.heroes[i].slow_timer = gs.heroes[i].slow_timer - dt }
+        if gs.heroes[i].bleed_buildup > 0 && gs.heroes[i].hurt_timer <= 0.0 {
+            gs.heroes[i].bleed_buildup = gs.heroes[i].bleed_buildup - 1
+            if gs.heroes[i].bleed_buildup < 0 { gs.heroes[i].bleed_buildup = 0 }
+        }
+        if gs.heroes[i].burn_timer > 0.0 && gs.heroes[i].hp > 0 {
+            gs.heroes[i].burn_timer = gs.heroes[i].burn_timer - dt
+            gs.heroes[i].burn_tick = gs.heroes[i].burn_tick - dt
+            if gs.heroes[i].burn_tick <= 0.0 {
+                gs.heroes[i].burn_tick = 1.0
+                let bdot: i32 = 5
+                gs.heroes[i].hp = gs.heroes[i].hp - bdot
+                if gs.heroes[i].hp < 1 { gs.heroes[i].hp = 1 }
+                ashen_veil.combat.add_text(mut gs, gs.heroes[i].x, gs.heroes[i].y - 34.0, "-$bdot BURN", 0xFF8833FFu32)
+                ashen_veil.combat.spawn_particles(mut gs, gs.heroes[i].x, gs.heroes[i].y, 6, 0xFF7722FFu32, 60.0)
+            }
+        }
+        let emmp = gs.heroes[i].eff_max_mp()
+        if gs.heroes[i].hp > 0 && gs.heroes[i].mp < emmp {
+            let regen_rate: f32 = if gs.heroes[i].subjob == 1 { 4.7 } else { 3.2 }
+            gs.heroes[i].mp_regen_acc = gs.heroes[i].mp_regen_acc + dt * regen_rate
+            if gs.heroes[i].mp_regen_acc >= 1.0 {
+                let gain = gs.heroes[i].mp_regen_acc.to_i32()
+                gs.heroes[i].mp_regen_acc = gs.heroes[i].mp_regen_acc - gain.to_f32()
+                gs.heroes[i].mp = gs.heroes[i].mp + gain
+                if gs.heroes[i].mp > emmp { gs.heroes[i].mp = emmp }
+            }
+        }
+        i = i + 1
+    }
+
+    // Movement: Keyboard + Gamepad Left Stick
+    let ix: f32 = 0.0
+    let iy: f32 = 0.0
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_a()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_left()) != 0 { ix = ix - 1.0 }
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_d()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_right()) != 0 { ix = ix + 1.0 }
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_w()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_up()) != 0 { iy = iy - 1.0 }
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_s()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_down()) != 0 { iy = iy + 1.0 }
+    let gx = ashen_veil.rl.Rl.gp_axis(ashen_veil.rl.axis_lx())
+    let gy = ashen_veil.rl.Rl.gp_axis(ashen_veil.rl.axis_ly())
+    if gx > 0.22 || gx < -0.22 { ix = gx }
+    if gy > 0.22 || gy < -0.22 { iy = gy }
+    let ilen = ashen_veil.types.sqrt_f32(ix * ix + iy * iy)
+    if ilen > 1.0 { ix = ix / ilen; iy = iy / ilen }
+    else if ilen > 0.01 && ilen < 0.99 { ix = ix / ilen; iy = iy / ilen }
+
+    // Controller Preset buttons (0=Souls Triggers, 1=Classic Face)
+    let classic_gp = gs.cfg.controller_preset == 1
+    let gp_swap_btn = if classic_gp { ashen_veil.rl.gp_rb() } else { ashen_veil.rl.gp_a() }
+    let gp_atk_btn = if classic_gp { ashen_veil.rl.gp_x() } else { ashen_veil.rl.gp_rb() }
+    let gp_skill_btn = if classic_gp { ashen_veil.rl.gp_y() } else { ashen_veil.rl.gp_rt() }
+    let gp_fam_btn = if classic_gp { ashen_veil.rl.gp_lt() } else { ashen_veil.rl.gp_x() }
+
+    // Swap Hero (Tab / Q / Gamepad A or RB)
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_tab()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_q()) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_swap_btn) != 0 {
+        if gs.heroes[comp].hp > 0 {
+            gs.active_hero = comp.to_i32()
+            act = comp
+            comp = if act == 0 { 1 } else { 0 }
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 30.0, gs.heroes[act].name.clone(), 0xE8C04EFFu32)
+        }
+    }
+
+    // Lock-On Toggle (MMB / R3)
+    if ashen_veil.rl.Rl.is_mouse_pressed(2) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_r3()) != 0 {
+        if gs.lock_target >= 0 {
+            gs.lock_target = -1
+        } else {
+            let best: i32 = -1
+            let best_d: f32 = 340.0
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive {
+                    let dx = gs.enemies[ei].x - gs.heroes[act].x
+                    let dy = gs.enemies[ei].y - gs.heroes[act].y
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    if d < best_d { best_d = d; best = ei.to_i32() }
+                }
+                ei = ei + 1
+            }
+            gs.lock_target = best
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+
+    // Guard & Perfect Parry (Left Shift / Gamepad LB)
+    let guard_pressed = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_left_shift()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0
+    let guard_down = ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_left_shift()) != 0 || ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0
+    if guard_pressed {
+        gs.heroes[act].parry_timer = gs.cfg.parry_window_sec()
+        if gs.cfg.toggle_guard {
+            gs.heroes[act].guarding = !gs.heroes[act].guarding
+        }
+    }
+    if !gs.cfg.toggle_guard {
+        gs.heroes[act].guarding = guard_down
+    }
+
+    // Resonance Ultimate (R / LB+RB)
+    let ult_press = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_r()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rb()) != 0)
+    if ult_press {
+        ashen_veil.combat_skills.trigger_resonance_ultimate(mut gs)
+    }
+
+    // Dodge Roll (Space / Gamepad B)
+    let dodge_press = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_space()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
+    if dodge_press && gs.heroes[act].dodge_cd <= 0.0 && gs.heroes[act].dodge_timer <= 0.0 {
+        let ddx = if ilen > 0.01 { ix } else { ashen_veil.types.facing_dx(gs.heroes[act].facing) }
+        let ddy = if ilen > 0.01 { iy } else { ashen_veil.types.facing_dy(gs.heroes[act].facing) }
+        gs.heroes[act].dodge_dx = ddx
+        gs.heroes[act].dodge_dy = ddy
+        gs.heroes[act].dodge_timer = 0.22
+        let base_cd: f32 = if gs.heroes[act].race == 1 { 0.42 } else { 0.55 }
+        gs.heroes[act].dodge_cd = if gs.heroes[act].subjob == 3 { base_cd - 0.08 } else { base_cd }
+        gs.heroes[act].invuln_timer = 0.28 + (gs.cfg.parry_window_sec() * 0.25)
+        // Shadowstalker promo: Post-Dodge strike deals +30% DMG!
+        if gs.heroes[act].class_id == 3 && gs.heroes[act].promo_branch == 1 {
+            gs.heroes[act].dodge_buff_timer = 2.0
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
+        ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 8, 0x9AA6B6FFu32, 65.0)
+    }
+
+    // Light Combo (J / LMB / Gamepad Attack; supports Hold-to-Combo & Auto-Target Assist!)
+    let atk_trig = if gs.cfg.hold_to_combo {
+        ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_j()) != 0 || ashen_veil.rl.Rl.is_mouse_down(0) != 0 || ashen_veil.rl.Rl.gp_down(gp_atk_btn) != 0
+    } else {
+        ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_j()) != 0 || ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_atk_btn) != 0
+    }
+    if atk_trig && !ult_press {
+        // Face locked target if locked, or auto-target nearest enemy within 180px if auto_target_assist is ON
+        if gs.lock_target >= 0 && gs.lock_target.to_u64() < gs.enemies.len() && gs.enemies[gs.lock_target.to_u64()].alive {
+            let le = gs.enemies[gs.lock_target.to_u64()]
+            gs.heroes[act].facing = ashen_veil.types.dir_from_vec(le.x - gs.heroes[act].x, le.y - gs.heroes[act].y, gs.heroes[act].facing)
+        } else if gs.cfg.auto_target_assist && gs.zone >= 1 {
+            let best_d: f32 = 180.0
+            let best_ei: i32 = -1
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive {
+                    let dx = gs.enemies[ei].x - gs.heroes[act].x
+                    let dy = gs.enemies[ei].y - gs.heroes[act].y
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    if d < best_d { best_d = d; best_ei = ei.to_i32() }
+                }
+                ei = ei + 1
+            }
+            if best_ei >= 0 {
+                let te = gs.enemies[best_ei.to_u64()]
+                gs.heroes[act].facing = ashen_veil.types.dir_from_vec(te.x - gs.heroes[act].x, te.y - gs.heroes[act].y, gs.heroes[act].facing)
+            }
+        }
+        ashen_veil.combat_skills.trigger_hero_melee(mut gs, act)
+    }
+
+    // Slow-Mo 4-Slot Spell/Skill Radial Wheel (Hold K / Skill btn to select, tap to quick-cast!)
+    let skill_down = ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_k()) != 0 || ashen_veil.rl.Rl.gp_down(gp_skill_btn) != 0
+    if skill_down {
+        gs.wheel_hold_time = gs.wheel_hold_time + dt
+        if gs.wheel_hold_time > 0.18 {
+            gs.wheel_open = true
+            if ix > 0.4 { gs.selected_spell = 1 }
+            else if ix < -0.4 { gs.selected_spell = 3 }
+            else if iy < -0.4 { gs.selected_spell = 0 }
+            else if iy > 0.4 { gs.selected_spell = 2 }
+        }
+    } else if gs.wheel_hold_time > 0.0 || ashen_veil.rl.Rl.is_mouse_pressed(1) != 0 {
+        gs.wheel_open = false
+        gs.wheel_hold_time = 0.0
+        if gs.lock_target >= 0 && gs.lock_target.to_u64() < gs.enemies.len() && gs.enemies[gs.lock_target.to_u64()].alive {
+            let le = gs.enemies[gs.lock_target.to_u64()]
+            gs.heroes[act].facing = ashen_veil.types.dir_from_vec(le.x - gs.heroes[act].x, le.y - gs.heroes[act].y, gs.heroes[act].facing)
+        } else if gs.cfg.auto_target_assist && gs.zone >= 1 {
+            let best_d: f32 = 220.0
+            let best_ei: i32 = -1
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive {
+                    let dx = gs.enemies[ei].x - gs.heroes[act].x
+                    let dy = gs.enemies[ei].y - gs.heroes[act].y
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    if d < best_d { best_d = d; best_ei = ei.to_i32() }
+                }
+                ei = ei + 1
+            }
+            if best_ei >= 0 {
+                let te = gs.enemies[best_ei.to_u64()]
+                gs.heroes[act].facing = ashen_veil.types.dir_from_vec(te.x - gs.heroes[act].x, te.y - gs.heroes[act].y, gs.heroes[act].facing)
+            }
+        }
+        ashen_veil.combat_skills.trigger_hero_skill(mut gs, act)
+    }
+
+    // Summon Spectral Familiar (L / Gamepad Familiar)
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_l()) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_fam_btn) != 0 {
+        ashen_veil.combat_skills.trigger_summon_familiar(mut gs)
+    }
+
+    // 4 Quick-Slots (1-4 / D-Pad)
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_1()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_up()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 0) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_2()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_right()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 1) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_3()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_down()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 2) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_4()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_left()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 3) }
+
+    // Move Active Hero (with Biome Environmental Hazard speed modifiers!)
+    if gs.hazard_cd > 0.0 { gs.hazard_cd = gs.hazard_cd - dt }
+    let ts_h = ashen_veil.world.tile_size()
+    let foot_ch = m.tile_at((gs.heroes[act].x / ts_h).to_i32(), (gs.heroes[act].y / ts_h).to_i32())
+    let hkind = ashen_veil.world.realm_hazard_kind(gs.zone)
+    let hazard_spd: f32 = if foot_ch == 126u8 {
+        if hkind == 2 { 1.28 } else if hkind == 3 { 0.68 } else { 1.0 }
+    } else { 1.0 }
+    let slow_mod: f32 = if gs.heroes[act].slow_timer > 0.0 {
+        if gs.heroes[act].race == 3 { 0.90 } else { 0.75 }
+    } else { 1.0 }
+    let base_spd: f32 = if gs.heroes[act].race == 1 { 192.0 } else if gs.heroes[act].class_id == 3 { 188.0 } else { 168.0 }
+    let move_speed: f32 = (if gs.heroes[act].guarding { base_spd * 0.52 } else { base_spd }) * hazard_spd * slow_mod
+
+    // Step on Rune Switch ('w' = 119) -> Unlock Sanctum Gate ('g' = 103)!
+    if foot_ch == 119u8 && gs.zone >= 1 && gs.zone.to_u64() < gs.realm_gate_open.len() && !gs.realm_gate_open[gs.zone.to_u64()] {
+        gs.realm_gate_open[gs.zone.to_u64()] = true
+        let _ = m.unlock_gates()
+        gs.banner_text = "RUNE SWITCH ACTIVATED! Sanctum Boss Gate Unlocked!"
+        gs.banner_timer = 3.5
+        ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 36.0, "GATE UNLOCKED!", 0xFFE666FFu32)
+        ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 24, 0xFFE666FFu32, 130.0)
+        ashen_veil.combat.trigger_shake(mut gs, 0.25, 6.0)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_chain())
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_door())
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    }
+
+    // Active Biome Environmental Hazard damage ticks ('~' = 126)
+    if foot_ch == 126u8 && gs.hazard_cd <= 0.0 && gs.heroes[act].dodge_timer <= 0.0 && gs.heroes[act].invuln_timer <= 0.0 {
+        if hkind == 1 {
+            // Molten Lava
+            gs.hazard_cd = 0.65
+            ashen_veil.combat.damage_hero(mut gs, act, 8, -1, 2)
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "MOLTEN LAVA!", 0xFF6622FFu32)
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 10, 0xFF7722FFu32, 95.0)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_fire())
+        } else if hkind == 2 {
+            // Glacial Ice chill chip
+            gs.hazard_cd = 1.15
+            ashen_veil.combat.damage_hero(mut gs, act, 4, -1, 3)
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "FROSTBITE!", 0x88DDFFFFu32)
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 8, 0xAAEEFFFFu32, 80.0)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ice())
+        } else if hkind == 3 {
+            // Venomous Mire
+            gs.hazard_cd = 0.85
+            ashen_veil.combat.damage_hero(mut gs, act, 6, -1, 1)
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "VENOM MIRE!", 0x66EE66FFu32)
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 8, 0x55DD66FFu32, 70.0)
+        } else if ashen_veil.types.sin_approx(gs.clock * 3.14159) > 0.25 {
+            // Pulsing Void Spikes (only hurts during active phase!)
+            gs.hazard_cd = 0.65
+            ashen_veil.combat.damage_hero(mut gs, act, 10, -1, 3)
+            ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "VOID SPIKES!", 0xCC66FFFFu32)
+            ashen_veil.combat.spawn_particles(mut gs, gs.heroes[act].x, gs.heroes[act].y, 12, 0xCC66FFFFu32, 110.0)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+        }
+    }
+    if gs.heroes[act].dodge_timer > 0.0 {
+        gs.heroes[act].dodge_timer = gs.heroes[act].dodge_timer - dt
+        let pos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, gs.heroes[act].dodge_dx * 390.0 * dt, gs.heroes[act].dodge_dy * 390.0 * dt, 13.0)
+        gs.heroes[act].x = pos.0
+        gs.heroes[act].y = pos.1
+        gs.heroes[act].anim = 1
+        gs.heroes[act].anim_time = gs.heroes[act].anim_time + dt * 2.0
+    } else if gs.heroes[act].attack_timer > 0.0 {
+        gs.heroes[act].attack_timer = gs.heroes[act].attack_timer - dt
+        gs.heroes[act].anim = 2
+        gs.heroes[act].anim_time = gs.heroes[act].anim_time + dt * 1.4
+        let fx = ashen_veil.types.facing_dx(gs.heroes[act].facing)
+        let fy = ashen_veil.types.facing_dy(gs.heroes[act].facing)
+        let pos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, fx * 42.0 * dt, fy * 42.0 * dt, 13.0)
+        gs.heroes[act].x = pos.0
+        gs.heroes[act].y = pos.1
+        if !gs.heroes[act].attack_hit_done && gs.heroes[act].attack_timer < 0.16 {
+            gs.heroes[act].attack_hit_done = true
+            let combo_bonus = gs.heroes[act].combo_step * 5
+            let dmg = gs.heroes[act].total_atk() + combo_bonus
+            // Dread Knight promo: +25% combo finisher DMG & forces Bleed proc
+            if gs.heroes[act].class_id == 0 && gs.heroes[act].promo_branch == 1 && gs.heroes[act].combo_step == 2 {
+                dmg = (dmg * 125) / 100
+            }
+            // Shadowstalker promo: Post-Dodge strike +30% DMG
+            if gs.heroes[act].dodge_buff_timer > 0.0 {
+                gs.heroes[act].dodge_buff_timer = 0.0
+                dmg = (dmg * 130) / 100
+                ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - 44.0, "SHADOW STRIKE!", 0xC864FFFFu32)
+            }
+            let base_poise: i32 = if gs.heroes[act].class_id == 4 { 34 } else if gs.heroes[act].combo_step == 2 { 28 } else { 18 }
+            let sub_poise: i32 = if gs.heroes[act].subjob == 4 { 8 } else { 0 }
+            let promo_poise: i32 = if gs.heroes[act].class_id == 2 && gs.heroes[act].promo_branch == 2 { 12 } else { 0 }
+            let poise_dmg = base_poise + sub_poise + promo_poise
+            let proc = if gs.heroes[act].class_id == 0 && gs.heroes[act].promo_branch == 1 && gs.heroes[act].combo_step == 2 { 1 } else { gs.heroes[act].active_proc }
+            let base_reach: f32 = if gs.heroes[act].class_id == 2 { 68.0 } else if gs.heroes[act].combo_step == 2 { 58.0 } else { 48.0 }
+            let sub_reach: f32 = if gs.heroes[act].subjob == 2 { 10.0 } else { 0.0 }
+            let promo_reach: f32 = if gs.heroes[act].class_id == 2 && gs.heroes[act].promo_branch == 1 { 14.0 } else { 0.0 }
+            let reach = base_reach + sub_reach + promo_reach
+            let hit_x = gs.heroes[act].x + fx * 34.0
+            let hit_y = gs.heroes[act].y + fy * 34.0
+            ashen_veil.combat.spawn_vfx(mut gs, hit_x, hit_y - 10.0, 0, 0.24, 0.34, 0xE8F0FFFFu32)
+
+            // Check Breakable Ceramic Urns ('U' = 85) with real Ceramics WAV SFX!
+            let urn = m.break_urn_near(hit_x, hit_y)
+            if urn.0 {
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+                ashen_veil.combat.spawn_particles(mut gs, urn.1, urn.2, 16, 0xD2B98AFFu32, 120.0)
+                gs.drops.push(ashen_veil.types.LootDrop { x: urn.1, y: urn.2, kind: 0, amount: 15, bob: 0.0 })
+                gs.drops.push(ashen_veil.types.LootDrop { x: urn.1 + 10.0, y: urn.2, kind: 3, amount: 4, bob: 0.7 })
+            }
+
+            // Check Cracked Secret Vault Walls ('x' = 120)!
+            let sec = m.break_secret_near(hit_x, hit_y)
+            if sec.0 {
+                if gs.zone >= 1 && gs.zone.to_u64() < gs.realm_secret_open.len() {
+                    gs.realm_secret_open[gs.zone.to_u64()] = true
+                }
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                ashen_veil.combat.spawn_particles(mut gs, sec.1, sec.2, 26, 0xFFE066FFu32, 145.0)
+                ashen_veil.combat.trigger_shake(mut gs, 0.25, 7.0)
+                gs.banner_text = "SECRET VAULT REVEALED! Hidden Treasure Ahead!"
+                gs.banner_timer = 3.2
+                ashen_veil.combat.add_text(mut gs, sec.1, sec.2 - 30.0, "SECRET FOUND!", 0xFFE666FFu32)
+            }
+
+            // Check Sanctuary Training Dummy in Zone 0!
+            let _ = ashen_veil.combat.hit_training_dummy(mut gs, hit_x, hit_y, reach + 22.0, dmg)
+
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive {
+                    let dx = gs.enemies[ei].x - hit_x
+                    let dy = gs.enemies[ei].y - hit_y
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    let er: f32 = if gs.enemies[ei].is_boss { 26.0 } else { 16.0 }
+                    if d < reach + er {
+                        ashen_veil.combat.damage_enemy(mut gs, ei, dmg, fx, fy, poise_dmg, proc)
+                    }
+                }
+                ei = ei + 1
+            }
+        }
+    } else if ilen > 0.01 {
+        gs.heroes[act].facing = ashen_veil.types.dir_from_vec(ix, iy, gs.heroes[act].facing)
+        let pos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, ix * move_speed * dt, iy * move_speed * dt, 13.0)
+        gs.heroes[act].x = pos.0
+        gs.heroes[act].y = pos.1
+        gs.heroes[act].anim = 1
+        gs.heroes[act].anim_time = gs.heroes[act].anim_time + dt
+    } else {
+        gs.heroes[act].anim = 0
+        gs.heroes[act].anim_time = gs.heroes[act].anim_time + dt
+    }
+
+    // Companion AI with Stances (0=Balanced, 1=Aggressive, 2=Defensive, 3=Support)
+    if gs.heroes[comp].hp > 0 {
+        let cx = gs.heroes[comp].x
+        let cy = gs.heroes[comp].y
+        let ax = gs.heroes[act].x
+        let ay = gs.heroes[act].y
+        let dist_leader = ashen_veil.types.sqrt_f32((ax - cx) * (ax - cx) + (ay - cy) * (ay - cy))
+        let engage_range: f32 = if gs.companion_stance == 1 { 320.0 } else if gs.companion_stance == 2 { 150.0 } else { 240.0 }
+
+        // Support stance heals active hero if low HP!
+        if gs.companion_stance == 3 && gs.heroes[comp].skill_cd <= 0.0 && gs.heroes[act].hp < (gs.heroes[act].eff_max_hp() / 2) && gs.heroes[comp].mp >= 15 {
+            gs.heroes[comp].mp = gs.heroes[comp].mp - 15
+            gs.heroes[comp].skill_cd = 3.0
+            gs.heroes[act].hp = gs.heroes[act].hp + 35
+            if gs.heroes[act].hp > gs.heroes[act].eff_max_hp() { gs.heroes[act].hp = gs.heroes[act].eff_max_hp() }
+            ashen_veil.combat.add_text(mut gs, ax, ay - 36.0, "ALLY HEAL +35", 0x66FFAAFFu32)
+            ashen_veil.combat.spawn_particles(mut gs, ax, ay, 14, 0x66FFAAFFu32, 80.0)
+        }
+
+        let best_ei: i32 = -1
+        let best_d = engage_range
+        if gs.zone >= 1 {
+            let ei: u64 = 0
+            while ei < gs.enemies.len() {
+                if gs.enemies[ei].alive {
+                    let dx = gs.enemies[ei].x - cx
+                    let dy = gs.enemies[ei].y - cy
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    if d < best_d { best_d = d; best_ei = ei.to_i32() }
+                }
+                ei = ei + 1
+            }
+        }
+
+        if gs.heroes[comp].attack_timer > 0.0 {
+            gs.heroes[comp].attack_timer = gs.heroes[comp].attack_timer - dt
+            gs.heroes[comp].anim = 2
+            gs.heroes[comp].anim_time = gs.heroes[comp].anim_time + dt * 1.4
+            if !gs.heroes[comp].attack_hit_done && gs.heroes[comp].attack_timer < 0.16 && best_ei >= 0 {
+                gs.heroes[comp].attack_hit_done = true
+                let bi = best_ei.to_u64()
+                if gs.heroes[comp].class_id == 1 {
+                    let dx = gs.enemies[bi].x - cx
+                    let dy = gs.enemies[bi].y - cy
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    if d > 1.0 {
+                        let cproc = if gs.heroes[comp].active_proc > 0 { gs.heroes[comp].active_proc } else { 3 }
+                        gs.projectiles.push(ashen_veil.types.Projectile {
+                            x: cx, y: cy, vx: (dx / d) * 310.0, vy: (dy / d) * 310.0,
+                            damage: gs.heroes[comp].total_mag(), radius: 7.0, from_player: true, proc: cproc, color: 0xB866FFFFu32, ttl: 1.0,
+                        })
+                    }
+                } else if best_d < 66.0 {
+                    let fx = ashen_veil.types.facing_dx(gs.heroes[comp].facing)
+                    let fy = ashen_veil.types.facing_dy(gs.heroes[comp].facing)
+                    ashen_veil.combat.damage_enemy(mut gs, bi, gs.heroes[comp].total_atk() - 2, fx, fy, 16, gs.heroes[comp].active_proc)
+                }
+            }
+        } else if dist_leader > 260.0 {
+            let ts = ashen_veil.world.tile_size()
+            let st = ashen_veil.procgen.find_next_step(m, (cx / ts).to_i32(), (cy / ts).to_i32(), (ax / ts).to_i32(), (ay / ts).to_i32())
+            let pdx = (st.0.to_f32() * ts + ts * 0.5) - cx
+            let pdy = (st.1.to_f32() * ts + ts * 0.5) - cy
+            let plen = ashen_veil.types.sqrt_f32(pdx * pdx + pdy * pdy)
+            let mdx = if plen > 1.0 { pdx / plen } else { (ax - cx) / dist_leader }
+            let mdy = if plen > 1.0 { pdy / plen } else { (ay - cy) / dist_leader }
+            gs.heroes[comp].facing = ashen_veil.types.dir_from_vec(mdx, mdy, gs.heroes[comp].facing)
+            let pos = ashen_veil.combat.move_with_collision(m, cx, cy, mdx * 175.0 * dt, mdy * 175.0 * dt, 12.0)
+            gs.heroes[comp].x = pos.0
+            gs.heroes[comp].y = pos.1
+            gs.heroes[comp].anim = 1
+            gs.heroes[comp].anim_time = gs.heroes[comp].anim_time + dt
+        } else if best_ei >= 0 {
+            let bi = best_ei.to_u64()
+            let dx = gs.enemies[bi].x - cx
+            let dy = gs.enemies[bi].y - cy
+            let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+            gs.heroes[comp].facing = ashen_veil.types.dir_from_vec(dx, dy, gs.heroes[comp].facing)
+            let desired: f32 = if gs.heroes[comp].class_id == 1 { 145.0 } else { 42.0 }
+            if d > desired && d > 1.0 {
+                let pos = ashen_veil.combat.move_with_collision(m, cx, cy, (dx / d) * 145.0 * dt, (dy / d) * 145.0 * dt, 12.0)
+                gs.heroes[comp].x = pos.0
+                gs.heroes[comp].y = pos.1
+                gs.heroes[comp].anim = 1
+                gs.heroes[comp].anim_time = gs.heroes[comp].anim_time + dt
+            } else if gs.heroes[comp].skill_cd <= 0.0 {
+                gs.heroes[comp].attack_timer = 0.30
+                gs.heroes[comp].attack_hit_done = false
+                gs.heroes[comp].skill_cd = if gs.companion_stance == 1 { 0.72 } else { 0.95 }
+                gs.heroes[comp].anim = 2
+                gs.heroes[comp].anim_time = 0.0
+            } else {
+                gs.heroes[comp].anim = 0
+                gs.heroes[comp].anim_time = gs.heroes[comp].anim_time + dt
+            }
+        } else if dist_leader > 62.0 {
+            let ts = ashen_veil.world.tile_size()
+            let st = ashen_veil.procgen.find_next_step(m, (cx / ts).to_i32(), (cy / ts).to_i32(), (ax / ts).to_i32(), (ay / ts).to_i32())
+            let pdx = (st.0.to_f32() * ts + ts * 0.5) - cx
+            let pdy = (st.1.to_f32() * ts + ts * 0.5) - cy
+            let plen = ashen_veil.types.sqrt_f32(pdx * pdx + pdy * pdy)
+            let mdx = if plen > 1.0 { pdx / plen } else { (ax - cx) / dist_leader }
+            let mdy = if plen > 1.0 { pdy / plen } else { (ay - cy) / dist_leader }
+            gs.heroes[comp].facing = ashen_veil.types.dir_from_vec(mdx, mdy, gs.heroes[comp].facing)
+            let pos = ashen_veil.combat.move_with_collision(m, cx, cy, mdx * 150.0 * dt, mdy * 150.0 * dt, 12.0)
+            gs.heroes[comp].x = pos.0
+            gs.heroes[comp].y = pos.1
+            gs.heroes[comp].anim = 1
+            gs.heroes[comp].anim_time = gs.heroes[comp].anim_time + dt
+        } else {
+            gs.heroes[comp].anim = 0
+            gs.heroes[comp].anim_time = gs.heroes[comp].anim_time + dt
+        }
+    }
+
+    // Sanctuary Training Dummy update (DPS decay + Strike-Back Parry Practice!)
+    if gs.zone == 0 {
+        if gs.dummy.hurt_timer > 0.0 { gs.dummy.hurt_timer = gs.dummy.hurt_timer - dt }
+        if gs.dummy.dps_timer > 0.0 {
+            gs.dummy.dps_timer = gs.dummy.dps_timer - dt
+            if gs.dummy.dps_timer <= 0.0 {
+                gs.dummy.hits = 0
+                gs.dummy.total_dmg = 0
+                gs.dummy.dps_value = 0
+            }
+        }
+        if gs.dummy.strike_back {
+            if gs.dummy.telegraph > 0.0 {
+                gs.dummy.telegraph = gs.dummy.telegraph - dt
+                if gs.dummy.telegraph <= 0.0 {
+                    let dx = gs.heroes[act].x - gs.dummy.x
+                    let dy = gs.heroes[act].y - gs.dummy.y
+                    if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 86.0 {
+                        ashen_veil.combat.damage_hero(mut gs, act, 12, -1, 0)
+                    }
+                    gs.dummy.atk_cd = 2.2
+                }
+            } else {
+                gs.dummy.atk_cd = gs.dummy.atk_cd - dt
+                if gs.dummy.atk_cd <= 0.0 {
+                    gs.dummy.telegraph = 0.55
+                }
+            }
+        }
+    }
+
+    // Spectral Familiar update
+    if gs.familiar.active {
+        gs.familiar.ttl = gs.familiar.ttl - dt
+        if gs.familiar.ttl <= 0.0 {
+            gs.familiar.active = false
+        } else {
+            gs.familiar.orbit_angle = gs.familiar.orbit_angle + dt * 2.4
+            let tx = gs.heroes[act].x + ashen_veil.types.cos_approx(gs.familiar.orbit_angle) * 44.0
+            let ty = gs.heroes[act].y - 12.0 + ashen_veil.types.sin_approx(gs.familiar.orbit_angle) * 32.0
+            gs.familiar.x = gs.familiar.x + (tx - gs.familiar.x) * dt * 6.0
+            gs.familiar.y = gs.familiar.y + (ty - gs.familiar.y) * dt * 6.0
+            gs.familiar.fire_cd = gs.familiar.fire_cd - dt
+            if gs.familiar.fire_cd <= 0.0 && gs.zone >= 1 {
+                let best_ei: i32 = -1
+                let best_d: f32 = 260.0
+                let ei: u64 = 0
+                while ei < gs.enemies.len() {
+                    if gs.enemies[ei].alive {
+                        let dx = gs.enemies[ei].x - gs.familiar.x
+                        let dy = gs.enemies[ei].y - gs.familiar.y
+                        let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                        if d < best_d { best_d = d; best_ei = ei.to_i32() }
+                    }
+                    ei = ei + 1
+                }
+                if best_ei >= 0 {
+                    let bi = best_ei.to_u64()
+                    let dx = gs.enemies[bi].x - gs.familiar.x
+                    let dy = gs.enemies[bi].y - gs.familiar.y
+                    let d = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
+                    if d > 1.0 {
+                        let fam_dmg = 12 + gs.heroes[act].level * 2 + (if gs.heroes[act].race == 4 { 6 } else { 0 })
+                        let fproc = if gs.heroes[act].active_proc > 0 { gs.heroes[act].active_proc } else { 3 }
+                        gs.projectiles.push(ashen_veil.types.Projectile {
+                            x: gs.familiar.x, y: gs.familiar.y, vx: (dx / d) * 360.0, vy: (dy / d) * 360.0,
+                            damage: fam_dmg, radius: 6.0, from_player: true, proc: fproc, color: 0x66FFEEFFu32, ttl: 0.9,
+                        })
+                        gs.familiar.fire_cd = if gs.heroes[act].class_id == 1 && gs.heroes[act].promo_branch == 2 { 0.55 } else { 0.85 }
+                    }
+                }
+            }
+        }
+    }
+}
+

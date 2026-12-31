@@ -1,0 +1,834 @@
+namespace ashen_veil.menus
+
+pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_veil.world.ZoneMap, realm_maps: Vec<ashen_veil.world.ZoneMap>) needs { ashen_veil.rl.Rl, std.sys.Fs } {
+    let act = gs.active_hero.to_u64()
+    let other: u64 = if act == 0 { 1 } else { 0 }
+    let hx = gs.heroes[act].x
+    let hy = gs.heroes[act].y
+
+    // Field-Revive a Fallen Companion (costs 20 MP, restores 40% HP)!
+    if gs.heroes[other].hp <= 0 {
+        let rdx = gs.heroes[other].x - hx
+        let rdy = gs.heroes[other].y - hy
+        if ashen_veil.types.sqrt_f32(rdx * rdx + rdy * rdy) < 84.0 {
+            if gs.heroes[act].mp >= 20 {
+                gs.heroes[act].mp = gs.heroes[act].mp - 20
+                gs.heroes[other].hp = (gs.heroes[other].eff_max_hp() * 40) / 100
+                gs.heroes[other].mp = (gs.heroes[other].eff_max_mp() * 40) / 100
+                gs.heroes[other].invuln_timer = 1.2
+                ashen_veil.combat.add_text(mut gs, gs.heroes[other].x, gs.heroes[other].y - 36.0, "ALLY REVIVED!", 0x66FF99FFu32)
+                ashen_veil.combat.spawn_particles(mut gs, gs.heroes[other].x, gs.heroes[other].y, 20, 0x66FF99FFu32, 110.0)
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "NEED 20 MP TO REVIVE", 0x66AAFFFFu32)
+            }
+            return
+        }
+    }
+
+    if gs.zone == 0 {
+        // Upgrade Sanctuary Blacksmith Forge ('K' = 75) Tier 1 -> 3!
+        if cur_map.near_tile(hx, hy, 75u8) {
+            let cost_g = gs.forge_tier * 60
+            let cost_s = gs.forge_tier * 15
+            if gs.forge_tier < 3 && gs.inv.gold >= cost_g && gs.inv.ash_shards >= cost_s {
+                gs.inv.gold = gs.inv.gold - cost_g
+                gs.inv.ash_shards = gs.inv.ash_shards - cost_s
+                gs.forge_tier = gs.forge_tier + 1
+                ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "FORGE UPGRADED TO T${gs.forge_tier}!", 0xFFE066FFu32)
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else if gs.forge_tier >= 3 {
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "FORGE MAX TIER (T3)", 0xE8C04EFFu32)
+            } else {
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "FORGE T${gs.forge_tier + 1}: ${cost_g}G + ${cost_s} SHARDS", 0xFF9966FFu32)
+            }
+            return
+        }
+
+        // Toggle Training Dummy Strike-Back Parry Practice Mode!
+        let ddx = gs.dummy.x - hx
+        let ddy = gs.dummy.y - hy
+        if ashen_veil.types.sqrt_f32(ddx * ddx + ddy * ddy) < 76.0 {
+            gs.dummy.strike_back = !gs.dummy.strike_back
+            gs.dummy.telegraph = 0.0
+            gs.dummy.atk_cd = 1.2
+            let msg = if gs.dummy.strike_back { "PARRY PRACTICE: ON" } else { "PARRY PRACTICE: OFF" }
+            ashen_veil.combat.add_text(mut gs, gs.dummy.x, gs.dummy.y - 42.0, msg, 0xFFE666FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+            return
+        }
+
+        let ni: u64 = 0
+        while ni < gs.npcs.len() {
+            let npc = gs.npcs[ni]
+            let dx = npc.x - hx
+            let dy = npc.y - hy
+            if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 76.0 {
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                if npc.id == 0 {
+                    gs.ui_mode = 1
+                    gs.dialogue_speaker = "Gravekeeper Aldric"
+                    let sc: i32 = (if gs.seal_ash { 1 } else { 0 }) + (if gs.seal_blood { 1 } else { 0 }) + (if gs.seal_void { 1 } else { 0 })
+                    let outer_lords: i32 = (if gs.realm_boss_slain[17] { 1 } else { 0 }) + (if gs.realm_boss_slain[18] { 1 } else { 0 }) + (if gs.realm_boss_slain[19] { 1 } else { 0 })
+                    if gs.quest.status == 0 {
+                        gs.quest.status = 1
+                        gs.dialogue_line1 = "ACT I: Three Eldritch Seals bind the Sanctuary—North (Cloister), West (Marsh), NE (Cathedral)."
+                        gs.dialogue_line2 = "Find each dungeon's Rune Switch to unseal its Boss Gate, claim all 3 Seals, and return to me!"
+                    } else if gs.quest.status == 1 && sc < 3 {
+                        gs.dialogue_line1 = "ACT I Progress: $sc/3 Eldritch Seals claimed. Explore North, West, and Northeast portals!"
+                        gs.dialogue_line2 = "Strike cracked walls for secret vaults, and step on Rune Switches to unlock Sanctum Gates."
+                    } else if gs.quest.status <= 2 && sc >= 3 && outer_lords < 3 {
+                        if gs.quest.status == 1 {
+                            gs.quest.status = 2
+                            gs.inv.gold = gs.inv.gold + 150
+                            gs.inv.ash_shards = gs.inv.ash_shards + 30
+                            ashen_veil.combat.grant_xp(mut gs, 140)
+                        }
+                        gs.dialogue_line1 = "ACT II: All 3 Seals broken! Follow the Onward Portals behind each boss across the 3 Outer Routes."
+                        gs.dialogue_line2 = "Slay the 3 Outer Citadel Lords ($outer_lords/3): Cinder Lord, Lunar Matriarch & Veiled Highlord!"
+                    } else if outer_lords >= 3 && gs.quest.status < 4 {
+                        gs.quest.status = 4
+                        gs.inv.gold = gs.inv.gold + 400
+                        gs.inv.ash_shards = gs.inv.ash_shards + 80
+                        ashen_veil.combat.grant_xp(mut gs, 300)
+                        gs.dialogue_line1 = "ACT III COMPLETE: The Three Outer Citadel Lords have fallen! The Greater Veil shatters!"
+                        gs.dialogue_line2 = "Claim 400 Gold & 80 Ash Shards. Ascend to New Game+ anytime on Pause Menu Page 4!"
+                        gs.ui_mode = 4
+                    } else {
+                        gs.dialogue_line1 = "The Veil is broken across all 20 Realms! Descend into the Abyssal Crypt [P] or ascend to NG+!"
+                        gs.dialogue_line2 = "Press [R] on any realm in the OoT Map (Page 3) to reset its echoes and refight bosses."
+                    }
+                    return
+                } else {
+                    gs.ui_mode = 2
+                    gs.shop_cursor = 0
+                    return
+                }
+            }
+            ni = ni + 1
+        }
+    } else if gs.zone >= 1 && gs.zone < 20 {
+        // Realm Wayfarer Lore NPC + Boss Bounty in ALL 19 adventure realms!
+        let rni: u64 = 0
+        while rni < gs.realm_npcs.len() {
+            let rnpc = gs.realm_npcs[rni]
+            let dx = rnpc.x - hx
+            let dy = rnpc.y - hy
+            if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 76.0 {
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                gs.ui_mode = 1
+                gs.dialogue_speaker = "${rnpc.name} (${rnpc.title})"
+                let zi = gs.zone.to_u64()
+                if gs.realm_boss_slain[zi] && !gs.realm_bounty_claimed[zi] {
+                    gs.realm_bounty_claimed[zi] = true
+                    gs.inv.gold = gs.inv.gold + 50
+                    gs.inv.ash_shards = gs.inv.ash_shards + 12
+                    ashen_veil.combat.grant_xp(mut gs, 60)
+                    gs.dialogue_line1 = "You vanquished this realm's Lord! Take my Wayfarer Bounty: 50 Gold, 12 Ash Shards & 60 XP."
+                    let nxt = ashen_veil.world.next_realm_for(gs.zone)
+                    gs.dialogue_line2 = if nxt > 0 { "The North Onward Portal is now unsealed—continue your pilgrimage!" } else { "An Outer Citadel Lord falls! Return to Gravekeeper Aldric in Ashen Sanctuary." }
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                } else {
+                    gs.dialogue_line1 = ashen_veil.world.realm_wayfarer_lore1(gs.zone)
+                    gs.dialogue_line2 = ashen_veil.world.realm_wayfarer_lore2(gs.zone)
+                }
+                return
+            }
+            rni = rni + 1
+        }
+
+        // Manual Interact with Rune Switch ('w' = 119)
+        if cur_map.near_tile(hx, hy, 119u8) && !gs.realm_gate_open[gs.zone.to_u64()] {
+            gs.realm_gate_open[gs.zone.to_u64()] = true
+            let _ = cur_map.unlock_gates()
+            gs.banner_text = "RUNE SWITCH ACTIVATED! Sanctum Boss Gate Unlocked!"
+            gs.banner_timer = 3.5
+            ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "GATE UNLOCKED!", 0xFFE666FFu32)
+            ashen_veil.combat.spawn_particles(mut gs, hx, hy, 22, 0xFFE666FFu32, 120.0)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_chain())
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_door())
+            return
+        }
+    }
+
+    // Map Fragment Stele (Obelisk 'O' = 79 in ALL 19 adventure realms!)
+    if gs.zone >= 1 && gs.zone < 20 && !gs.realm_map_revealed[gs.zone.to_u64()] && cur_map.near_tile(hx, hy, 79u8) {
+        gs.realm_map_revealed[gs.zone.to_u64()] = true
+        gs.banner_text = "MAP FRAGMENT CLAIMED! ${cur_map.name} Map Revealed!"
+        gs.banner_timer = 3.8
+        ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "MAP FRAGMENT FOUND!", 0xFFE666FFu32)
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 24, 0xFFE666FFu32, 110.0)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        return
+    }
+
+    // Bone Altar: Full Party Restore, Cure Ailments & Auto-Save!
+    if cur_map.near_tile(hx, hy, 65u8) {
+        let i: u64 = 0
+        while i < gs.heroes.len() {
+            gs.heroes[i].hp = gs.heroes[i].eff_max_hp()
+            gs.heroes[i].mp = gs.heroes[i].eff_max_mp()
+            gs.heroes[i].bleed_buildup = 0
+            gs.heroes[i].burn_timer = 0.0
+            gs.heroes[i].slow_timer = 0.0
+            i = i + 1
+        }
+        if ashen_veil.spawning.save_current_game(gs, realm_maps) {
+            ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RESTORED & SAVED (SLOT ${gs.active_slot})!", 0x66FF99FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else {
+            ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RESTORED — SAVE FAILED!", 0xFF5555FFu32)
+            gs.banner_text = "SAVE FAILED (SLOT ${gs.active_slot})!"
+            gs.banner_timer = 3.0
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+        }
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 18, 0xFFCC66FFu32, 90.0)
+        return
+    }
+
+    // Treasure Chest: Gold + Flasks + Eldritch Gear!
+    if !cur_map.chest_opened && cur_map.near_tile(hx, hy, 84u8) {
+        cur_map.chest_opened = true
+        gs.inv.gold = gs.inv.gold + 45
+        gs.inv.ash_shards = gs.inv.ash_shards + 12
+        let r = ashen_veil.types.next_rand(mut gs)
+        let nid = gs.inv.next_item_id
+        gs.inv.next_item_id = nid + 1
+        let item = ashen_veil.gear.roll_loot_item(r, nid, gs.zone + 1, false)
+        ashen_veil.combat.add_text(mut gs, hx, hy - 36.0, "CHEST: ${item.name}!", gs.cfg.rarity_color(item.rarity))
+        gs.inv.bag.push(move item)
+        ashen_veil.combat.spawn_particles(mut gs, hx, hy, 18, 0xFFD944FFu32, 100.0)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+    }
+}
+
+pub fn handle_oot_menu_input(mut gs: ashen_veil.types.GameState, realm_maps: Vec<ashen_veil.world.ZoneMap>) needs { ashen_veil.rl.Rl, std.sys.Fs } {
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let lclick = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
+    let rclick = ashen_veil.rl.Rl.is_mouse_pressed(1) != 0
+
+    // Click any of the 4 top OoT tabs (px=90, py=54, pw=1100, tab_h=40)
+    if lclick && my >= 54 && my <= 94 && mx >= 90 && mx < 1190 {
+        let clicked_tab = (mx - 90) / 275
+        if clicked_tab >= 0 && clicked_tab < 4 {
+            gs.oot_page = clicked_tab
+            gs.oot_cursor = 0
+            gs.equip_msg = ""
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            return
+        }
+    }
+
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_start()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        gs.ui_mode = 0
+        gs.equip_msg = ""
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_q()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0 {
+        gs.oot_page = (gs.oot_page + 3) % 4
+        gs.oot_cursor = 0
+        gs.equip_msg = ""
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_e()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rb()) != 0 {
+        gs.oot_page = (gs.oot_page + 1) % 4
+        gs.oot_cursor = 0
+        gs.equip_msg = ""
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+
+    let ok = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+    if gs.oot_page == 0 {
+        // 6 selectable rows: 0..3 Use Quick-Slot Consumable, 4 Craft Ash Bomb, 5 Craft Sanctuary Elixir
+        if gs.oot_cursor < 0 || gs.oot_cursor >= 6 { gs.oot_cursor = 0 }
+        let mouse_act = false
+        if lclick && mx >= 118 && mx <= 1160 {
+            if my >= 156 && my < 156 + 4 * 40 {
+                let row = (my - 156) / 40
+                if row >= 0 && row < 4 { gs.oot_cursor = row; mouse_act = true }
+            } else if my >= 384 && my <= 420 {
+                gs.oot_cursor = 4; mouse_act = true
+            } else if my >= 428 && my <= 464 {
+                gs.oot_cursor = 5; mouse_act = true
+            }
+        }
+        if ashen_veil.rl.menu_up() {
+            gs.oot_cursor = (gs.oot_cursor + 5) % 6
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ashen_veil.rl.menu_down() {
+            gs.oot_cursor = (gs.oot_cursor + 1) % 6
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ok || mouse_act {
+            if gs.oot_cursor >= 0 && gs.oot_cursor <= 3 {
+                ashen_veil.combat_skills.use_quick_slot(mut gs, gs.oot_cursor)
+            } else if gs.oot_cursor == 4 {
+                if gs.inv.gold >= 15 && gs.inv.ash_shards >= 5 {
+                    gs.inv.gold = gs.inv.gold - 15
+                    gs.inv.ash_shards = gs.inv.ash_shards - 5
+                    gs.inv.ash_bombs = gs.inv.ash_bombs + 1
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+                } else {
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+                }
+            } else if gs.oot_cursor == 5 {
+                if gs.inv.gold >= 25 && gs.inv.ash_shards >= 10 {
+                    gs.inv.gold = gs.inv.gold - 25
+                    gs.inv.ash_shards = gs.inv.ash_shards - 10
+                    gs.inv.elixirs = gs.inv.elixirs + 1
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                } else {
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+                }
+            }
+        } else if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_f()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_x()) != 0 {
+            // Quick-craft Sanctuary Elixir
+            if gs.inv.gold >= 25 && gs.inv.ash_shards >= 10 {
+                gs.inv.gold = gs.inv.gold - 25
+                gs.inv.ash_shards = gs.inv.ash_shards - 10
+                gs.inv.elixirs = gs.inv.elixirs + 1
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            }
+        }
+    } else if gs.oot_page == 1 {
+        let click_switch_hero = lclick && mx >= 108 && mx <= 700 && my >= 100 && my <= 126
+        let click_dismantle = lclick && mx >= 1016 && mx <= 1160 && my >= 546 && my <= 574
+        if click_switch_hero || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_tab()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_y()) != 0 {
+            gs.oot_hero_idx = (gs.oot_hero_idx + 1) % 2
+            gs.equip_msg = ""
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ashen_veil.rl.menu_left() || ashen_veil.rl.menu_right() {
+            gs.oot_ring_slot = (gs.oot_ring_slot + 1) % 2
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        let blen = gs.inv.bag.len().to_i32()
+        if blen > 0 {
+            if gs.oot_cursor >= blen { gs.oot_cursor = blen - 1 }
+            // Mouse hover/click on scrolling bag rows (x: 474..1162, y: 196 + row*31)
+            let vis: i32 = 10
+            let start_b: i32 = if gs.oot_cursor >= vis { gs.oot_cursor - vis + 1 } else { 0 }
+            let end_b: i32 = if start_b + vis < blen { start_b + vis } else { blen }
+            let mouse_equip = false
+            let mouse_upg = false
+            if mx >= 474 && mx <= 1162 && my >= 196 && my < 196 + (end_b - start_b) * 31 {
+                let hovered = start_b + (my - 196) / 31
+                if hovered >= 0 && hovered < blen {
+                    if lclick || rclick { gs.oot_cursor = hovered }
+                    if lclick { mouse_equip = true }
+                    if rclick { mouse_upg = true }
+                }
+            }
+            if ashen_veil.rl.menu_up() {
+                gs.oot_cursor = (gs.oot_cursor + blen - 1) % blen
+                gs.equip_msg = ""
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            }
+            if ashen_veil.rl.menu_down() {
+                gs.oot_cursor = (gs.oot_cursor + 1) % blen
+                gs.equip_msg = ""
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            }
+            let ci = gs.oot_cursor.to_u64()
+            if (ok || mouse_equip) && ci < gs.inv.bag.len() {
+                let hi = gs.oot_hero_idx.to_u64()
+                let oi: u64 = if hi == 0 { 1 } else { 0 }
+                let item = gs.inv.bag[ci]
+                if ashen_veil.gear.loadout_uses_index(gs.heroes[hi].loadout, gs.oot_cursor) {
+                    gs.heroes[hi].loadout = ashen_veil.gear.unequip_index_from_loadout(gs.heroes[hi].loadout, gs.oot_cursor)
+                    ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                    gs.equip_msg = "Unequipped ${item.name}"
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+                } else if ashen_veil.gear.loadout_uses_index(gs.heroes[oi].loadout, gs.oot_cursor) {
+                    gs.equip_msg = "Worn by ${gs.heroes[oi].name}! Switch hero & unequip first."
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+                } else if !ashen_veil.gear.can_hero_equip(gs.heroes[hi].class_id, gs.heroes[hi].subjob, item) {
+                    gs.equip_msg = "Restricted: Requires ${ashen_veil.gear.weapon_class_name(item.weapon_class)} (Class or Subjob)."
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+                } else {
+                    gs.heroes[hi].loadout = ashen_veil.gear.simulate_equip(gs.heroes[hi].loadout, gs.oot_cursor, item, gs.oot_ring_slot)
+                    ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                    gs.equip_msg = "Equipped ${item.name} onto ${gs.heroes[hi].name}!"
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+                }
+            } else if (ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_u()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_x()) != 0 || mouse_upg) && ci < gs.inv.bag.len() {
+                let cost = ashen_veil.gear.upgrade_cost_shards(gs.inv.bag[ci])
+                if gs.inv.bag[ci].upgrade_lvl < 5 && gs.inv.ash_shards >= cost {
+                    gs.inv.ash_shards = gs.inv.ash_shards - cost
+                    gs.inv.bag[ci].upgrade_lvl = gs.inv.bag[ci].upgrade_lvl + 1
+                    ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                    gs.equip_msg = "Upgraded ${gs.inv.bag[ci].name} to +${gs.inv.bag[ci].upgrade_lvl}!"
+                    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                } else if gs.inv.bag[ci].upgrade_lvl >= 5 {
+                    gs.equip_msg = "Already at max upgrade (+5)!"
+                } else {
+                    gs.equip_msg = "Need $cost Ash Shards to upgrade."
+                }
+            } else if (ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_x()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lt()) != 0 || click_dismantle) && ci < gs.inv.bag.len() {
+                let val = ashen_veil.gear.shard_value(gs.inv.bag[ci])
+                let dname = gs.inv.bag[ci].name.clone()
+                gs.inv.ash_shards = gs.inv.ash_shards + val
+                gs.inv.bag = ashen_veil.gear.remove_item_at(gs.inv.bag.clone(), gs.oot_cursor)
+                gs.heroes[0].loadout = ashen_veil.gear.remap_loadout_after_remove(gs.heroes[0].loadout, gs.oot_cursor)
+                gs.heroes[1].loadout = ashen_veil.gear.remap_loadout_after_remove(gs.heroes[1].loadout, gs.oot_cursor)
+                let new_len = gs.inv.bag.len().to_i32()
+                if gs.oot_cursor >= new_len && new_len > 0 { gs.oot_cursor = new_len - 1 }
+                else if new_len == 0 { gs.oot_cursor = 0 }
+                ashen_veil.combat.apply_equipment_bonuses(mut gs)
+                gs.equip_msg = "Dismantled $dname (+$val Ash Shards)"
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+            }
+        }
+    } else if gs.oot_page == 2 {
+        let start_idx: i32 = if gs.map_cursor > 8 { gs.map_cursor - 8 } else { 0 }
+        let mouse_travel = false
+        let mouse_reset = false
+        if mx >= 634 && mx <= 1124 && my >= 174 && my < 174 + 11 * 34 {
+            let ri = start_idx + (my - 174) / 34
+            if ri >= 0 && ri < 20 {
+                if lclick { gs.map_cursor = ri; mouse_travel = true }
+                else if rclick { gs.map_cursor = ri; mouse_reset = true }
+            }
+        }
+        if ashen_veil.rl.menu_up() {
+            gs.map_cursor = (gs.map_cursor + 19) % 20
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ashen_veil.rl.menu_down() {
+            gs.map_cursor = (gs.map_cursor + 1) % 20
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ok || mouse_travel {
+            // Fast Travel ONLY to Discovered Realms!
+            if gs.realm_discovered[gs.map_cursor.to_u64()] {
+                gs.travel_target = gs.map_cursor
+                gs.ui_mode = 0
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+            } else {
+                gs.banner_text = "UNDISCOVERED REALM! Follow the Pilgrimage Portals to unlock!"
+                gs.banner_timer = 2.8
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        } else if (ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_r()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_x()) != 0 || mouse_reset) && gs.map_cursor >= 1 && gs.map_cursor < 20 {
+            let mi = gs.map_cursor.to_u64()
+            if gs.realm_discovered[mi] {
+                gs.realm_boss_slain[mi] = false
+                gs.realm_cleared[mi] = false
+                if gs.map_cursor == gs.zone { gs.travel_target = gs.map_cursor }
+                gs.banner_text = "REALM ECHOES RESTORED! Boss & Enemies Respawned in Realm #${gs.map_cursor + 1}"
+                gs.banner_timer = 3.0
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+            } else {
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        }
+    } else if gs.oot_page == 3 {
+        // 6-entry Bestiary inspection (W/S, D-Pad, or Mouse Click)
+        if lclick && mx >= 118 && mx <= 588 && my >= 238 && my < 238 + 6 * 22 {
+            let b_row = (my - 238) / 22
+            if b_row >= 0 && b_row < 6 {
+                gs.bestiary_cursor = b_row
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+            }
+        }
+        // Clickable Action Buttons on Page 4!
+        let click_stance = lclick && mx >= 118 && mx <= 490 && my >= 132 && my <= 156
+        let click_faction = lclick && mx >= 500 && mx <= 1140 && my >= 132 && my <= 156
+        let click_jukebox = lclick && mx >= 620 && mx <= 1140 && my >= 158 && my <= 182
+        let click_h0_p1 = lclick && mx >= 300 && mx <= 520 && my >= 420 && my <= 446
+        let click_h0_p2 = lclick && mx >= 530 && mx <= 760 && my >= 420 && my <= 446
+        let click_h1_p1 = lclick && mx >= 300 && mx <= 520 && my >= 448 && my <= 474
+        let click_h1_p2 = lclick && mx >= 530 && mx <= 760 && my >= 448 && my <= 474
+        let click_save = lclick && mx >= 118 && mx <= 300 && my >= 492 && my <= 522
+        let click_slot = lclick && mx >= 312 && mx <= 472 && my >= 492 && my <= 522
+        let click_opts = lclick && mx >= 484 && mx <= 644 && my >= 492 && my <= 522
+        let click_ngp = lclick && mx >= 656 && mx <= 936 && my >= 492 && my <= 522
+        let click_title = lclick && mx >= 948 && mx <= 1140 && my >= 492 && my <= 522
+
+        if ashen_veil.rl.menu_up() {
+            gs.bestiary_cursor = (gs.bestiary_cursor + 5) % 6
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ashen_veil.rl.menu_down() {
+            gs.bestiary_cursor = (gs.bestiary_cursor + 1) % 6
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ashen_veil.rl.menu_left() {
+            gs.companion_stance = (gs.companion_stance + 3) % 4
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if click_stance || ashen_veil.rl.menu_right() {
+            gs.companion_stance = (gs.companion_stance + 1) % 4
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if click_slot || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_tab()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_y()) != 0 {
+            gs.active_slot = (gs.active_slot % 3) + 1
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if ok || click_save {
+            if ashen_veil.spawning.save_current_game(gs, realm_maps) {
+                gs.banner_text = "SAVED TO SLOT ${gs.active_slot}!"
+                gs.banner_timer = 2.5
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else {
+                gs.banner_text = "SAVE FAILED (SLOT ${gs.active_slot})!"
+                gs.banner_timer = 3.0
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        }
+
+        // Gamepad L3 / R3 quick promotion for the first unpromoted Lv.5 hero!
+        let gp_p1 = ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_l3()) != 0
+        let gp_p2 = ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_r3()) != 0
+        let h0_ready = gs.heroes[0].level >= 5 && gs.heroes[0].promo_branch == 0
+        let h1_ready = gs.heroes[1].level >= 5 && gs.heroes[1].promo_branch == 0
+
+        // Hero 1 Lv.5 Promotion (Keys 1 / 2, Mouse Click, or Gamepad L3 / R3)
+        if h0_ready {
+            if click_h0_p1 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_1()) != 0 || gp_p1 {
+                gs.heroes[0].promo_branch = 1
+                gs.heroes[0].base_atk = gs.heroes[0].base_atk + 12
+                gs.heroes[0].base_mag = gs.heroes[0].base_mag + 12
+                gs.heroes[0].base_def = gs.heroes[0].base_def + 8
+                gs.heroes[0].max_hp = gs.heroes[0].max_hp + 35
+                gs.heroes[0].hp = gs.heroes[0].eff_max_hp()
+                gs.banner_text = "${gs.heroes[0].name} promoted to ${ashen_veil.party_gen.promo_name(gs.heroes[0].class_id, 1)}!"
+                gs.banner_timer = 3.5
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                gp_p1 = false
+            } else if click_h0_p2 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_2()) != 0 || gp_p2 {
+                gs.heroes[0].promo_branch = 2
+                gs.heroes[0].base_atk = gs.heroes[0].base_atk + 10
+                gs.heroes[0].base_mag = gs.heroes[0].base_mag + 14
+                gs.heroes[0].base_def = gs.heroes[0].base_def + 10
+                gs.heroes[0].max_hp = gs.heroes[0].max_hp + 40
+                gs.heroes[0].hp = gs.heroes[0].eff_max_hp()
+                gs.banner_text = "${gs.heroes[0].name} promoted to ${ashen_veil.party_gen.promo_name(gs.heroes[0].class_id, 2)}!"
+                gs.banner_timer = 3.5
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+                gp_p2 = false
+            }
+        }
+        // Hero 2 Lv.5 Promotion (Keys 3 / 4, Mouse Click, or Gamepad L3 / R3 when H1 done)
+        if h1_ready {
+            if click_h1_p1 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_3()) != 0 || gp_p1 {
+                gs.heroes[1].promo_branch = 1
+                gs.heroes[1].base_atk = gs.heroes[1].base_atk + 12
+                gs.heroes[1].base_mag = gs.heroes[1].base_mag + 12
+                gs.heroes[1].base_def = gs.heroes[1].base_def + 8
+                gs.heroes[1].max_hp = gs.heroes[1].max_hp + 35
+                gs.heroes[1].hp = gs.heroes[1].eff_max_hp()
+                gs.banner_text = "${gs.heroes[1].name} promoted to ${ashen_veil.party_gen.promo_name(gs.heroes[1].class_id, 1)}!"
+                gs.banner_timer = 3.5
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else if click_h1_p2 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_4()) != 0 || gp_p2 {
+                gs.heroes[1].promo_branch = 2
+                gs.heroes[1].base_atk = gs.heroes[1].base_atk + 10
+                gs.heroes[1].base_mag = gs.heroes[1].base_mag + 14
+                gs.heroes[1].base_def = gs.heroes[1].base_def + 10
+                gs.heroes[1].max_hp = gs.heroes[1].max_hp + 40
+                gs.heroes[1].hp = gs.heroes[1].eff_max_hp()
+                gs.banner_text = "${gs.heroes[1].name} promoted to ${ashen_veil.party_gen.promo_name(gs.heroes[1].class_id, 2)}!"
+                gs.banner_timer = 3.5
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            }
+        }
+        if click_faction || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_f()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_x()) != 0 {
+            gs.faction = (gs.faction + 1) % 4
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        let gp_ngp = (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lt()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rt()) != 0)
+            || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_rt()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lt()) != 0)
+        if click_jukebox || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_j()) != 0 || (ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lt()) != 0 && !gp_ngp) {
+            gs.jukebox_track = if gs.jukebox_track >= 24 { -1 } else { gs.jukebox_track + 1 }
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        let outer_lords_done = gs.realm_boss_slain[17] && gs.realm_boss_slain[18] && gs.realm_boss_slain[19]
+        if click_ngp || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_n()) != 0 || gp_ngp {
+            if gs.seal_ash && gs.seal_blood && gs.seal_void && outer_lords_done {
+                gs.ng_plus_requested = true
+                gs.ui_mode = 0
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+            } else {
+                gs.banner_text = "NG+ REQUIRES ALL 3 SEALS & 3 OUTER CITADEL LORDS!"
+                gs.banner_timer = 2.8
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hurt())
+            }
+        }
+        if click_opts || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_o()) != 0 || (ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_rt()) != 0 && !gp_ngp) {
+            gs.prev_screen = 2
+            gs.screen = 3
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+        if click_title || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_t()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_select()) != 0 {
+            gs.return_to_title = true
+            gs.ui_mode = 0
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        }
+    }
+}
+
+pub fn handle_options_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl, std.sys.Fs } {
+    let total_rows: i32 = 19
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let lclick = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
+    let rclick = ashen_veil.rl.Rl.is_mouse_pressed(1) != 0
+    let mouse_delta: i32 = 0
+    let mouse_save = false
+
+    // Mouse hit-testing for 2-column Options boxes + Save & Return button
+    if my >= 82 && my < 82 + 9 * 54 {
+        let row = (my - 82) / 54
+        if (my - 82) % 54 <= 44 && row >= 0 && row < 9 {
+            if mx >= 60 && mx <= 620 {
+                if lclick || rclick {
+                    gs.opt_cursor = row
+                    mouse_delta = if lclick { 1 } else { -1 }
+                }
+            } else if mx >= 660 && mx <= 1220 {
+                if lclick || rclick {
+                    gs.opt_cursor = 9 + row
+                    mouse_delta = if lclick { 1 } else { -1 }
+                }
+            }
+        }
+    } else if lclick && mx >= 380 && mx <= 900 && my >= 588 && my <= 634 {
+        gs.opt_cursor = 18
+        mouse_save = true
+    }
+
+    if ashen_veil.rl.menu_up() {
+        gs.opt_cursor = (gs.opt_cursor + total_rows - 1) % total_rows
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.opt_cursor = (gs.opt_cursor + 1) % total_rows
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    let back = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
+    let confirm = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0
+    let right = ashen_veil.rl.menu_right()
+    let left = ashen_veil.rl.menu_left()
+
+    if back || mouse_save || ((confirm || right) && gs.opt_cursor == 18) {
+        if !ashen_veil.config.save_config(gs.cfg) {
+            gs.banner_text = "FAILED TO SAVE SETTINGS!"
+            gs.banner_timer = 3.0
+        }
+        ashen_veil.rl.Rl.set_volumes(gs.cfg.master_vol.to_f32() / 100.0, gs.cfg.ost_vol.to_f32() / 100.0, gs.cfg.sfx_vol.to_f32() / 100.0)
+        gs.screen = gs.prev_screen
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    let delta: i32 = if mouse_delta != 0 { mouse_delta } else if right || confirm { 1 } else if left { -1 } else { 0 }
+    if delta != 0 {
+        let c = gs.opt_cursor
+        if c == 0 { gs.cfg.difficulty = (gs.cfg.difficulty + 3 + delta) % 3 }
+        else if c == 1 { gs.cfg.colorblind = (gs.cfg.colorblind + 4 + delta) % 4 }
+        else if c == 2 { gs.cfg.high_contrast = !gs.cfg.high_contrast }
+        else if c == 3 { gs.cfg.text_scale = (gs.cfg.text_scale + 3 + delta) % 3 }
+        else if c == 4 { gs.cfg.reduced_motion = !gs.cfg.reduced_motion }
+        else if c == 5 { gs.cfg.hold_to_combo = !gs.cfg.hold_to_combo }
+        else if c == 6 { gs.cfg.toggle_guard = !gs.cfg.toggle_guard }
+        else if c == 7 {
+            if delta > 0 { gs.cfg.combat_speed = if gs.cfg.combat_speed == 100 { 85 } else if gs.cfg.combat_speed == 85 { 70 } else { 100 } }
+            else { gs.cfg.combat_speed = if gs.cfg.combat_speed == 100 { 70 } else if gs.cfg.combat_speed == 70 { 85 } else { 100 } }
+        } else if c == 8 {
+            if delta > 0 { gs.cfg.parry_window_ms = if gs.cfg.parry_window_ms == 180 { 220 } else if gs.cfg.parry_window_ms == 220 { 300 } else { 180 } }
+            else { gs.cfg.parry_window_ms = if gs.cfg.parry_window_ms == 180 { 300 } else if gs.cfg.parry_window_ms == 300 { 220 } else { 180 } }
+        }
+        else if c == 9 { gs.cfg.auto_target_assist = !gs.cfg.auto_target_assist }
+        else if c == 10 { gs.cfg.visual_sound_cues = !gs.cfg.visual_sound_cues }
+        else if c == 11 { gs.cfg.glyph_mode = (gs.cfg.glyph_mode + 4 + delta) % 4 }
+        else if c == 12 { gs.cfg.controller_preset = (gs.cfg.controller_preset + 2 + delta) % 2 }
+        else if c == 13 { gs.cfg.show_minimap = !gs.cfg.show_minimap }
+        else if c == 14 { gs.cfg.show_dmg_nums = !gs.cfg.show_dmg_nums }
+        else if c == 15 {
+            let v = gs.cfg.master_vol + delta * 10
+            gs.cfg.master_vol = if v > 100 { 0 } else if v < 0 { 100 } else { v }
+        } else if c == 16 {
+            let v = gs.cfg.ost_vol + delta * 10
+            gs.cfg.ost_vol = if v > 100 { 0 } else if v < 0 { 100 } else { v }
+        } else if c == 17 {
+            let v = gs.cfg.sfx_vol + delta * 10
+            gs.cfg.sfx_vol = if v > 100 { 0 } else if v < 0 { 100 } else { v }
+        }
+        ashen_veil.rl.Rl.set_volumes(gs.cfg.master_vol.to_f32() / 100.0, gs.cfg.ost_vol.to_f32() / 100.0, gs.cfg.sfx_vol.to_f32() / 100.0)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+}
+
+
+pub fn handle_char_create_input(
+    mut gs: ashen_veil.types.GameState,
+    mut realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    base_realm_maps: Vec<ashen_veil.world.ZoneMap>,
+    assets: ashen_veil.types.SpriteAssets
+) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let lclick = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
+    let rclick = ashen_veil.rl.Rl.is_mouse_pressed(1) != 0
+    let mouse_delta: i32 = 0
+    let mouse_confirm = false
+
+    // Mouse hit-testing for 5 Character Creation rows (x: 440..1180, y: 120 + row*76, h: 58)
+    if (lclick || rclick) && mx >= 440 && mx <= 1180 && my >= 120 && my < 120 + 5 * 76 {
+        let row = (my - 120) / 76
+        if (my - 120) % 76 <= 58 && row >= 0 && row < 5 {
+            gs.char_create.cursor = row
+            if row == 4 && lclick { mouse_confirm = true }
+            else { mouse_delta = if lclick { 1 } else { -1 } }
+        }
+    }
+
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        if gs.char_create.step == 1 { gs.char_create.step = 0 } else { gs.screen = 0 }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.menu_up() {
+        gs.char_create.cursor = (gs.char_create.cursor + 4) % 5
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.char_create.cursor = (gs.char_create.cursor + 1) % 5
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    let delta: i32 = if mouse_delta != 0 { mouse_delta }
+    else if ashen_veil.rl.menu_right() {
+        1
+    } else if ashen_veil.rl.menu_left() {
+        -1
+    } else { 0 }
+
+    if delta != 0 {
+        let c = gs.char_create.cursor
+        if gs.char_create.step == 0 {
+            if c == 0 { gs.char_create.h0_name_idx = (gs.char_create.h0_name_idx + 6 + delta) % 6 }
+            else if c == 1 { gs.char_create.h0_race = (gs.char_create.h0_race + 5 + delta) % 5 }
+            else if c == 2 { gs.char_create.h0_class = (gs.char_create.h0_class + 5 + delta) % 5 }
+            else if c == 3 { gs.char_create.h0_subjob = (gs.char_create.h0_subjob + 5 + delta) % 5 }
+        } else {
+            if c == 0 { gs.char_create.h1_name_idx = (gs.char_create.h1_name_idx + 6 + delta) % 6 }
+            else if c == 1 { gs.char_create.h1_race = (gs.char_create.h1_race + 5 + delta) % 5 }
+            else if c == 2 { gs.char_create.h1_class = (gs.char_create.h1_class + 5 + delta) % 5 }
+            else if c == 3 { gs.char_create.h1_subjob = (gs.char_create.h1_subjob + 5 + delta) % 5 }
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+
+    if mouse_confirm || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0 {
+        if gs.char_create.step == 0 {
+            gs.char_create.step = 1
+            gs.char_create.cursor = 0
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else {
+            // Apply both created heroes to party & start fresh campaign!
+            let ts = ashen_veil.world.tile_size()
+            let cc = gs.char_create
+            ashen_veil.spawning.reset_campaign_for_new_game(mut gs, mut realm_maps, base_realm_maps)
+            ashen_veil.spawning.despawn_hero_ecs(gs.heroes.clone())
+            gs.inv.bag = ashen_veil.gear.create_starter_bag(cc.h0_class, cc.h1_class)
+            let lo0 = ashen_veil.gear.HeroLoadout { main_hand: 0, off_hand: 1, helm: 4, chest: -1, boots: -1, ring1: 6, ring2: -1 }
+            let lo1 = ashen_veil.gear.HeroLoadout { main_hand: 2, off_hand: 3, helm: -1, chest: 5, boots: -1, ring1: -1, ring2: -1 }
+            let new_heroes = Vec.new<ashen_veil.types.Hero>()
+            new_heroes.push(ashen_veil.spawning.build_hero_from_choice(0, ashen_veil.party_gen.preset_name(cc.h0_name_idx), cc.h0_race, cc.h0_class, cc.h0_subjob, 17.5 * ts, 14.0 * ts, lo0, assets))
+            new_heroes.push(ashen_veil.spawning.build_hero_from_choice(1, ashen_veil.party_gen.preset_name(cc.h1_name_idx), cc.h1_race, cc.h1_class, cc.h1_subjob, 16.0 * ts, 14.5 * ts, lo1, assets))
+            gs.heroes = move new_heroes
+            gs.active_hero = 0
+            ashen_veil.combat.apply_equipment_bonuses(mut gs)
+            gs.heroes[0].hp = gs.heroes[0].eff_max_hp()
+            gs.heroes[0].mp = gs.heroes[0].eff_max_mp()
+            gs.heroes[1].hp = gs.heroes[1].eff_max_hp()
+            gs.heroes[1].mp = gs.heroes[1].eff_max_mp()
+            // Launch Playable Cold-Open Haunted Crypt Escape (zone == 21)!
+            gs.screen = 2
+            gs.zone = 21
+            gs.banner_text = "COLD-OPEN: Escape the Sealed Catacomb! Reach North Portal"
+            gs.banner_timer = 4.5
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_summon())
+        }
+    }
+}
+
+pub fn handle_shop_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    let mx = ashen_veil.rl.Rl.mouse_x()
+    let my = ashen_veil.rl.Rl.mouse_y()
+    let lclick = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
+    let mouse_buy = false
+    // Shop panel: bx=330, by=176, bw=620, rows at by+64+i*42 (y: 234 + i*42)
+    if lclick && mx >= 346 && mx <= 934 && my >= 234 && my < 234 + 6 * 42 {
+        let row = (my - 234) / 42
+        if row >= 0 && row < 6 {
+            gs.shop_cursor = row
+            mouse_buy = true
+        }
+    }
+
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        gs.ui_mode = 0
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+        return
+    }
+    if ashen_veil.rl.menu_up() {
+        gs.shop_cursor = (gs.shop_cursor + 5) % 6
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if ashen_veil.rl.menu_down() {
+        gs.shop_cursor = (gs.shop_cursor + 1) % 6
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+    if mouse_buy || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_e()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_a()) != 0 {
+        let c = gs.shop_cursor
+        let act = gs.active_hero.to_u64()
+        let hx = gs.heroes[act].x
+        let hy = gs.heroes[act].y
+        if c == 0 && gs.inv.gold >= 25 {
+            gs.inv.gold = gs.inv.gold - 25; gs.inv.hp_potions = gs.inv.hp_potions + 1
+            ashen_veil.combat.add_text(mut gs, hx, hy - 28.0, "BOUGHT HP FLASK", 0x66FF88FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+        } else if c == 1 && gs.inv.gold >= 25 {
+            gs.inv.gold = gs.inv.gold - 25; gs.inv.mp_potions = gs.inv.mp_potions + 1
+            ashen_veil.combat.add_text(mut gs, hx, hy - 28.0, "BOUGHT MP TINCTURE", 0x66CCFFFFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+        } else if c == 2 && gs.inv.gold >= 30 {
+            gs.inv.gold = gs.inv.gold - 30; gs.inv.ash_bombs = gs.inv.ash_bombs + 1
+            ashen_veil.combat.add_text(mut gs, hx, hy - 28.0, "BOUGHT ASH BOMB", 0xFF9944FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+        } else if c == 3 && gs.inv.gold >= 50 {
+            gs.inv.gold = gs.inv.gold - 50; gs.inv.elixirs = gs.inv.elixirs + 1
+            ashen_veil.combat.add_text(mut gs, hx, hy - 28.0, "BOUGHT SANCTUARY ELIXIR", 0xFFE699FFu32)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
+        } else if c == 4 && gs.inv.gold >= 75 {
+            gs.inv.gold = gs.inv.gold - 75
+            let r = ashen_veil.types.next_rand(mut gs)
+            let nid = gs.inv.next_item_id; gs.inv.next_item_id = nid + 1
+            let it = ashen_veil.gear.roll_loot_item(r, nid, 2, false)
+            ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RELIC: ${it.name}!", gs.cfg.rarity_color(it.rarity))
+            gs.inv.bag.push(move it)
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        } else if c == 5 {
+            let cost_g = gs.apothecary_tier * 60
+            let cost_s = gs.apothecary_tier * 15
+            if gs.apothecary_tier < 3 && gs.inv.gold >= cost_g && gs.inv.ash_shards >= cost_s {
+                gs.inv.gold = gs.inv.gold - cost_g
+                gs.inv.ash_shards = gs.inv.ash_shards - cost_s
+                gs.apothecary_tier = gs.apothecary_tier + 1
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "APOTHECARY T${gs.apothecary_tier}!", 0x66FF99FFu32)
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+            } else if gs.apothecary_tier >= 3 {
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "APOTHECARY MAX (T3)", 0xE8C04EFFu32)
+            } else {
+                ashen_veil.combat.add_text(mut gs, hx, hy - 34.0, "NEED ${cost_g}G + ${cost_s} SHARDS", 0xFF9966FFu32)
+            }
+        }
+    }
+}
+
