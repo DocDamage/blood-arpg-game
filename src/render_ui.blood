@@ -104,7 +104,8 @@ pub fn resonance_tier(res: f32) -> i32 {
 }
 
 pub fn speaker_portrait_tex(speaker: str, assets: ashen_veil.types.SpriteAssets) -> i32 {
-    if speaker == "Gravekeeper Aldric" { assets.aldric }
+    if speaker == "The Ashen Warden" { assets.warden }
+    else if speaker == "Gravekeeper Aldric" { assets.aldric }
     else if speaker == "Peddler Maren" { assets.maren }
     else { assets.wayfarer }
 }
@@ -119,6 +120,12 @@ pub fn has_alive_enemy(enemies: Vec<ashen_veil.types.Enemy>) -> bool {
 }
 
 pub fn detect_contextual_prompt(gs: ashen_veil.types.GameState, m: ashen_veil.world.ZoneMap) -> str {
+    prompt_for(gs,m,3)
+}
+
+fn prompt_for(gs: ashen_veil.types.GameState,m: ashen_veil.world.ZoneMap,mode: i32) -> str {
+    let use_key = if mode == 2 { if gs.cfg.controller_preset == 1 { "Cross" } else { "Triangle" } } else { gs.cfg.glyph_for(mode,"interact") }
+    let ult_key = gs.cfg.glyph_for(mode,"ult")
     let act = gs.active_hero.to_u64()
     if act >= gs.heroes.len() { return "" }
     let other: u64 = if act == 0 { 1 } else { 0 }
@@ -130,13 +137,13 @@ pub fn detect_contextual_prompt(gs: ashen_veil.types.GameState, m: ashen_veil.wo
         let rdx = gs.heroes[other].x - hx
         let rdy = gs.heroes[other].y - hy
         if ashen_veil.types.sqrt_f32(rdx * rdx + rdy * rdy) < 84.0 {
-            return "[E] Revive ${gs.heroes[other].name} (20 MP)"
+            return "[$use_key] Revive ${gs.heroes[other].name} (20 MP)"
         }
     }
 
     // 2. Staggered / executable enemy finisher
     if ashen_veil.combat.find_executable_enemy(gs, act) >= 0 {
-        return "[E] EXECUTE FINISHER"
+        return "[$use_key] EXECUTE FINISHER"
     }
 
     // 3-5. Sanctuary interactables
@@ -144,14 +151,14 @@ pub fn detect_contextual_prompt(gs: ashen_veil.types.GameState, m: ashen_veil.wo
         let ddx = gs.dummy.x - hx
         let ddy = gs.dummy.y - hy
         if ashen_veil.types.sqrt_f32(ddx * ddx + ddy * ddy) < 76.0 {
-            return "[E] Toggle Parry Practice"
+            return "[$use_key] Toggle Parry Practice"
         }
         if ashen_veil.endgame.near_sanctuary_well(gs) {
-            return "[E] Veil Gate (Boss Rush & Mutators)"
+            return "[$use_key] Veil Gate (Boss Rush & Mutators)"
         }
         let sid = ashen_veil.sanctuary.nearest_sanctuary_station(gs)
         if sid >= 0 {
-            return ashen_veil.sanctuary.station_prompt_text(gs, sid)
+            return ashen_veil.sanctuary.station_prompt_text(gs, sid, use_key)
         }
         let ni: u64 = 0
         while ni < gs.npcs.len() {
@@ -159,7 +166,7 @@ pub fn detect_contextual_prompt(gs: ashen_veil.types.GameState, m: ashen_veil.wo
             let dx = npc.x - hx
             let dy = npc.y - hy
             if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 76.0 {
-                return "[E] Talk to ${npc.name}"
+                return "[$use_key] Talk to ${npc.name}"
             }
             ni = ni + 1
         }
@@ -171,33 +178,34 @@ pub fn detect_contextual_prompt(gs: ashen_veil.types.GameState, m: ashen_veil.wo
             let dx = rnpc.x - hx
             let dy = rnpc.y - hy
             if ashen_veil.types.sqrt_f32(dx * dx + dy * dy) < 76.0 {
-                return "[E] Speak with ${rnpc.name}"
+                return "[$use_key] Speak with ${rnpc.name}"
             }
             rni = rni + 1
         }
         let zi = gs.zone.to_u64()
         if zi < gs.realm_gate_open.len() && !gs.realm_gate_open[zi] && m.near_tile(hx, hy, 119u8) {
-            return "[E] Activate Rune Switch"
+            if gs.zone == 1 { return "G / LB+Down   Toll at the west rune" }
+            return "[$use_key] Activate Rune Switch"
         }
         if zi < gs.realm_map_revealed.len() && !gs.realm_map_revealed[zi] && m.near_tile(hx, hy, 79u8) {
-            return "[E] Claim Map Fragment Stele"
+            return "[$use_key] Claim Map Fragment Stele"
         }
     }
 
     // 9-10. Bone Altar & Relic Chest (all zones)
     if m.near_tile(hx, hy, 65u8) {
-        return "[E] Rest & Save at Bone Altar"
+        return "[$use_key] Rest & Save at Bone Altar"
     }
     if !m.chest_opened && m.near_tile(hx, hy, 84u8) {
-        return "[E] Open Relic Chest"
+        return "[$use_key] Open Relic Chest"
     }
 
     // 11-12. Ultimate readiness in combat
     if gs.zone >= 1 && gs.resonance >= 99.0 && has_alive_enemy(gs.enemies.clone()) {
-        return "[R] DUAL ULTIMATE READY!"
+        return "[$ult_key] DUAL ULTIMATE READY!"
     }
     if gs.zone >= 1 && gs.boss_engaged && gs.resonance >= 50.0 {
-        return "[R] Solo Ultimate Ready"
+        return "[$ult_key] Solo Ultimate Ready"
     }
     ""
 }
@@ -336,12 +344,20 @@ pub fn render_hud(
     let rx = sw - rw.to_i32() - 16
     let line_step: i32 = if gs.cfg.text_scale == 2 { 24 } else if gs.cfg.text_scale == 1 { 21 } else { 19 }
     draw_gothic_panel(rx.to_f32(), 14.0, rw, rh, bg, 0xA88846CCu32, 0xE8C04EFFu32)
-    ashen_veil.render.draw_str_shadow(m.name.clone(), rx + 12, 20, gs.cfg.text_scale_px(15), 0xF0CC66FFu32)
+    let area = if gs.zone == 1 {
+        let lead = gs.active_hero.to_u64()
+        ashen_veil.world.cloister_area(gs.heroes[lead].x, gs.heroes[lead].y)
+    } else { m.name.clone() }
+    ashen_veil.render.draw_str_shadow(area, rx + 12, 20, gs.cfg.text_scale_px(15), 0xF0CC66FFu32)
     ashen_veil.rl.Rl.draw_line((rx + 10).to_f32(), (20 + line_step + 1).to_f32(), (rx + rw.to_i32() - 10).to_f32(), (20 + line_step + 1).to_f32(), 1.0, 0xE8C04E55u32)
     ashen_veil.rl.draw_str("Gold: ${gs.inv.gold}   Shards: ${gs.inv.ash_shards}   Bag: ${gs.inv.bag.len()}", rx + 12, 24 + line_step, gs.cfg.text_scale_px(11), 0xF1E6C2FFu32)
     let sc: i32 = (if gs.seal_ash { 1 } else { 0 }) + (if gs.seal_blood { 1 } else { 0 }) + (if gs.seal_void { 1 } else { 0 })
     let ol: i32 = (if gs.realm_boss_slain[17] { 1 } else { 0 }) + (if gs.realm_boss_slain[18] { 1 } else { 0 }) + (if gs.realm_boss_slain[19] { 1 } else { 0 })
-    let qline = if gs.quest.status == 0 { "Act I: Speak to Aldric (Seals $sc/3)" }
+    let qline = if gs.zone == 1 && !gs.realm_boss_slain[1] {
+        if gs.boss_engaged { "Toll to expose the Warden" } else if gs.realm_gate_open[1] { "North / Defeat the Ashen Warden" }
+        else if ashen_veil.cloister.voice_alive(gs.enemies.clone()) { "West / Silence Sister Vey" }
+        else { "West rune / Toll the bell" }
+    } else if gs.quest.status == 0 { "Act I: Speak to Aldric (Seals $sc/3)" }
         else if sc < 3 { "Act I: Seals $sc/3 (N/W/NE Portals)" }
         else if ol < 3 { "Act II: Outer Lords $ol/3 (Onward >)" }
         else if gs.quest.status < 4 { "Act III: Return to Aldric!" }
@@ -364,6 +380,8 @@ pub fn render_hud(
         let rm_txt = ashen_veil.realm_mechanics.realm_mechanic_hud_text(gs)
         ashen_veil.render.draw_str_shadow(rm_txt, rx + 12, rm_y.to_i32() + 7, 11, 0xE8D8FFFFu32)
     }
+
+    ashen_veil.action_hud.draw(gs, x0, by_pill + 28.0, rx.to_f32(), rh + 54.0)
 
     // Visual Sound Cue Accessibility Indicator
     if gs.sound_cue_timer > 0.0 && gs.cfg.visual_sound_cues {
@@ -394,7 +412,18 @@ pub fn render_hud(
                 draw_gothic_panel(bx - 6.0, 12.0, bw + 12.0, 52.0, 0x100814F0u32, b_border, gs.cfg.danger_color())
 
                 let phase_lbl = if en.boss_phase >= 3 { "PHASE III" } else if en.boss_phase == 2 { "PHASE II" } else { "PHASE I" }
-                let b_lbl = "${en.name}  -  $phase_lbl  (${en.hp}/${en.max_hp})"
+                let ward = if en.challenge == 1 { " / BLOCK" } else if en.challenge == 2 { " / REFLECT" } else if en.challenge == 3 { " / PARRY" } else if en.stagger_timer > 0.0 { "  /  STAGGERED" }
+                    else if en.opening > 0.0 { "  /  OPEN" }
+                    else if en.brace > 0.0 && en.telegraph <= 0.0 { "  /  GUARD" }
+                    else if gs.zone != 1 { "" }
+                    else if en.telegraph > 0.0 && (en.telegraph_kind == 2 || en.telegraph_kind == 5) { "  /  REPEL" }
+                    else if gs.realm_mech_state == 1 && gs.realm_mech_timer < 2.2 { "  /  EXPOSED" }
+                    else { "  /  WARDED" }
+                let b_lbl = "${en.name}  -  $phase_lbl  (${en.hp}/${en.max_hp})$ward"
+                if (en.telegraph > 0.0 && en.telegraph_kind == 11) || (en.release_time > 0.0 && en.release_pose == 11) {
+                    let move_name = ashen_veil.signatures.title(en.tex_id)
+                    b_lbl = "${en.name}  /  $move_name"
+                }
                 let b_sz = gs.cfg.text_scale_px(13)
                 let b_tw = ashen_veil.rl.measure_str(b_lbl.clone(), b_sz)
                 ashen_veil.render.draw_str_shadow(b_lbl, bx.to_i32() + ((bw.to_i32() - b_tw) / 2), 18, b_sz, 0xFFF0CCFFu32)
@@ -440,6 +469,7 @@ pub fn render_hud(
     // Bottom-Left Ornate Quick-Slot Medallions (1-4 / D-Pad)
     let qy = (sh - 64).to_f32()
     let qx: f32 = 16.0
+    ashen_veil.pickups.draw(gs, assets.item_icons, qx, qy - 8.0)
     let qicons = [10i32, 11, 12, 14]
     let qcounts = [gs.inv.hp_potions, gs.inv.mp_potions, gs.inv.ash_bombs, gs.inv.elixirs]
     let qi_idx: u64 = 0
@@ -462,7 +492,7 @@ pub fn render_hud(
 
     // Bottom-Right Ornate Corner Minimap (respects show_minimap & Map Fragment!)
     if gs.cfg.show_minimap {
-        let mc: f32 = 4.0
+        let mc: f32 = if m.width > 48 || m.height > 40 { 2.0 } else { 4.0 }
         let mw = m.width.to_f32() * mc
         let mh = m.height.to_f32() * mc
         let mx = sw.to_f32() - mw - 18.0
@@ -509,7 +539,8 @@ pub fn render_hud(
     }
 
     // Contextual Floating Prompt Pill (replaces the old permanent bottom wall!)
-    let prompt = detect_contextual_prompt(gs, m)
+    let input_mode = gs.cfg.active_glyphs(ashen_veil.rl.Rl.using_gamepad())
+    let prompt = prompt_for(gs, m, input_mode)
     if prompt.len() > 0 && gs.ui_mode == 0 {
         let psz = gs.cfg.text_scale_px(13)
         let ptw = ashen_veil.rl.measure_str(prompt.clone(), psz)
@@ -526,7 +557,7 @@ pub fn render_hud(
 
     // Optional Toggleable Controls Quick-Reference Card ([H])
     if gs.show_controls_help && gs.ui_mode == 0 {
-        let gm = gs.cfg.effective_glyphs(ashen_veil.rl.Rl.using_gamepad() != 0)
+        let gm = gs.cfg.active_glyphs(ashen_veil.rl.Rl.using_gamepad())
         let atk_g = gs.cfg.glyph_for(gm, "attack")
         let skl_g = gs.cfg.glyph_for(gm, "skill")
         let grd_g = gs.cfg.glyph_for(gm, "guard")
@@ -616,7 +647,7 @@ pub fn render_dialogue(gs: ashen_veil.types.GameState, assets: ashen_veil.types.
 
     // Animated Speaker Portrait Medallion on the left
     let p_tex = speaker_portrait_tex(gs.dialogue_speaker.clone(), assets)
-    draw_portrait_medallion(p_tex, 64, gs.clock, bx + 68.0, by + bh * 0.5, 44.0, true, false, false)
+    draw_portrait_medallion(p_tex, if gs.dialogue_speaker == "The Ashen Warden" { 80 } else { 64 }, gs.clock, bx + 68.0, by + bh * 0.5, 44.0, true, false, false)
 
     let tx = bx.to_i32() + 130
     ashen_veil.render.draw_str_shadow(gs.dialogue_speaker.clone(), tx, by.to_i32() + 16, gs.cfg.text_scale_px(20), 0xF0CC66FFu32)
@@ -702,8 +733,7 @@ test "speaker portrait lookup" {
         vanguard: 1, occultist: 2, reaper: 3, nightblade: 4, inquisitor: 5,
         aldric: 10, maren: 11, thrall: 20, acolyte: 21, hound: 22, brute: 23, hexer: 24,
         hoplite: 25, corsair: 26, draugr: 27, ronin: 28, warden: 29, vespera: 30, sovereign: 31, architect: 32, wayfarer: 12,
-        cloister_tiles: 0, crypt_tiles: 0, floor_variants: 0, props_tiles: 0, training_dummy: 0, item_icons: 0,
-        vfx_slash: 0, vfx_parry: 0, vfx_void: 0, vfx_fire: 0, vfx_blood: 0,
+        cloister_tiles: 0, crypt_tiles: 0, floor_variants: 0, props_tiles: 0, item_icons: 0, station_props: 0, dungeon_details: 0, walls: 0, fittings: 0,
         realm_tiles: Vec.new(), realm_props: Vec.new(),
     }
     assert speaker_portrait_tex("Gravekeeper Aldric", assets) == 10
@@ -727,7 +757,7 @@ test "contextual prompt states" {
         hp: 120, max_hp: 120, mp: 60, max_mp: 60, level: 1, xp: 0, next_xp: 80,
         base_atk: 18, base_def: 8, base_mag: 8, bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
         active_proc: 0, set_bonus_desc: "None", loadout: ashen_veil.gear.empty_loadout(),
-        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        recovery: 0.0, combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
         dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 1.0, dodge_buff_timer: 0.0,
         guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
         bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
@@ -755,7 +785,7 @@ test "contextual prompt states" {
         projectiles: Vec.new(), particles: Vec.new(), vfx: Vec.new(),
         dummy: ashen_veil.types.TrainingDummy { x: 400.0, y: 400.0, hits: 0, total_dmg: 0, dps_timer: 0.0, dps_value: 0, hurt_timer: 0.0, strike_back: false, atk_cd: 0.0, telegraph: 0.0 },
         selected_spell: 0, wheel_open: false, wheel_hold_time: 0.0,
-        texts: Vec.new(), drops: Vec.new(),
+        pickups: Vec.new(), texts: Vec.new(), drops: Vec.new(),
         inv: ashen_veil.types.Inventory { gold: 0, ash_shards: 0, hp_potions: 1, mp_potions: 1, ash_bombs: 1, elixirs: 1, bag: Vec.new(), next_item_id: 1 },
         quest: ashen_veil.types.QuestState { status: 0, kills: 0, boss_slain: false },
         ui_mode: 0, oot_page: 0, oot_cursor: 0, oot_hero_idx: 0, oot_ring_slot: 0,
@@ -780,7 +810,7 @@ test "contextual prompt states" {
         faction: 0, forge_tier: 1, apothecary_tier: 1, ng_plus: 0, jukebox_track: -1,
         ng_plus_requested: false, return_to_title: false, quit_requested: false,
         show_controls_help: false,
-        town_station: -1, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
+        town_station: -1, room_x: 0.0, room_y: 144.0, room_face: 4, room_walking: false, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
         church_blessing: 0, research_tier: 0, familiar_species: 0, familiar_rank: 1,
         bounty_claimed: Vec.filled<bool>(4, false), npc_affinity: Vec.filled<i32>(6, 10),
         fish_caught: 0, house_rested: false,
@@ -805,6 +835,7 @@ test "contextual prompt states" {
     // Near Aldric -> Talk prompt
     gs.npcs.push(ashen_veil.types.Npc { id: 0, name: "Aldric", title: "Gravekeeper", x: 120.0, y: 100.0, tex_id: 10 })
     assert detect_contextual_prompt(gs, m) == "[E] Talk to Aldric"
+    assert prompt_for(gs,m,2) == "[Triangle] Talk to Aldric"
 
     // Near a staggered enemy -> Execute takes higher priority
     gs.zone = 1
@@ -819,10 +850,11 @@ test "contextual prompt states" {
         tint: 0xFFFFFFFFu32, attack_proc: 0, z: 0.0, vz: 0.0,
         air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0,
         suspend_timer: 0.0, last_hit_hero: 0,
-        ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+        ai_state: 3, patrol_leg: 0, patrol_wait: 0.0, resolve_time: 0.0, move_left: 0.0, move_cd: 0.0, move_x: 0.0, move_y: 0.0, step_time: 0.0, step_side: 0.0, attack_step: 0, release_time: 0.0, release_pose: 0, release_dir: 0, challenge: 0, challenge_phase: 0, pressure: 0.0, brace: 0.0, opening: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
         faction: 0, mutation: 0, heal_cd: 0.0,
         boss_phase: 1, boss_armor: 0, boss_max_armor: 0, boss_limb_hp: 0, boss_max_limb_hp: 0, boss_weakness: 0,
         tex_id: 0, frame_size: 64, ecs_id: 0u64,
     })
     assert detect_contextual_prompt(gs, m) == "[E] EXECUTE FINISHER"
 }
+

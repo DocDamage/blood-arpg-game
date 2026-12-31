@@ -4,11 +4,11 @@ Package {
     ffi: Ffi {
         symbols: ["rlb_*", "ecs_bridge_*"]
         windows: Link {
-            c_sources: ["csrc/rl_bridge.c", "csrc/ecs_bridge.c", "vendor/flecs/flecs.c"]
+            c_sources: ["csrc/rl_bridge.c", "csrc/dualsense.c", "csrc/ecs_bridge.c", "vendor/flecs/flecs.c"]
             include_dirs: ["vendor/raylib/include", "vendor/flecs"]
             c_flags: ["-DFLECS_CUSTOM_BUILD", "-DFLECS_SYSTEM", "-DFLECS_PIPELINE"]
             lib_dirs: ["vendor/raylib/lib"]
-            libs: ["raylibdll"]
+            libs: ["raylibdll", "user32"]
             ld_flags: ["-Wl,/DELAYLOAD:raylib.dll"]
         }
     }

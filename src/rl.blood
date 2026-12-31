@@ -47,6 +47,8 @@ pub extern service Rl {
     fn add_light(sx: f32, sy: f32, radius: f32, r: f32, g: f32, b: f32, intensity: f32) = "rlb_add_light"
     fn draw_rect(x: f32, y: f32, w: f32, h: f32, rgba: u32) = "rlb_draw_rect"
     fn draw_rect_lines(x: f32, y: f32, w: f32, h: f32, thick: f32, rgba: u32) = "rlb_draw_rect_lines"
+    fn draw_weapon(id: i32, slot: i32, x: f32, y: f32, angle: f32, length: f32) = "rlb_draw_weapon"
+    fn draw_impact(kind: i32, x: f32, y: f32, age: f32, scale: f32, direction: i32, rgba: u32) = "rlb_draw_impact"
     fn draw_circle(cx: f32, cy: f32, radius: f32, rgba: u32) = "rlb_draw_circle"
     fn draw_circle_lines(cx: f32, cy: f32, radius: f32, rgba: u32) = "rlb_draw_circle_lines"
     fn draw_ellipse(cx: f32, cy: f32, rx: f32, ry: f32, rgba: u32) = "rlb_draw_ellipse"

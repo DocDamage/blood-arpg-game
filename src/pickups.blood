@@ -1,0 +1,66 @@
+namespace ashen_veil.pickups
+
+// Newest at the bottom. Refresh a stack only while its previous notice is live.
+fn insert(rows: Vec<ashen_veil.types.PickupNotice>, now: f32, label: str, count: i32, icon: i32, color: u32) -> Vec<ashen_veil.types.PickupNotice> {
+    let total = count
+    let next = Vec.new<ashen_veil.types.PickupNotice>()
+    let i: u64 = 0
+    while i < rows.len() {
+        let row = rows[i]
+        if row.expires > now {
+            if row.icon == icon && row.color == color && row.label == label {
+                total = total + row.count
+            } else if next.len() < 2 {
+                next.push(row.clone())
+            }
+        }
+        i = i + 1
+    }
+    let out = Vec.new<ashen_veil.types.PickupNotice>()
+    out.push(ashen_veil.types.PickupNotice { label: label.clone(), count: total, icon, color, expires: now + 2.5 })
+    i = 0
+    while i < next.len() {
+        out.push(next[i].clone())
+        i = i + 1
+    }
+    out
+}
+
+pub fn notify(mut gs: ashen_veil.types.GameState, label: str, count: i32, icon: i32, color: u32) {
+    gs.pickups = insert(gs.pickups.clone(), gs.clock, label, count, icon, color)
+}
+
+pub fn draw(gs: ashen_veil.types.GameState, icons: i32, x: f32, bottom: f32) needs { ashen_veil.rl.Rl } {
+    let size = gs.cfg.text_scale_px(14)
+    let height = (size + 10).to_f32()
+    let i: u64 = 0
+    while i < gs.pickups.len() {
+        let row = gs.pickups[i]
+        let remaining = row.expires - gs.clock
+        if remaining <= 0.0 { break }
+        let fade: f32 = if remaining < 0.45 { remaining / 0.45 } else { 1.0 }
+        let alpha = (255.0 * fade).to_u32()
+        let y = bottom - height - i.to_f32() * (height + 2.0)
+        let label = if row.count == 1 { row.label.clone() } else { "${row.label}  +${row.count}" }
+        let width = ashen_veil.rl.measure_str(label.clone(), size).to_f32() + height + 14.0
+        ashen_veil.rl.Rl.draw_rect(x, y, width, height, 0x0C081600u32 | (196.0 * fade).to_u32())
+        let uv_x = ((row.icon % 8) * 64).to_f32()
+        let uv_y = ((row.icon / 8) * 64).to_f32()
+        ashen_veil.rl.Rl.draw_tex_rect(icons, uv_x, uv_y, 64.0, 64.0, x + 3.0, y + 2.0, height - 4.0, height - 4.0, 0, 0xFFFFFF00u32 | alpha)
+        ashen_veil.rl.draw_str(label, (x + height + 4.0).to_i32(), y.to_i32() + 5, size, (row.color & 0xFFFFFF00u32) | alpha)
+        i = i + 1
+    }
+}
+
+test "pickup feed stacks live rewards, caps at three and expires" {
+    let rows = Vec.new<ashen_veil.types.PickupNotice>()
+    rows = insert(rows, 0.0, "Gold", 18, 16, 1u32)
+    rows = insert(rows, 0.1, "Ash shards", 2, 13, 2u32)
+    rows = insert(rows, 0.3, "Gold", 4, 16, 1u32)
+    assert rows.len() == 2 && rows[0].count == 22
+    rows = insert(rows, 0.5, "HP flask", 1, 10, 3u32)
+    rows = insert(rows, 0.6, "MP tincture", 1, 11, 4u32)
+    assert rows.len() == 3 && rows[2].label == "Gold"
+    rows = insert(rows, 3.2, "Gold", 1, 16, 1u32)
+    assert rows.len() == 1 && rows[0].count == 1
+}

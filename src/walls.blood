@@ -1,0 +1,49 @@
+namespace ashen_veil.walls
+
+// A gate or fissure carries masonry up to its jamb until opened.
+pub fn connects(ch: u8) -> bool {
+    ch == 35u8 || ch == 67u8 || ch == 103u8 || ch == 120u8
+}
+
+pub fn quarter(horizontal: bool, vertical: bool, diagonal: bool) -> i32 {
+    if !horizontal && !vertical { 3 }
+    else if !horizontal { 1 }
+    else if !vertical { 2 }
+    else if !diagonal { 4 }
+    else { 0 }
+}
+
+fn stamp(tex: i32, row: i32, kind: i32, ox: f32, oy: f32, x: f32, y: f32) needs { ashen_veil.rl.Rl } {
+    ashen_veil.rl.Rl.draw_lit_world_rect(tex,kind.to_f32()*48.0+ox,row.to_f32()*48.0+oy,24.0,24.0,x+ox,y+oy,24.0,24.0,0,0xFFFFFFFFu32)
+}
+
+pub fn draw(m: ashen_veil.world.ZoneMap, zone: i32, tex: i32, tx: i32, ty: i32, x: f32, y: f32) needs { ashen_veil.rl.Rl } {
+    let row = if zone >= 0 && zone < 20 { zone } else { 1 }
+    let n = ty > 0 && connects(m.tile_at(tx,ty-1))
+    let s = ty+1 < m.height && connects(m.tile_at(tx,ty+1))
+    let w = tx > 0 && connects(m.tile_at(tx-1,ty))
+    let e = tx+1 < m.width && connects(m.tile_at(tx+1,ty))
+    let nw = quarter(w,n,connects(m.tile_at(tx-1,ty-1)))
+    let ne = quarter(e,n,connects(m.tile_at(tx+1,ty-1)))
+    let sw = quarter(w,s,connects(m.tile_at(tx-1,ty+1)))
+    let se = quarter(e,s,connects(m.tile_at(tx+1,ty+1)))
+    if nw == ne && ne == sw && sw == se {
+        ashen_veil.rl.Rl.draw_lit_world_rect(tex,nw.to_f32()*48.0,row.to_f32()*48.0,48.0,48.0,x,y,48.0,48.0,0,0xFFFFFFFFu32)
+    } else {
+        stamp(tex,row,nw,0.0,0.0,x,y)
+        stamp(tex,row,ne,24.0,0.0,x,y)
+        stamp(tex,row,sw,0.0,24.0,x,y)
+        stamp(tex,row,se,24.0,24.0,x,y)
+    }
+}
+
+test "wall quadrants ignore unsupported diagonals and expose edges after gates open" {
+    assert quarter(true,true,true) == 0
+    assert quarter(false,true,true) == 1
+    assert quarter(true,false,true) == 2
+    assert quarter(false,false,true) == 3
+    assert quarter(false,false,false) == 3
+    assert quarter(true,true,false) == 4
+    assert connects(103u8) && connects(120u8)
+    assert !connects(46u8) && !connects(44u8)
+}

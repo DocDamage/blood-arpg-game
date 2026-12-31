@@ -36,6 +36,51 @@ pub fn add_sanctuary_town_lights(gs: ashen_veil.types.GameState, cam_x: f32, cam
 // World-Space Living Town Architecture & Landmarks (Zone 0)
 // ---------------------------------------------------------------------------
 
+pub fn prop(tex: i32, slot: i32, cx: f32, cy: f32, size: f32) needs { ashen_veil.rl.Rl } {
+    let u = ((slot % 8) * 128).to_f32()
+    let v = ((slot / 8) * 128).to_f32()
+    ashen_veil.rl.Rl.draw_tex_rect(tex, u, v, 128.0, 128.0, cx-size*0.5, cy-size*0.5, size, size, 0, 0xFFFFFFFFu32)
+}
+
+// Door origin stays aligned with the station interaction point.
+fn facade(a: ashen_veil.types.SpriteAssets,x: f32,y: f32,style: i32) needs { ashen_veil.rl.Rl } {
+    let forge = style == 0
+    let wide = style == 3 || style == 4
+    let half: i32 = if wide { 3 } else { 2 }
+    let roof_width = if wide { 374.0 } else { 268.0 }
+    let roof_height = if forge { 82.0 } else if style == 8 { 106.0 } else { 146.0 }
+    let eave = if forge { y-70.0 } else { y-91.0 }
+    let row: f32 = if forge { 48.0 } else if style == 7 { 240.0 } else { 0.0 }
+    let col = -half
+    while col <= half {
+        let xx = x+col.to_f32()*48.0
+        ashen_veil.rl.Rl.draw_tex_rect(a.walls,96.0,row,48.0,48.0,xx-24.0,y-48.0,48.0,48.0,0,0xFFFFFFFFu32)
+        ashen_veil.rl.Rl.draw_tex_rect(a.walls,96.0,row,48.0,48.0,xx-24.0,y-96.0,48.0,48.0,0,0xFFFFFFFFu32)
+        col = col+1
+    }
+    let f = a.fittings
+    if forge || style == 8 || style == 3 { prop(f,53,x+roof_width*0.24,eave-roof_height*0.60,76.0) }
+    ashen_veil.rl.Rl.draw_tex_rect(f,if style == 7 || style == 4 { 128.0 } else { 0.0 },768.0,128.0,128.0,x-roof_width*0.5,eave-roof_height+9.0,roof_width,roof_height,0,0xFFFFFFFFu32)
+    prop(f,50,x,y-39.0,82.0)
+    if wide {
+        prop(f,54,x-76.0,eave-37.0,74.0)
+        prop(f,54,x+76.0,eave-37.0,74.0)
+    }
+    if forge {
+        prop(f,8,x-78.0,y-43.0,94.0)
+        prop(f,30,x+78.0,y-44.0,74.0)
+    } else {
+        let spread = if wide { 113.0 } else { 81.0 }
+        let pane: i32 = if style == 8 || style == 3 { 51 } else { 52 }
+        prop(f,pane,x-spread,y-48.0,64.0)
+        prop(f,pane,x+spread,y-48.0,64.0)
+        if style == 4 {
+            prop(f,38,x-60.0,y-57.0,61.0)
+            prop(f,38,x+60.0,y-57.0,61.0)
+        }
+    }
+}
+
 pub fn draw_sanctuary_world_structures(
     gs: ashen_veil.types.GameState,
     _assets: ashen_veil.types.SpriteAssets,
@@ -47,156 +92,65 @@ pub fn draw_sanctuary_world_structures(
     let tlv = ashen_veil.sanctuary.compute_town_level(lib)
     let sway = if gs.cfg.reduced_motion { 0.0 } else { ashen_veil.types.sin_approx(gs.clock * 2.6) * 2.5 }
 
-    // 1. Sanctuary Fishing Pond (20.9, 16.5) - stone-rimmed animated water on open grass!
-    let px_p = 20.9 * ts - cam_x
-    let py_p = 16.5 * ts - cam_y
-    ashen_veil.rl.Rl.draw_ellipse(px_p, py_p + 2.0, 82.0, 48.0, 0x3D3542FFu32)
-    ashen_veil.rl.Rl.draw_ellipse(px_p, py_p, 74.0, 42.0, 0x16384CFFu32)
-    ashen_veil.rl.Rl.draw_ellipse(px_p - 6.0, py_p - 4.0, 56.0, 29.0, 0x20546EFFu32)
-    let r_phase = (gs.clock * 0.7) - (gs.clock * 0.7).to_i32().to_f32()
-    ashen_veil.rl.Rl.draw_circle_lines(px_p - 14.0, py_p - 4.0, 10.0 + r_phase * 22.0, 0x88DDFF66u32)
-    ashen_veil.rl.Rl.draw_circle_lines(px_p + 22.0, py_p + 8.0, 7.0 + (1.0 - r_phase) * 16.0, 0x88DDFF55u32)
-    // Lily pads & swaying reeds
-    ashen_veil.rl.Rl.draw_ellipse(px_p + 26.0, py_p - 12.0, 9.0, 6.0, 0x3E7A44FFu32)
-    ashen_veil.rl.Rl.draw_ellipse(px_p - 34.0, py_p + 12.0, 8.0, 5.0, 0x48884CFFu32)
-    ashen_veil.rl.Rl.draw_line(px_p - 66.0, py_p - 8.0, px_p - 68.0 + sway, py_p - 30.0, 2.0, 0x628E44FFu32)
-    ashen_veil.rl.Rl.draw_line(px_p - 60.0, py_p - 6.0, px_p - 58.0 + sway, py_p - 26.0, 2.0, 0x74A252FFu32)
-    ashen_veil.rl.Rl.draw_circle(px_p + 8.0, py_p + 4.0, 2.5, 0xFFE69999u32)
-
-    // 2. Blacksmith Forge & Animated Hammer (2.4, 14.0)
-    let fx = 2.4 * ts - cam_x
-    let fy = 14.0 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(fx - 34.0, fy - 34.0, 40.0, 28.0, 0x2A2228FFu32)
-    ashen_veil.rl.Rl.draw_rect(fx - 28.0, fy - 26.0, 28.0, 14.0, 0xE85518FFu32)
-    let coal_p = ashen_veil.types.sin_approx(gs.clock * 8.0) * 3.0
-    ashen_veil.rl.Rl.draw_circle(fx - 14.0, fy - 19.0, 7.0 + coal_p * 0.4, 0xFFCC44DDu32)
-    // Anvil + swinging hammer
-    ashen_veil.rl.Rl.draw_rect(fx + 10.0, fy - 12.0, 22.0, 10.0, 0x4E5462FFu32)
-    ashen_veil.rl.Rl.draw_rect(fx + 14.0, fy - 4.0, 14.0, 10.0, 0x353944FFu32)
-    let swing = if gs.cfg.reduced_motion { 0.0 } else { ashen_veil.types.sin_approx(gs.clock * 4.2) }
-    let hy_arm = fy - 28.0 + swing * 12.0
-    ashen_veil.rl.Rl.draw_line(fx + 28.0, fy - 22.0, fx + 18.0, hy_arm, 3.0, 0x7A5434FFu32)
-    ashen_veil.rl.Rl.draw_rect(fx + 11.0, hy_arm - 5.0, 12.0, 7.0, 0x9AA4B4FFu32)
-    if swing > 0.90 && !gs.cfg.reduced_motion {
-        ashen_veil.rl.Rl.draw_circle(fx + 18.0, fy - 12.0, 11.0, 0xFFEE88AAu32)
+    let atlas = _assets.station_props
+    let pond = 20.9 * ts - cam_x
+    let water = 16.5 * ts - cam_y
+    prop(atlas, 0, pond, water, 198.0)
+    if !gs.cfg.reduced_motion {
+        let phase = gs.clock * 0.7 - (gs.clock * 0.7).to_i32().to_f32()
+        ashen_veil.rl.Rl.draw_circle_lines(pond, water + 4.0, 6.0 + phase * 20.0, 0x88DDFF55u32)
     }
-
-    // 3. Training Arena Sparring Bell (9.8, 13.8)
-    let ax = 9.8 * ts - cam_x
-    let ay = 13.8 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(ax - 3.0, ay - 38.0, 6.0, 42.0, 0x62422AFFu32)
-    ashen_veil.rl.Rl.draw_rect(ax - 3.0, ay - 38.0, 24.0, 5.0, 0x7A5434FFu32)
-    ashen_veil.rl.Rl.draw_ellipse(ax + 16.0, ay - 24.0, 8.0, 10.0, 0xE8B844FFu32)
-    ashen_veil.rl.Rl.draw_circle(ax + 16.0, ay - 14.0, 3.0, 0xAA7824FFu32)
-
-    // 4. The Ashen Tankard Tavern (7.0, 6.6)
-    let tvx = 7.0 * ts - cam_x
-    let tvy = 6.6 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(tvx - 56.0, tvy - 38.0, 112.0, 54.0, 0x3A2820FFu32)
-    ashen_veil.rl.Rl.draw_rect(tvx - 62.0, tvy - 58.0, 124.0, 24.0, 0x261A28FFu32)
-    ashen_veil.rl.Rl.draw_rect_lines(tvx - 62.0, tvy - 58.0, 124.0, 24.0, 2.0, 0x8A6F44FFu32)
-    // Glowing mullioned windows & door
-    ashen_veil.rl.Rl.draw_rect(tvx - 42.0, tvy - 24.0, 22.0, 18.0, 0xFFBB55EEu32)
-    ashen_veil.rl.Rl.draw_rect(tvx + 20.0, tvy - 24.0, 22.0, 18.0, 0xFFBB55EEu32)
-    ashen_veil.rl.Rl.draw_rect(tvx - 10.0, tvy - 18.0, 20.0, 34.0, 0x523420FFu32)
-    // Hanging amber sign
-    ashen_veil.rl.Rl.draw_rect(tvx - 54.0, tvy - 6.0, 14.0, 14.0, 0xE8C04EFFu32)
-    if tlv >= 3 {
-        ashen_veil.rl.Rl.draw_line(tvx - 56.0, tvy - 38.0, tvx + 56.0, tvy - 38.0, 2.0, 0xFFE666FFu32)
-    }
-
-    // 5. Adventurers' Guild Bounty Board (13.0, 11.5)
-    let gbx = 13.0 * ts - cam_x
-    let gby = 11.5 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(gbx - 24.0, gby - 34.0, 48.0, 30.0, 0x4E3422FFu32)
-    ashen_veil.rl.Rl.draw_rect_lines(gbx - 24.0, gby - 34.0, 48.0, 30.0, 2.0, 0x8A6238FFu32)
-    ashen_veil.rl.Rl.draw_rect(gbx - 19.0, gby - 29.0, 11.0, 12.0, 0xDECBA4FFu32)
-    ashen_veil.rl.Rl.draw_rect(gbx - 4.0, gby - 28.0, 11.0, 12.0, 0xD4BE92FFu32)
-    ashen_veil.rl.Rl.draw_rect(gbx + 10.0, gby - 29.0, 10.0, 11.0, 0xDECBA4FFu32)
-    ashen_veil.rl.Rl.draw_circle(gbx - 14.0, gby - 28.0, 2.0, 0xCC2233FFu32)
-    ashen_veil.rl.Rl.draw_circle(gbx + 1.0, gby - 27.0, 2.0, 0xCC2233FFu32)
-    ashen_veil.rl.Rl.draw_rect(gbx - 20.0, gby - 4.0, 5.0, 14.0, 0x3A2418FFu32)
-    ashen_veil.rl.Rl.draw_rect(gbx + 15.0, gby - 4.0, 5.0, 14.0, 0x3A2418FFu32)
-
-    // 6. Alchemist Herb Garden (26.5, 6.8)
-    let hgx = 26.5 * ts - cam_x
-    let hgy = 6.8 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(hgx - 46.0, hgy - 22.0, 92.0, 44.0, 0x3B281CFFu32)
-    ashen_veil.rl.Rl.draw_rect_lines(hgx - 46.0, hgy - 22.0, 92.0, 44.0, 2.0, 0x7A5636FFu32)
+    let forge = 2.4 * ts - cam_x
+    let hearth = 14.0 * ts - cam_y
+    facade(_assets,forge+18.0,hearth-11.0,0)
+    prop(atlas, 2, forge + 103.0, hearth - 12.0, 66.0)
+    ashen_veil.rl.Rl.draw_weapon(_assets.item_icons, 4, forge + 121.0, hearth - 42.0, -2.6 + sway * 0.34, 39.0)
+    prop(atlas, 21, 9.65 * ts - cam_x, 13.8 * ts - cam_y - 3.0, 86.0)
+    let tavern = 7.0 * ts - cam_x
+    let bar = 6.6 * ts - cam_y
+    facade(_assets,tavern,bar,3)
+    prop(atlas, 5, tavern+103.0, bar - 9.0, 128.0)
+    prop(atlas, 17, tavern - 92.0, bar, 56.0)
+    if tlv >= 3 { prop(atlas, 23, tavern - 142.0, bar - 12.0, 66.0) }
+    facade(_assets,13.0*ts-cam_x,11.5*ts-cam_y-12.0,4)
+    prop(atlas, 6, 13.0 * ts - cam_x-117.0, 11.5 * ts - cam_y - 29.0, 94.0)
+    let garden = 26.5 * ts - cam_x
+    let soil = 6.8 * ts - cam_y
+    prop(atlas, 7, garden, soil, 120.0)
     let hi: i32 = 0
     while hi < gs.herb_stock && hi < 6 {
-        let hx_p = hgx - 32.0 + (hi % 3).to_f32() * 32.0
-        let hy_p = hgy - 8.0 + (hi / 3).to_f32() * 20.0
-        let hcol: u32 = if hi % 2 == 0 { 0x66EEFFFFu32 } else { 0xFF9944FFu32 }
-        ashen_veil.rl.Rl.draw_line(hx_p, hy_p + 4.0, hx_p + sway * 0.5, hy_p - 8.0, 2.0, 0x489A54FFu32)
-        ashen_veil.rl.Rl.draw_circle(hx_p + sway * 0.5, hy_p - 9.0, 4.0, hcol)
+        prop(atlas, 18, garden - 32.0 + (hi % 3).to_f32() * 32.0 + sway * 0.4, soil - 18.0 + (hi / 3).to_f32() * 30.0, 26.0)
         hi = hi + 1
     }
-
-    // 7. Church & Resurrection Shrine (17.5, 5.6)
-    let chx = 17.5 * ts - cam_x
-    let chy = 5.6 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(chx - 40.0, chy - 46.0, 80.0, 50.0, 0x352E42FFu32)
-    ashen_veil.rl.Rl.draw_rect_lines(chx - 40.0, chy - 46.0, 80.0, 50.0, 2.0, 0xE8C04EFFu32)
-    ashen_veil.rl.Rl.draw_circle(chx, chy - 28.0, 14.0, 0xF2CE66AAu32)
-    ashen_veil.rl.Rl.draw_line(chx, chy - 42.0, chx, chy - 14.0, 2.0, 0xFFF8D8FFu32)
-    ashen_veil.rl.Rl.draw_line(chx - 12.0, chy - 28.0, chx + 12.0, chy - 28.0, 2.0, 0xFFF8D8FFu32)
-
-    // 8. Monster Research Lab (28.5, 11.5)
-    let rlx = 28.5 * ts - cam_x
-    let rly = 11.5 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(rlx - 32.0, rly - 14.0, 64.0, 24.0, 0x4A3426FFu32)
-    ashen_veil.rl.Rl.draw_rect_lines(rlx - 32.0, rly - 14.0, 64.0, 24.0, 1.5, 0x8A6F44FFu32)
-    ashen_veil.rl.Rl.draw_rect(rlx - 20.0, rly - 22.0, 8.0, 12.0, 0x9944FFFFu32)
-    ashen_veil.rl.Rl.draw_rect(rlx - 6.0, rly - 24.0, 10.0, 14.0, 0x44EE99FFu32)
-    ashen_veil.rl.Rl.draw_rect(rlx + 10.0, rly - 20.0, 14.0, 10.0, 0xDECBA4FFu32)
-
-    // 9. Player Cottage & Trophy Shields (3.5, 10.4)
-    let hox = 3.5 * ts - cam_x
-    let hoy = 10.4 * ts - cam_y
-    ashen_veil.rl.Rl.draw_rect(hox - 42.0, hoy - 34.0, 84.0, 44.0, 0x3C3442FFu32)
-    ashen_veil.rl.Rl.draw_rect(hox - 48.0, hoy - 52.0, 96.0, 20.0, 0x5A2A28FFu32)
-    ashen_veil.rl.Rl.draw_rect(hox - 28.0, hoy - 20.0, 18.0, 16.0, 0xFFCC66DDu32)
-    ashen_veil.rl.Rl.draw_rect(hox + 6.0, hoy - 16.0, 18.0, 26.0, 0x4E3220FFu32)
-    let trophies = if lib > 5 { 5 } else { lib }
+    prop(atlas, 8, 17.5 * ts - cam_x, 5.6 * ts - cam_y - 91.0, 286.0)
+    let lab = 28.5 * ts - cam_x
+    let bench = 11.5 * ts - cam_y
+    facade(_assets,lab,bench-12.0,7)
+    prop(atlas,9,lab-82.0,bench-24.0,83.0)
+    prop(atlas, 22, lab + 78.0, bench - 29.0, 76.0)
+    let house = 3.5 * ts - cam_x
+    let porch = 10.4 * ts - cam_y
+    facade(_assets,house,porch-8.0,8)
+    prop(atlas, 20, house - 66.0, porch + 6.0, 66.0)
     let ti: i32 = 0
-    while ti < trophies {
-        ashen_veil.rl.Rl.draw_circle(hox - 30.0 + ti.to_f32() * 14.0, hoy + 18.0, 5.0, 0xE8C04EFFu32)
+    while ti < lib && ti < 5 {
+        ashen_veil.render.draw_item_icon(_assets.item_icons, 5, house - 43.0 + ti.to_f32() * 18.0, porch + 12.0, 18.0)
         ti = ti + 1
     }
-
-    // 10. Familiar Sanctuary Perch (22.0, 12.0)
-    let fpx = 22.0 * ts - cam_x
-    let fpy = 12.0 * ts - cam_y
-    ashen_veil.rl.Rl.draw_ellipse(fpx, fpy + 2.0, 32.0, 16.0, 0x221A34EEu32)
-    ashen_veil.rl.Rl.draw_circle_lines(fpx, fpy, 24.0, 0x66CCFFAAu32)
-    let fcol: u32 = if gs.familiar_species == 1 { 0xFF8833FFu32 } else if gs.familiar_species == 2 { 0x66EEFFFFu32 } else if gs.familiar_species == 3 { 0xFF4477FFu32 } else { 0xAA66FFFFu32 }
-    let fob_x = fpx + ashen_veil.types.cos_approx(gs.clock * 2.8) * 16.0
-    let fob_y = fpy - 16.0 + ashen_veil.types.sin_approx(gs.clock * 2.8) * 8.0
-    ashen_veil.rl.Rl.draw_circle(fob_x, fob_y, 5.0 + gs.familiar_rank.to_f32() * 1.5, fcol)
-    ashen_veil.rl.Rl.draw_circle_lines(fob_x, fob_y, 8.0 + gs.familiar_rank.to_f32() * 1.5, 0xFFFFFFFFu32)
-
-    // 11. Underground Black Market Cellar (31.2, 16.8)
-    let bmx = 31.2 * ts - cam_x
-    let bmy = 16.8 * ts - cam_y
-    let bm_open = ashen_veil.sanctuary.black_market_open(gs)
-    ashen_veil.rl.Rl.draw_rect(bmx - 22.0, bmy - 14.0, 44.0, 28.0, if bm_open { 0x241038FFu32 } else { 0x262028FFu32 })
-    ashen_veil.rl.Rl.draw_rect_lines(bmx - 22.0, bmy - 14.0, 44.0, 28.0, 2.0, if bm_open { 0xCC66FFFFu32 } else { 0x5A5060FFu32 })
-    ashen_veil.rl.Rl.draw_line(bmx - 20.0, bmy, bmx + 20.0, bmy, 2.0, 0x120A16FFu32)
-    if bm_open {
-        ashen_veil.rl.Rl.draw_circle(bmx, bmy - 2.0, 6.0, 0xCC66FFAAu32)
-    }
-
-    // Town Restoration Banners & Plaza Braziers (Town Lv.2+ & Lv.4+)
+    let perch = 22.0 * ts - cam_x
+    let nest = 12.0 * ts - cam_y
+    prop(atlas, 12, perch, nest - 37.0, 105.0)
+    let aura: u32 = if gs.familiar_species == 1 { 0xFF883388u32 } else if gs.familiar_species == 2 { 0x66EEFF88u32 } else if gs.familiar_species == 3 { 0xFF447788u32 } else { 0xAA66FF88u32 }
+    ashen_veil.rl.Rl.draw_circle_lines(perch, nest - 57.0, 14.0 + gs.familiar_rank.to_f32() + sway, aura)
+    let market = if ashen_veil.sanctuary.black_market_open(gs) { 13 } else { 14 }
+    prop(atlas, market, 31.2 * ts - cam_x, 16.8 * ts - cam_y - 50.0, 154.0)
     if tlv >= 2 {
-        ashen_veil.rl.Rl.draw_rect(14.5 * ts - cam_x - 4.0, 9.2 * ts - cam_y - 36.0, 8.0, 32.0, 0x9E2034FFu32)
-        ashen_veil.rl.Rl.draw_rect_lines(14.5 * ts - cam_x - 4.0, 9.2 * ts - cam_y - 36.0, 8.0, 32.0, 1.5, 0xE8C04EFFu32)
-        ashen_veil.rl.Rl.draw_rect(20.5 * ts - cam_x - 4.0, 9.2 * ts - cam_y - 36.0, 8.0, 32.0, 0x9E2034FFu32)
-        ashen_veil.rl.Rl.draw_rect_lines(20.5 * ts - cam_x - 4.0, 9.2 * ts - cam_y - 36.0, 8.0, 32.0, 1.5, 0xE8C04EFFu32)
+        prop(atlas, 15, 14.5 * ts - cam_x, 9.2 * ts - cam_y - 32.0, 84.0)
+        prop(atlas, 15, 20.5 * ts - cam_x, 9.2 * ts - cam_y - 32.0, 84.0)
     }
     if tlv >= 4 {
-        ashen_veil.rl.Rl.draw_circle(16.0 * ts - cam_x, 9.2 * ts - cam_y, 8.0, 0xFFE066DDu32)
-        ashen_veil.rl.Rl.draw_circle(19.0 * ts - cam_x, 9.2 * ts - cam_y, 8.0, 0xFFE066DDu32)
+        prop(atlas, 16, 16.0 * ts - cam_x, 9.2 * ts - cam_y, 36.0)
+        prop(atlas, 16, 19.0 * ts - cam_x, 9.2 * ts - cam_y, 36.0)
     }
     // Physical Sanctuary Moral Alignment shifts around the central Well!
     if gs.moral_alignment >= 20 {
@@ -208,30 +162,7 @@ pub fn draw_sanctuary_world_structures(
         ashen_veil.rl.Rl.draw_line(17.5 * ts - cam_x - 30.0, 8.5 * ts - cam_y + 22.0, 17.5 * ts - cam_x + 24.0, 8.5 * ts - cam_y + 28.0, 3.0, 0xCC2266DDu32)
     }
 
-    // Clean landmark signplates when active hero is within 135px (and always subtle pond/arena/forge tags!)
-    let act = gs.active_hero.to_u64()
-    if act < gs.heroes.len() {
-        let hx = gs.heroes[act].x
-        let hy = gs.heroes[act].y
-        let list = ashen_veil.sanctuary.sanctuary_stations()
-        let si: u64 = 0
-        while si < list.len() {
-            let st = list[si]
-            let dx = st.x - hx
-            let dy = st.y - hy
-            let dist = ashen_veil.types.sqrt_f32(dx * dx + dy * dy)
-            if dist < 135.0 || st.id == 2 || st.id == 4 || st.id == 9 {
-                let lbl = st.name.clone()
-                let tw = ashen_veil.rl.measure_str(lbl.clone(), 11)
-                let sx = (st.x - cam_x).to_i32() - tw / 2
-                let sy = if st.id == 2 { (st.y - cam_y).to_i32() + 48 } else { (st.y - cam_y).to_i32() - 56 }
-                ashen_veil.rl.Rl.draw_rect((sx - 5).to_f32(), (sy - 2).to_f32(), (tw + 10).to_f32(), 16.0, 0x0C0816D8u32)
-                ashen_veil.rl.Rl.draw_rect_lines((sx - 5).to_f32(), (sy - 2).to_f32(), (tw + 10).to_f32(), 16.0, 1.0, 0xE8C04E99u32)
-                ashen_veil.render.draw_str_shadow(lbl, sx, sy, 11, 0xF1E6C2FFu32)
-            }
-            si = si + 1
-        }
-    }
+
 }
 
 // ---------------------------------------------------------------------------

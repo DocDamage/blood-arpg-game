@@ -1,0 +1,253 @@
+ID,Character,Region,Role,X,Y,Source
+0,Arcane Grand Wizard,Realm_19_elven,Wayfarer,648,1176,cast\Arcane Magic & Witchcraft Characters Pack\1._Arcane_Grand_Wizard_Male\rotations
+1,Celestial Witch,Realm_00_sanctuary,Playable class,,,cast\Arcane Magic & Witchcraft Characters Pack\2._Celestial_Witch_Female\rotations
+2,Fire Battlemage,Realm_19_elven,EnemyThrall,240,960,cast\Arcane Magic & Witchcraft Characters Pack\3._Fire_Battlemage_Male\rotations
+3,Shadow Sorceress,Realm_19_elven,EnemyAcolyte,240,792,cast\Arcane Magic & Witchcraft Characters Pack\4._Shadow_Sorceress_Female\rotations
+4,Holy Archmage,Realm_19_elven,EnemyThrall,1440,960,cast\Arcane Magic & Witchcraft Characters Pack\5._Holy_Archmage_Male\rotations
+5,Frost Enchantress,Realm_09_frozen,EnemyAcolyte,1392,768,cast\Arcane Magic & Witchcraft Characters Pack\6._Frost_Enchantress_Female\rotations
+6,Necromancer King,Realm_19_elven,EnemyAcolyte,1440,792,cast\Arcane Magic & Witchcraft Characters Pack\7._Necromancer_King_Male\rotations
+7,Necromancer King 2,Realm_19_elven,EnemyThrall,840,456,cast\Arcane Magic & Witchcraft Characters Pack\8._Necromancer_King_2_Male\rotations
+8,Nature Priestess,Realm_05_olympus,Witness,1176,744,cast\Arcane Magic & Witchcraft Characters Pack\9._Nature_Priestess_Female\rotations
+9,Arcane Spellblade,Realm_00_sanctuary,Playable class,,,cast\Arcane Magic & Witchcraft Characters Pack\10._Arcane_Spellblade_Male\rotations
+10,Crimson Magic Queen,Realm_19_elven,BossArchitect,840,168,cast\Arcane Magic & Witchcraft Characters Pack\11._Crimson_Magic_Queen_Female\rotations
+11,The Ashen King,Realm_17_volcanic,BossSovereign,840,168,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\01_THE_ASHEN_KING\01_THE_ASHEN_KING\rotations
+12,The Lava Oracle,Realm_17_volcanic,Wayfarer,648,1176,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\02_THE_LAVA_ORACLE\02_THE_LAVA_ORACLE\rotations
+13,Obsidian Champion,Realm_17_volcanic,EnemyThrall,432,936,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\03_OBSIDIAN_CHAMPION\03_OBSIDIAN_CHAMPION\rotations
+14,Magma Huntress,Realm_17_volcanic,EnemyAcolyte,1320,912,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\04_MAGMA_HUNTRESS\04_MAGMA_HUNTRESS\rotations
+15,Cinder Warlock,Realm_17_volcanic,EnemyAcolyte,336,696,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\05_CINDER_WARLOCK\05_CINDER_WARLOCK\rotations
+16,Forge Priest,Realm_17_volcanic,Witness,600,984,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\06_FORGE_PRIEST\06_FORGE_PRIEST\rotations
+17,Ember Assassin,Realm_17_volcanic,EnemyHound,840,648,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\07_EMBER_ASSASSIN\07_EMBER_ASSASSIN\rotations
+18,Volcanic Beastmaster,Realm_17_volcanic,Witness,1176,792,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\08_VOLCANIC_BEASTMASTER\08_VOLCANIC_BEASTMASTER\rotations
+19,Ashen General,Realm_17_volcanic,EnemyThrall,840,456,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\09_ASHEN_GENERAL\09_ASHEN_GENERAL\rotations
+20,The Magma Knight,Realm_17_volcanic,EnemyThrall,1320,696,cast\ASHEN CROWN — SOVEREIGNS OF THE MAGMA SEA\10_THE_MAGMA_KNIGHT\10_THE_MAGMA_KNIGHT\rotations
+21,Atlantis Recruit,Realm_12_pirate,Wayfarer,648,1176,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\1._Atlantis_Recruit_FREE_CHARACTER\rotations"
+22,Crystal Blade Princess,Realm_12_pirate,Witness,456,936,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\2._Crystal_Blade_Princess\rotations"
+23,Tide Priestess,Realm_12_pirate,Witness,1272,744,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\3._Tide_Priestess\rotations"
+24,Coral Huntress,Realm_12_pirate,EnemyHound,336,624,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\4._Coral_Huntress\rotations"
+25,Pearl Sentinel,Realm_12_pirate,EnemyThrall,1344,1056,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\5._Pearl_Sentinel\rotations"
+26,Abyss Dancer,Realm_12_pirate,EnemyAcolyte,1344,576,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\6._Abyss_Dancer\rotations"
+27,Royal Trident Knight,Realm_12_pirate,EnemyThrall,336,1056,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\7._Royal_Trident_Knight\rotations"
+28,Ocean Vanguard,Realm_12_pirate,EnemyThrall,840,768,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\8._Ocean_Vanguard\rotations"
+29,Sea Dragon Hunter,Realm_12_pirate,Witness,408,456,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\9._Sea_Dragon_Hunter\rotations"
+30,Crystal Guardian,Realm_12_pirate,EnemyAcolyte,840,456,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\10._Crystal_Guardian\rotations"
+31,Stormcaller Champion,Realm_12_pirate,BossWarden,840,168,"cast\ATLANTIS ROYAL GUARD, Lost Kingdom Warriors Collection\11._Stormcaller_Champion\rotations"
+32,Wolf Ranger,Realm_08_viking,EnemyThrall,840,432,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\1._WOLF_RANGER_MALE\rotations
+33,Lion Paladin,Realm_08_viking,EnemyThrall,1416,864,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\2._LION_PALADIN_MALE\rotations
+34,Bear Berserker,Realm_08_viking,EnemyThrall,288,744,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\3._BEAR_BERSERKER_MALE\rotations
+35,Fox Shadowblade,Realm_00_sanctuary,Playable class,,,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\4._FOX_SHADOWBLADE_MALE\rotations
+36,Tiger Samurai,Realm_08_viking,Witness,1320,696,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\5._TIGER_SAMURAI_MALE\rotations
+37,Cat Assassin,Realm_11_magicforest,EnemyHound,1296,912,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\6._CAT_ASSASSIN_FEMALE\rotations
+38,Deer Druid,Realm_08_viking,Wayfarer,648,1176,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\7._DEER_DRUID_FEMALE\rotations
+39,Owl Sorceress,Realm_08_viking,EnemyAcolyte,840,576,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\8._OWL_SORCERESS_FEMALE\rotations
+40,Rabbit Elemental Mage,Realm_08_viking,Witness,408,984,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\9._RABBIT_ELEMENTAL_MAGE_FEMALE\rotations
+41,Snow Leopard Huntress,Realm_08_viking,EnemyHound,576,960,cast\Beastfolk Legends — Fantasy Animal Warriors Characters Pack\10._SNOW_LEOPARD_HUNTRESS_FEMALE\rotations
+42,Village Kid,Realm_10_jurassic,Witness,456,456,cast\Cozy Village NPC Collection Vol.1\1._Village_Kid_FREE\rotations
+43,Village Farmer,Realm_08_viking,Witness,408,456,cast\Cozy Village NPC Collection Vol.1\2._Village_Farmer\rotations
+44,Cafe Owner,Realm_05_olympus,Witness,1272,1128,cast\Cozy Village NPC Collection Vol.1\3._Caf_Owner\rotations
+45,Village Baker,Realm_09_frozen,Witness,408,456,cast\Cozy Village NPC Collection Vol.1\4._Village_Baker\rotations
+46,Flower Gardener,Realm_14_sakura,Witness,1320,792,cast\Cozy Village NPC Collection Vol.1\5._Flower_Gardener\rotations
+47,Fisherman,Realm_02_marsh,Witness,1368,792,cast\Cozy Village NPC Collection Vol.1\6._Fisherman\rotations
+48,Village Blacksmith,Realm_00_sanctuary,Keeper,,,cast\Cozy Village NPC Collection Vol.1\7._Village_Blacksmith\rotations
+49,Traveling Merchant,Realm_00_sanctuary,Keeper,,,cast\Cozy Village NPC Collection Vol.1\8._Traveling_Merchant\rotations
+50,Librarian,Realm_00_sanctuary,Keeper,,,cast\Cozy Village NPC Collection Vol.1\9._Librarian\rotations
+51,Village Elder,Realm_00_sanctuary,Keeper,,,cast\Cozy Village NPC Collection Vol.1\10._Village_Elder\rotations
+52,Shepherd Girl,Realm_02_marsh,Witness,408,456,cast\Cozy Village NPC Collection Vol.1\11._Shepherd_Girl\rotations
+53,Crimson Vampire Hunter,Realm_03_cathedral,EnemyThrall,984,768,cast\Crimson Vampire Hunters Pack\1._Crimson_Vampire_Hunter_Male\rotations
+54,Holy Exorcist Nun,Realm_01_cloister,Wayfarer,1560,2712,cast\Crimson Vampire Hunters Pack\2._Holy_Exorcist_Nun_Female\rotations
+55,Bloodborne Hunter,Realm_00_sanctuary,Playable class,,,cast\Crimson Vampire Hunters Pack\3._Bloodborne_Hunter_Male\rotations
+56,Vampire Slayer Duchess,Realm_03_cathedral,Wayfarer,696,1200,cast\Crimson Vampire Hunters Pack\4._Vampire_Slayer_Duchess_Female\rotations
+57,Cursed Crossbow Hunter,Realm_01_cloister,Witness,792,1128,cast\Crimson Vampire Hunters Pack\5._Cursed_Crossbow_Hunter_Male\rotations
+58,Moonlight Vampire Huntress,Realm_03_cathedral,Witness,456,984,cast\Crimson Vampire Hunters Pack\6._Moonlight_Vampire_Huntress_Female\rotations
+59,Black Coffin Executioner,Realm_03_cathedral,EnemyThrall,744,768,cast\Crimson Vampire Hunters Pack\7._Black_Coffin_Executioner_Male\rotations
+60,Crimson Witch Hunter,Realm_01_cloister,Witness,2232,2376,cast\Crimson Vampire Hunters Pack\8._Crimson_Witch_Hunter_Female\rotations
+61,Holy Knight Of Dawn,Realm_00_sanctuary,Playable class,,,cast\Crimson Vampire Hunters Pack\9._Holy_Knight_of_Dawn_Male\rotations
+62,Raven Blood Priestess,Realm_03_cathedral,EnemyAcolyte,1368,720,cast\Crimson Vampire Hunters Pack\10._Raven_Blood_Priestess_Female\rotations
+63,Cursed Crypt Knight,Realm_01_cloister,EnemyThrall,1656,2520,cast\Dark Fantasy Dungeon Heroes Pack\1._CURSED_CRYPT_KNIGHT_MALE\rotations
+64,Ashen Torchbearer,Realm_01_cloister,EnemyThrall,1800,2328,cast\Dark Fantasy Dungeon Heroes Pack\2._ASHEN_TORCHBEARER_MALE\rotations
+65,Bloodrune Executioner,Realm_01_cloister,EnemyBrute,408,1416,cast\Dark Fantasy Dungeon Heroes Pack\3._BLOODRUNE_EXECUTIONER_MALE\rotations
+66,Shadow Dungeon Assassin,Realm_01_cloister,EnemyThrall,1560,1800,cast\Dark Fantasy Dungeon Heroes Pack\4._SHADOW_DUNGEON_ASSASSIN_MALE\rotations
+67,Abyssal Necromancer,Realm_01_cloister,EnemyAcolyte,1704,1416,cast\Dark Fantasy Dungeon Heroes Pack\5._ABYSSAL_NECROMANCER_MALE\rotations
+68,Crimson Cathedral Priestess,Realm_01_cloister,EnemyAcolyte,648,2616,cast\Dark Fantasy Dungeon Heroes Pack\6._CRIMSON_CATHEDRAL_PRIESTESS_FEMALE\rotations
+69,Nightshade Huntress,Realm_01_cloister,EnemyThrall,1896,1656,cast\Dark Fantasy Dungeon Heroes Pack\7._NIGHTSHADE_HUNTRESS_FEMALE\rotations
+70,Forbidden Alchemist,Realm_01_cloister,EnemyAcolyte,312,1224,cast\Dark Fantasy Dungeon Heroes Pack\8._FORBIDDEN_ALCHEMIST_FEMALE\rotations
+71,Relic Valkyrie Of The Abyss,Realm_01_cloister,BossWarden,1656,504,cast\Dark Fantasy Dungeon Heroes Pack\9._RELIC_VALKYRIE_OF_THE_ABYSS_FEMALE\rotations
+72,Moonless Spellweaver,Realm_01_cloister,EnemyAcolyte,600,456,cast\Dark Fantasy Dungeon Heroes Pack\10._MOONLESS_SPELLWEAVER_FEMALE\rotations
+73,Corrupted Knight,Realm_01_cloister,EnemyThrall,600,2424,cast\Dark Gothic Fantasy Characters Pack\dark_corrupted_female_knight_pixel\rotations
+74,Gothic Knight,Realm_01_cloister,EnemyThrall,408,2232,cast\Dark Gothic Fantasy Characters Pack\dark_fantasy_gothic_knight_pixel\rotations
+75,Queen of Thorns,Realm_03_cathedral,BossSovereign,840,168,cast\Dark Gothic Fantasy Characters Pack\dark_queen_pixel_art_gothic\rotations
+76,Blackguard,Realm_01_cloister,EnemyThrall,504,1512,cast\Dark Gothic Fantasy Characters Pack\masterpiece_pixel_art_gothic_armored\rotations
+77,Pale Countess,Realm_03_cathedral,Witness,1176,1032,cast\Dark Gothic Fantasy Characters Pack\masterpiece_pixel_art_gothic_female\rotations
+78,Demon Knight,Realm_01_cloister,EnemyThrall,456,648,cast\Dark Gothic Fantasy Characters Pack\pixel_art_demonic_gothic_warrior\rotations
+79,Veil Assassin,Realm_01_cloister,EnemyThrall,2760,2520,cast\Dark Gothic Fantasy Characters Pack\pixel_art_gothic_assassin_girl\rotations
+80,Fallen Valkyrie,Realm_03_cathedral,Witness,1224,792,cast\Dark Gothic Fantasy Characters Pack\pixel_art_gothic_valkyrie_dark\rotations
+81,Blade Sister,Realm_01_cloister,EnemyThrall,2616,1608,cast\Dark Gothic Fantasy Characters Pack\pixel_art_gothic_warrior_girl\rotations
+82,Gothic Witch,Realm_01_cloister,EnemyAcolyte,2952,1608,cast\Dark Gothic Fantasy Characters Pack\pixel_art_gothic_witch_dark\rotations
+83,Young Dragon Squire,Realm_06_dragon,Witness,408,888,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\1._Young_Dragon_Squire_FREE\rotations
+84,Dragon Emperor,Realm_06_dragon,BossWarden,840,168,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\2._Dragon_Emperor\rotations
+85,Dragon Paladin,Realm_06_dragon,EnemyThrall,528,1008,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\3._Dragon_Paladin\rotations
+86,Dragon Berserker,Realm_06_dragon,EnemyThrall,1200,576,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\4._Dragon_Berserker\rotations
+87,Dragon Flame Mage,Realm_06_dragon,EnemyAcolyte,312,576,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\5._Dragon_Flame_Mage\rotations
+88,Dragon Huntress,Realm_06_dragon,EnemyHound,840,576,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\6._Dragon_Huntress\rotations
+89,Dragon Assassin,Realm_06_dragon,EnemyHound,1152,1008,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\7._Dragon_Assassin\rotations
+90,Dragon Priestess,Realm_06_dragon,Wayfarer,648,1176,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\8._Dragon_Priestess\rotations
+91,Dragon Guardian,Realm_06_dragon,Witness,1320,744,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\9._Dragon_Guardian\rotations
+92,Storm Dragon Warden,Realm_06_dragon,EnemyAcolyte,840,456,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\10._Storm_Dragon_Warden\rotations
+93,Dragon Queen,Realm_06_dragon,Witness,456,456,cast\DRAGONBORN CHAMPIONS — LEGENDARY DRAGON KINGDOM HEROES\11._Dragon_Queen\rotations
+94,Samurai Warlord,Realm_14_sakura,EnemyThrall,456,936,cast\Eternal Samurai & Yokai Warriors Pack\1._Samurai_Warlord_Male\rotations
+95,Shrine Maiden Warrior,Realm_14_sakura,EnemyAcolyte,1248,624,cast\Eternal Samurai & Yokai Warriors Pack\2._Shrine_Maiden_Warrior_Female\rotations
+96,Ronin Blade Master,Realm_14_sakura,EnemyThrall,1224,936,cast\Eternal Samurai & Yokai Warriors Pack\3._Ronin_Blade_Master_Male\rotations
+97,Kitsune Assassin,Realm_14_sakura,EnemyHound,840,624,cast\Eternal Samurai & Yokai Warriors Pack\4._Kitsune_Assassin_Female\rotations
+98,Imperial Shogun,Realm_14_sakura,BossSovereign,840,168,cast\Eternal Samurai & Yokai Warriors Pack\5._Imperial_Shogun_Male\rotations
+99,Moonlight Samurai,Realm_19_elven,EnemyHound,840,648,cast\Eternal Samurai & Yokai Warriors Pack\6._Moonlight_Samurai_Female\rotations
+100,Oni Hunter,Realm_14_sakura,Wayfarer,648,1176,cast\Eternal Samurai & Yokai Warriors Pack\7._Oni_Hunter_Male\rotations
+101,Sakura Blade Dancer,Realm_14_sakura,Witness,360,1080,cast\Eternal Samurai & Yokai Warriors Pack\8._Sakura_Blade_Dancer_Female\rotations
+102,Dragon Clan Samurai,Realm_14_sakura,EnemyThrall,840,432,cast\Eternal Samurai & Yokai Warriors Pack\9._Dragon_Clan_Samurai_Male\rotations
+103,Spirit Yokai Priestess,Realm_14_sakura,EnemyAcolyte,456,600,cast\Eternal Samurai & Yokai Warriors Pack\10._Spirit_Yokai_Priestess_Female\rotations
+104,Dusty Kid,Realm_10_jurassic,Wayfarer,648,1176,cast\FRONTIER LEGENDS-Wild West Heroes Collection\1._DUSTY_KID_FREE\rotations
+105,Sheriff Blackwood,Realm_10_jurassic,Witness,1272,744,cast\FRONTIER LEGENDS-Wild West Heroes Collection\2._SHERIFF_BLACKWOOD\rotations
+106,Deadshot Jake,Realm_16_dwarven,EnemyThrall,1152,1056,cast\FRONTIER LEGENDS-Wild West Heroes Collection\3._DEADSHOT_JAKE\rotations
+107,Prairie Ranger,Realm_16_dwarven,EnemyHound,840,720,cast\FRONTIER LEGENDS-Wild West Heroes Collection\4._PRAIRIE_RANGER\rotations
+108,Gold Prospector,Realm_10_jurassic,Witness,552,984,cast\FRONTIER LEGENDS-Wild West Heroes Collection\5._GOLD_PROSPECTOR\rotations
+109,Rose Mcgraw,Realm_16_dwarven,EnemyAcolyte,1368,576,cast\FRONTIER LEGENDS-Wild West Heroes Collection\6._ROSE_McGRAW\rotations
+110,Dynamite Bill,Realm_16_dwarven,EnemyAcolyte,360,576,cast\FRONTIER LEGENDS-Wild West Heroes Collection\7._DYNAMITE_BILL\rotations
+111,Bison Hunter,Realm_10_jurassic,EnemyThrall,336,576,cast\FRONTIER LEGENDS-Wild West Heroes Collection\8._BISON_HUNTER\rotations
+112,Outlaw Queen,Realm_16_dwarven,EnemyThrall,840,456,cast\FRONTIER LEGENDS-Wild West Heroes Collection\9._OUTLAW_QUEEN\rotations
+113,Iron Marshal,Realm_16_dwarven,EnemyThrall,528,1056,cast\FRONTIER LEGENDS-Wild West Heroes Collection\10._IRON_MARSHAL\rotations
+114,Texas King,Realm_16_dwarven,BossWarden,840,168,cast\FRONTIER LEGENDS-Wild West Heroes Collection\11._TEXAS_KING\rotations
+115,Frozen Kingdom Ice Knight,Realm_09_frozen,EnemyThrall,480,1056,cast\Frozen Kingdom Fantasy Characters Pack\1._Frozen_Kingdom_Ice_Knight_Male\rotations
+116,Frozen Valkyrie,Realm_09_frozen,Wayfarer,1032,1176,cast\Frozen Kingdom Fantasy Characters Pack\2._Frozen_Valkyrie_Female\rotations
+117,Frost Assassin,Realm_09_frozen,EnemyHound,840,768,cast\Frozen Kingdom Fantasy Characters Pack\3._Frost_Assassin_Male\rotations
+118,Ice Witch Queen,Realm_09_frozen,BossSovereign,840,168,cast\Frozen Kingdom Fantasy Characters Pack\4._Ice_Witch_Queen_Female\rotations
+119,Glacier Paladin,Realm_09_frozen,Witness,408,888,cast\Frozen Kingdom Fantasy Characters Pack\5._Glacier_Paladin_Male\rotations
+120,Snow Huntress,Realm_09_frozen,EnemyHound,840,456,cast\Frozen Kingdom Fantasy Characters Pack\6._Snow_Huntress_Female\rotations
+121,Frozen Berserker,Realm_09_frozen,EnemyThrall,288,768,cast\Frozen Kingdom Fantasy Characters Pack\7._Frozen_Berserker_Male\rotations
+122,Crystal Priestess,Realm_09_frozen,EnemyAcolyte,1200,1056,cast\Frozen Kingdom Fantasy Characters Pack\8._Crystal_Priestess_Female\rotations
+123,Frost Prince,Realm_08_viking,BossWarden,840,168,cast\Frozen Kingdom Fantasy Characters Pack\9._Frost_Prince_Male\rotations
+124,Ice Blade Warrior,Realm_09_frozen,Witness,1224,744,cast\Frozen Kingdom Fantasy Characters Pack\10._Ice_Blade_Warrior_Female\rotations
+125,Nova Sentinel,Realm_05_olympus,EnemyThrall,528,1008,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\1._Nova_Sentinel\rotations
+126,Inferno Blaze,Realm_05_olympus,Witness,408,888,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\2._Inferno_Blaze\rotations
+127,Thunder Volt,Realm_05_olympus,EnemyAcolyte,384,720,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\3._Thunder_Volt\rotations
+128,Frost Guardian,Realm_05_olympus,Wayfarer,648,1176,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\4._Frost_Guardian\rotations
+129,Emerald Titan,Realm_05_olympus,EnemyThrall,840,408,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\5._Emerald_Titan\rotations
+130,Shadow Phantom,Realm_18_moonlight,EnemyHound,840,864,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\6._Shadow_Phantom\rotations
+131,Cyclone Wing,Realm_05_olympus,EnemyHound,840,576,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\7._Cyclone_Wing\rotations
+132,Solar Knight,Realm_05_olympus,EnemyThrall,1152,1008,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\8._Solar_Knight\rotations
+133,Quantum Mind,Realm_05_olympus,EnemyAcolyte,1344,720,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\9._Quantum_Mind\rotations
+134,Cosmic Ranger,Realm_05_olympus,BossArchitect,840,168,cast\HEROIC LEGENDS — ULTIMATE SUPER HEROES COLLECTION\10._Cosmic_Ranger\rotations
+135,Village Blacksmith,Realm_16_dwarven,Wayfarer,648,1176,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\1._Village_Blacksmith\rotations
+136,Traveling Merchant,Realm_16_dwarven,Witness,408,936,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\2._Traveling_Merchant\rotations
+137,Tavern Keeper,Realm_00_sanctuary,Keeper,,,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\3._Tavern_Keeper\rotations
+138,Royal Guard,Realm_00_sanctuary,Keeper,,,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\4._Royal_Guard\rotations
+139,Elder Scholar,Realm_16_dwarven,Witness,408,408,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\5._Elder_Scholar\rotations
+140,Village Baker,Realm_16_dwarven,Witness,1320,744,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\6._Village_Baker\rotations
+141,Herbalist,Realm_19_elven,Witness,648,744,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\7._Herbalist\rotations
+142,Tavern Waitress,Realm_14_sakura,Witness,408,408,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\8._Tavern_Waitress\rotations
+143,Noble Lady,Realm_05_olympus,Witness,408,456,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\9._Noble_Lady\rotations
+144,Guild Receptionist,Realm_15_steam,Witness,456,456,cast\Kingdom Citizens — Fantasy Townfolk & NPC Collection\10._Guild_Receptionist\rotations
+145,Demon Emperor,Realm_17_volcanic,Witness,1176,1032,cast\Legendary Infernal Kingdom Champions\1._DEMON_EMPEROR\rotations
+146,Infernal Warlord,Realm_17_volcanic,Witness,648,744,cast\Legendary Infernal Kingdom Champions\2._INFERNAL_WARLORD\rotations
+147,Succubus Queen,Realm_17_volcanic,Witness,1032,456,cast\Legendary Infernal Kingdom Champions\3._SUCCUBUS_QUEEN\rotations
+148,Blood Priest,Realm_03_cathedral,EnemyAcolyte,312,744,cast\Legendary Infernal Kingdom Champions\4._BLOOD_PRIEST\rotations
+149,Hell Knight,Realm_17_volcanic,Witness,264,840,cast\Legendary Infernal Kingdom Champions\5._HELL_KNIGHT\rotations
+150,Flame Sorcerer,Realm_17_volcanic,Witness,1464,600,cast\Legendary Infernal Kingdom Champions\6._FLAME_SORCERER\rotations
+151,Abyssal Assassin,Realm_03_cathedral,EnemyHound,840,576,cast\Legendary Infernal Kingdom Champions\7._ABYSSAL_ASSASSIN\rotations
+152,Bone Champion,Realm_03_cathedral,EnemyThrall,840,432,cast\Legendary Infernal Kingdom Champions\8._BONE_CHAMPION\rotations
+153,Infernal Dragon Tamer,Realm_18_moonlight,Witness,1320,648,cast\Legendary Infernal Kingdom Champions\9._INFERNAL_DRAGON_TAMER\rotations
+154,Doom Vanguard,Realm_18_moonlight,Witness,408,456,cast\Legendary Infernal Kingdom Champions\10._DOOM_VANGUARD\rotations
+155,Infernal Prince,Realm_17_volcanic,Witness,504,600,cast\Legendary Infernal Kingdom Champions\11._Infernal_Prince_Free_Character\rotations
+156,Lost Boy,Realm_01_cloister,Witness,2424,1656,cast\NIGHTMARE SLASHERS Horror Killers Collection\1._LOST_BOY_FREE\rotations
+157,The Harvester,Realm_13_horror,EnemyThrall,840,432,cast\NIGHTMARE SLASHERS Horror Killers Collection\2._THE_HARVESTER\rotations
+158,Crimson Bride,Realm_03_cathedral,Witness,408,456,cast\NIGHTMARE SLASHERS Horror Killers Collection\3._CRIMSON_BRIDE\rotations
+159,Porcelain Doll,Realm_04_asylum,EnemyHound,840,456,cast\NIGHTMARE SLASHERS Horror Killers Collection\4._PORCELAIN_DOLL\rotations
+160,Iron Butcher,Realm_04_asylum,EnemyThrall,1416,984,cast\NIGHTMARE SLASHERS Horror Killers Collection\5._IRON_BUTCHER\rotations
+161,Candle Witch,Realm_13_horror,EnemyAcolyte,240,768,cast\NIGHTMARE SLASHERS Horror Killers Collection\6._CANDLE_WITCH\rotations
+162,Ashen Woodsman,Realm_10_jurassic,EnemyThrall,840,768,cast\NIGHTMARE SLASHERS Horror Killers Collection\7._ASHEN_WOODSMAN\rotations
+163,Moonstalker,Realm_08_viking,EnemyHound,1152,960,cast\NIGHTMARE SLASHERS Horror Killers Collection\8._MOONSTALKER\rotations
+164,Grave Keeper,Realm_01_cloister,Witness,888,2232,cast\NIGHTMARE SLASHERS Horror Killers Collection\9._GRAVE_KEEPER\rotations
+165,Nocturna,Realm_13_horror,BossVespera,840,168,cast\NIGHTMARE SLASHERS Horror Killers Collection\10._NOCTURNA\rotations
+166,The Silent Judge,Realm_04_asylum,BossVespera,840,168,cast\NIGHTMARE SLASHERS Horror Killers Collection\11._THE_SILENT_JUDGE\rotations
+167,Emerald Forest Ranger,Realm_11_magicforest,Wayfarer,1032,1176,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\1._Emerald_Forest_Ranger\rotations"
+168,Ancient Antler Druid,Realm_11_magicforest,Witness,456,984,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\2._Ancient_Antler_Druid\rotations"
+169,Moonleaf Assassin,Realm_11_magicforest,EnemyHound,840,528,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\3._Moonleaf_Assassin\rotations"
+170,Wildfire Beast Hunter,Realm_11_magicforest,EnemyThrall,840,408,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\4._Wildfire_Beast_Hunter\rotations"
+171,Mushroom Alchemist,Realm_11_magicforest,Witness,1272,744,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\5._Mushroom_Alchemist\rotations"
+172,Thornblade Knight,Realm_11_magicforest,EnemyThrall,672,816,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\6._Thornblade_Knight\rotations"
+173,Spirit Wolf Shaman,Realm_11_magicforest,EnemyAcolyte,1008,624,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\7._Spirit_Wolf_Shaman\rotations"
+174,Blossom Priestess,Realm_11_magicforest,Witness,408,456,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\8._Blossom_Priestess\rotations"
+175,Butterfly Witch,Realm_11_magicforest,EnemyAcolyte,336,864,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\9._Butterfly_Witch\rotations"
+176,Lunar Forest Archer,Realm_19_elven,Witness,456,936,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\10._Lunar_Forest_Archer\rotations"
+177,Vineblade Dancer,Realm_19_elven,Witness,1272,792,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\11._Vineblade_Dancer\rotations"
+178,Fairy Queen Guardian,Realm_19_elven,Witness,408,456,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\12._Fairy_Queen_Guardian\rotations"
+179,Nature Oracle,Realm_19_elven,Witness,1176,1032,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\13._Nature_Oracle\rotations"
+180,Serpent Forest Enchantress,Realm_11_magicforest,BossVespera,840,168,"cast\Premium Enchanted Forest Pixel Art Characters for Fantasy RPGs, Roguelikes & Magical Adventures\14._Serpent_Forest_Enchantress\rotations"
+181,The Chained Executioner,Realm_01_cloister,EnemyBrute,2760,1320,cast\Psychological Horror Dungeon Characters Pack\1._THE_CHAINED_EXECUTIONER_MALE\rotations
+182,The Candle Priestess,Realm_04_asylum,Wayfarer,648,1176,cast\Psychological Horror Dungeon Characters Pack\2._THE_CANDLE_PRIESTESS_FEMALE\rotations
+183,The Bone Surgeon,Realm_04_asylum,Witness,504,984,cast\Psychological Horror Dungeon Characters Pack\3._THE_BONE_SURGEON_MALE\rotations
+184,The Weeping Nun,Realm_01_cloister,EnemyAcolyte,2808,648,cast\Psychological Horror Dungeon Characters Pack\4._THE_WEEPING_NUN_FEMALE\rotations
+185,The Dungeon Jailer,Realm_01_cloister,EnemyBrute,1656,1272,cast\Psychological Horror Dungeon Characters Pack\5._THE_DUNGEON_JAILER_MALE\rotations
+186,The Spider Cultist,Realm_04_asylum,EnemyAcolyte,288,792,cast\Psychological Horror Dungeon Characters Pack\6._THE_SPIDER_CULTIST_FEMALE\rotations
+187,The Ashen Knight,Realm_01_cloister,EnemyThrall,2904,504,cast\Psychological Horror Dungeon Characters Pack\7._THE_ASHEN_KNIGHT_MALE\rotations
+188,The Mirror Witch,Realm_01_cloister,EnemyHexer,360,696,cast\Psychological Horror Dungeon Characters Pack\8._THE_MIRROR_WITCH_FEMALE\rotations
+189,The Mad Prisoner,Realm_04_asylum,EnemyThrall,840,936,cast\Psychological Horror Dungeon Characters Pack\9._THE_MAD_PRISONER_MALE\rotations
+190,The Blood Oracle,Realm_01_cloister,EnemyHexer,2808,408,cast\Psychological Horror Dungeon Characters Pack\10._THE_BLOOD_ORACLE_FEMALE\rotations
+191,Galactic Vanguard,Realm_07_sky,EnemyThrall,1248,768,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\1._Galactic_Vanguard_Male\rotations
+192,Void Ranger,Realm_07_sky,EnemyHound,336,696,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\2._Void_Ranger_Male\rotations
+193,Quantum Engineer,Realm_07_sky,Wayfarer,1032,1176,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\3._Quantum_Engineer_Male\rotations
+194,Starborn Mercenary,Realm_07_sky,EnemyAcolyte,840,456,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\4._Starborn_Mercenary_Male\rotations
+195,Solar Templar,Realm_07_sky,BossArchitect,840,168,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\5._Solar_Templar_Male\rotations
+196,Nova Valkyrie,Realm_07_sky,EnemyAcolyte,624,864,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\6._Nova_Valkyrie_Female\rotations
+197,Stellar Oracle,Realm_07_sky,Witness,456,984,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\7._Stellar_Oracle_Female\rotations
+198,Eclipse Sniper,Realm_07_sky,EnemyAcolyte,1056,864,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\8._Eclipse_Sniper_Female\rotations
+199,Nebula Mechanic,Realm_07_sky,Witness,1416,744,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\9._Nebula_Mechanic_Female\rotations
+200,Astral Blade Dancer,Realm_07_sky,EnemyHound,840,624,cast\SCI-FI LEGENDS — FUTURISTIC CHARACTERS PACK\10._Astral_Blade_Dancer_Female\rotations
+201,The Hollow Man,Realm_01_cloister,EnemyHound,1560,2376,cast\SLASHER NIGHTMARES Elite Horror Character Collection\01_THE_HOLLOW_MAN\01_THE_HOLLOW_MAN\rotations
+202,The Porcelain Widow,Realm_13_horror,EnemyAcolyte,528,480,cast\SLASHER NIGHTMARES Elite Horror Character Collection\02_THE_PORCELAIN_WIDOW\02_THE_PORCELAIN_WIDOW\rotations
+203,The Slaughter Bell,Realm_10_jurassic,EnemyHound,1296,1008,cast\SLASHER NIGHTMARES Elite Horror Character Collection\03_THE_SLAUGHTER_BELL\03_THE_SLAUGHTER_BELL\rotations
+204,The Candleman,Realm_04_asylum,Witness,1224,744,cast\SLASHER NIGHTMARES Elite Horror Character Collection\04_THE_CANDLEMAN\04_THE_CANDLEMAN\rotations
+205,The Iron Penitent,Realm_13_horror,EnemyThrall,840,768,cast\SLASHER NIGHTMARES Elite Horror Character Collection\05_THE_IRON_PENITENT\05_THE_IRON_PENITENT\rotations
+206,The Black Antler,Realm_01_cloister,EnemyHound,1416,1656,cast\SLASHER NIGHTMARES Elite Horror Character Collection\06_THE_BLACK_ANTLER\06_THE_BLACK_ANTLER\rotations
+207,The Mirror Face,Realm_04_asylum,EnemyHound,1416,792,cast\SLASHER NIGHTMARES Elite Horror Character Collection\07_THE_MIRROR_FACE\07_THE_MIRROR_FACE\rotations
+208,The Rust Saint,Realm_18_moonlight,Witness,360,936,cast\SLASHER NIGHTMARES Elite Horror Character Collection\08_THE_RUST_SAINT\08_THE_RUST_SAINT\rotations
+209,The Pale Doctor,Realm_04_asylum,EnemyAcolyte,840,576,cast\SLASHER NIGHTMARES Elite Horror Character Collection\09_THE_PALE_DOCTOR\09_THE_PALE_DOCTOR\rotations
+210,The Crow King,Realm_13_horror,Witness,1320,696,cast\SLASHER NIGHTMARES Elite Horror Character Collection\10_THE_CROW_KING\10_THE_CROW_KING\rotations
+211,The Void Host,Realm_13_horror,Wayfarer,1008,1176,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\01_THE_VOID_HOST\01_THE_VOID_HOST\rotations
+212,Gravity Diva,Realm_18_moonlight,EnemyAcolyte,432,792,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\02_GRAVITY_DIVA\02_GRAVITY_DIVA\rotations
+213,The Masked Hunter,Realm_13_horror,EnemyHound,1464,768,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\03_THE_MASKED_HUNTER\03_THE_MASKED_HUNTER\rotations
+214,Rift Mime,Realm_18_moonlight,EnemyHound,480,1056,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\04_RIFT_MIME\04_RIFT_MIME\rotations
+215,Comet Jester,Realm_18_moonlight,EnemyThrall,1200,1056,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\05_COMET_JESTER\05_COMET_JESTER\rotations
+216,The Beast Oracle,Realm_10_jurassic,EnemyAcolyte,1296,576,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\06_THE_BEAST_ORACLE\06_THE_BEAST_ORACLE\rotations
+217,Razor Acrobat,Realm_13_horror,EnemyHound,1152,480,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\07_RAZOR_ACROBAT\07_RAZOR_ACROBAT\rotations
+218,The Clockwork Clown,Realm_18_moonlight,EnemyAcolyte,840,456,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\08_THE_CLOCKWORK_CLOWN\08_THE_CLOCKWORK_CLOWN\rotations
+219,Dream Fortune,Realm_18_moonlight,EnemyAcolyte,1248,792,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\09_DREAM_FORTUNE\09_DREAM_FORTUNE\rotations
+220,The Carnival Reaper,Realm_18_moonlight,BossVespera,840,168,cast\STARFALL CIRCUS II — CARNIVAL OF THE VOID\10_THE_CARNIVAL_REAPER\10_THE_CARNIVAL_REAPER\rotations
+221,Iron Baron,Realm_15_steam,BossWarden,840,168,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\1._IRON_BARON_Male\rotations
+222,Steam Knight,Realm_15_steam,EnemyThrall,312,864,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\2._STEAM_KNIGHT_Male\rotations
+223,Clockwork Engineer,Realm_15_steam,EnemyAcolyte,1320,528,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\3._CLOCKWORK_ENGINEER_Male\rotations
+224,Airship Captain,Realm_15_steam,Wayfarer,1032,1176,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\4._AIRSHIP_CAPTAIN_Male\rotations
+225,Tesla Gunner,Realm_15_steam,EnemyThrall,1320,1008,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\5._TESLA_GUNNER_Male\rotations
+226,Steam Duchess,Realm_15_steam,Witness,456,984,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\6._STEAM_DUCHESS_Female\rotations
+227,Clockwork Huntress,Realm_15_steam,EnemyThrall,840,456,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\7._CLOCKWORK_HUNTRESS_Female\rotations
+228,Gearblade Assassin,Realm_15_steam,EnemyHound,840,768,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\8._GEARBLADE_ASSASSIN\rotations
+229,Arc Reactor Mage,Realm_15_steam,EnemyAcolyte,312,528,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\9._ARC_REACTOR_MAGE\rotations
+230,Sky Navigator,Realm_07_sky,Witness,552,456,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\10._Sky_Navigator\rotations
+231,Young Apprentice Engineer,Realm_15_steam,Witness,1272,744,cast\STEAMPUNK EMPIRE — CLOCKWORK HEROES COLLECTION\Young_Apprentice_Engineer_Free_Character\rotations
+232,The Harvest Oracle,Realm_02_marsh,Wayfarer,1032,1176,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\01_THE_HARVEST_ORACLE\01_THE_HARVEST_ORACLE\rotations
+233,The Rootbound Maiden,Realm_02_marsh,EnemyAcolyte,1368,624,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\02_THE_ROOTBOUND_MAIDEN\02_THE_ROOTBOUND_MAIDEN\rotations
+234,The Chapel Of One,Realm_13_horror,Witness,360,456,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\03_THE_CHAPEL_OF_ONE\03_THE_CHAPEL_OF_ONE\rotations
+235,The Black Crow Herald,Realm_02_marsh,EnemyThrall,1200,792,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\04_THE_BLACK_CROW_HERALD\04_THE_BLACK_CROW_HERALD\rotations
+236,The Threadmaker,Realm_18_moonlight,Wayfarer,1032,1176,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\05_THE_THREADMAKER\05_THE_THREADMAKER\rotations
+237,The Tombstone Child,Realm_02_marsh,Witness,456,984,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\06_THE_TOMBSTONE_CHILD\06_THE_TOMBSTONE_CHILD\rotations
+238,The Antler Hunter,Realm_02_marsh,EnemyThrall,768,648,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\07_THE_ANTLER_HUNTER\07_THE_ANTLER_HUNTER\rotations
+239,The Mirror Widow,Realm_02_marsh,EnemyAcolyte,840,456,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\08_THE_MIRROR_WIDOW\08_THE_MIRROR_WIDOW\rotations
+240,The Mourning Beetle,Realm_02_marsh,EnemyHound,480,648,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\09_THE_MOURNING_BEETLE\09_THE_MOURNING_BEETLE\rotations
+241,The House That Walks,Realm_02_marsh,BossVespera,840,192,cast\🎃 HALLOWEEN NIGHTMARE II — LORDS OF THE CURSED HARVEST\10_THE_HOUSE_THAT_WALKS\10_THE_HOUSE_THAT_WALKS\rotations
+242,The Mothman,Realm_10_jurassic,EnemyHound,384,1008,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\01._THE_MOTHMAN\01._THE_MOTHMAN\rotations
+243,The Skinwalker,Realm_01_cloister,EnemyHound,696,2376,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\02._THE_SKINWALKER\02._THE_SKINWALKER\rotations
+244,The Jersey Devil,Realm_01_cloister,EnemyHound,360,1320,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\03._THE_JERSEY_DEVIL\03._THE_JERSEY_DEVIL\rotations
+245,The Nightcrawler,Realm_02_marsh,EnemyHound,1056,912,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\04._THE_NIGHTCRAWLER\04._THE_NIGHTCRAWLER\rotations
+246,The Black Shuck,Realm_01_cloister,EnemyHound,2712,1752,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\05._THE_BLACK_SHUCK\05._THE_BLACK_SHUCK\rotations
+247,The Banshee,Realm_13_horror,Witness,456,1032,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\06._THE_BANSHEE\06._THE_BANSHEE\rotations
+248,The Bodmin Beast,Realm_01_cloister,EnemyHound,2856,2472,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\07._THE_BODMIN_BEAST\07._THE_BODMIN_BEAST\rotations
+249,The Black-Eyed Visitor,Realm_04_asylum,Witness,408,456,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\08._THE_BLACK-EYED_VISITOR\08._THE_BLACK-EYED_VISITOR\rotations
+250,The Headless Rider,Realm_10_jurassic,EnemyHound,840,456,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\09._THE_HEADLESS_RIDER\09._THE_HEADLESS_RIDER\rotations
+251,The Tall Man,Realm_10_jurassic,BossWarden,840,168,cast\💀 CRYPTID FILES — URBAN LEGENDS OF AMERICA & EUROPE\10._THE_TALL_MAN\10._THE_TALL_MAN\rotations

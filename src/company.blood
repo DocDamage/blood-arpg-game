@@ -1,0 +1,369 @@
+namespace ashen_veil.company
+
+pub fn skin(zone: i32, index: i32) -> i32 {
+    if zone == 1 {
+        if index == 2 { return 1063 }
+        if index == 3 { return 1064 }
+        if index == 4 { return 1066 }
+        if index == 5 { return 1069 }
+        if index == 6 { return 1073 }
+        if index == 7 { return 1074 }
+        if index == 8 { return 1076 }
+        if index == 9 { return 1078 }
+        if index == 10 { return 1079 }
+        if index == 11 { return 1081 }
+        if index == 12 { return 1187 }
+        if index == 13 { return 1201 }
+        if index == 14 { return 1206 }
+        if index == 15 { return 1243 }
+        if index == 16 { return 1244 }
+        if index == 17 { return 1246 }
+        if index == 18 { return 1248 }
+        if index == 19 { return 1067 }
+        if index == 20 { return 1068 }
+        if index == 21 { return 1070 }
+        if index == 22 { return 1072 }
+        if index == 23 { return 1082 }
+        if index == 24 { return 1184 }
+        if index == 25 { return 1065 }
+        if index == 26 { return 1181 }
+        if index == 27 { return 1185 }
+        if index == 28 { return 1188 }
+        if index == 29 { return 1190 }
+        if index == 30 { return 1071 }
+    }
+    if zone == 2 {
+        if index == 2 { return 1245 }
+        if index == 3 { return 1233 }
+        if index == 4 { return 1238 }
+        if index == 5 { return 1240 }
+        if index == 6 { return 1239 }
+        if index == 7 { return 1235 }
+        if index == 8 { return 1241 }
+    }
+    if zone == 3 {
+        if index == 2 { return 1148 }
+        if index == 3 { return 1062 }
+        if index == 4 { return 1059 }
+        if index == 5 { return 1053 }
+        if index == 6 { return 1151 }
+        if index == 7 { return 1152 }
+        if index == 8 { return 1075 }
+    }
+    if zone == 4 {
+        if index == 2 { return 1189 }
+        if index == 3 { return 1186 }
+        if index == 4 { return 1207 }
+        if index == 5 { return 1160 }
+        if index == 6 { return 1209 }
+        if index == 7 { return 1159 }
+        if index == 8 { return 1166 }
+    }
+    if zone == 5 {
+        if index == 2 { return 1125 }
+        if index == 3 { return 1132 }
+        if index == 4 { return 1127 }
+        if index == 5 { return 1133 }
+        if index == 6 { return 1131 }
+        if index == 7 { return 1129 }
+        if index == 8 { return 1134 }
+    }
+    if zone == 6 {
+        if index == 2 { return 1085 }
+        if index == 3 { return 1089 }
+        if index == 4 { return 1087 }
+        if index == 5 { return 1086 }
+        if index == 6 { return 1088 }
+        if index == 7 { return 1092 }
+        if index == 8 { return 1084 }
+    }
+    if zone == 7 {
+        if index == 2 { return 1196 }
+        if index == 3 { return 1198 }
+        if index == 4 { return 1192 }
+        if index == 5 { return 1191 }
+        if index == 6 { return 1200 }
+        if index == 7 { return 1194 }
+        if index == 8 { return 1195 }
+    }
+    if zone == 8 {
+        if index == 2 { return 1034 }
+        if index == 3 { return 1033 }
+        if index == 4 { return 1041 }
+        if index == 5 { return 1163 }
+        if index == 6 { return 1039 }
+        if index == 7 { return 1032 }
+        if index == 8 { return 1123 }
+    }
+    if zone == 9 {
+        if index == 2 { return 1115 }
+        if index == 3 { return 1122 }
+        if index == 4 { return 1117 }
+        if index == 5 { return 1121 }
+        if index == 6 { return 1005 }
+        if index == 7 { return 1120 }
+        if index == 8 { return 1118 }
+    }
+    if zone == 10 {
+        if index == 2 { return 1242 }
+        if index == 3 { return 1203 }
+        if index == 4 { return 1111 }
+        if index == 5 { return 1216 }
+        if index == 6 { return 1162 }
+        if index == 7 { return 1250 }
+        if index == 8 { return 1251 }
+    }
+    if zone == 11 {
+        if index == 2 { return 1175 }
+        if index == 3 { return 1037 }
+        if index == 4 { return 1172 }
+        if index == 5 { return 1173 }
+        if index == 6 { return 1169 }
+        if index == 7 { return 1170 }
+        if index == 8 { return 1180 }
+    }
+    if zone == 12 {
+        if index == 2 { return 1027 }
+        if index == 3 { return 1025 }
+        if index == 4 { return 1024 }
+        if index == 5 { return 1026 }
+        if index == 6 { return 1028 }
+        if index == 7 { return 1030 }
+        if index == 8 { return 1031 }
+    }
+    if zone == 13 {
+        if index == 2 { return 1161 }
+        if index == 3 { return 1213 }
+        if index == 4 { return 1205 }
+        if index == 5 { return 1202 }
+        if index == 6 { return 1217 }
+        if index == 7 { return 1157 }
+        if index == 8 { return 1165 }
+    }
+    if zone == 14 {
+        if index == 2 { return 1094 }
+        if index == 3 { return 1096 }
+        if index == 4 { return 1103 }
+        if index == 5 { return 1095 }
+        if index == 6 { return 1097 }
+        if index == 7 { return 1102 }
+        if index == 8 { return 1098 }
+    }
+    if zone == 15 {
+        if index == 2 { return 1222 }
+        if index == 3 { return 1225 }
+        if index == 4 { return 1229 }
+        if index == 5 { return 1223 }
+        if index == 6 { return 1228 }
+        if index == 7 { return 1227 }
+        if index == 8 { return 1221 }
+    }
+    if zone == 16 {
+        if index == 2 { return 1113 }
+        if index == 3 { return 1106 }
+        if index == 4 { return 1110 }
+        if index == 5 { return 1109 }
+        if index == 6 { return 1107 }
+        if index == 7 { return 1112 }
+        if index == 8 { return 1114 }
+    }
+    if zone == 17 {
+        if index == 2 { return 1013 }
+        if index == 3 { return 1015 }
+        if index == 4 { return 1017 }
+        if index == 5 { return 1020 }
+        if index == 6 { return 1014 }
+        if index == 7 { return 1019 }
+        if index == 8 { return 1011 }
+    }
+    if zone == 18 {
+        if index == 2 { return 1212 }
+        if index == 3 { return 1219 }
+        if index == 4 { return 1214 }
+        if index == 5 { return 1215 }
+        if index == 6 { return 1130 }
+        if index == 7 { return 1218 }
+        if index == 8 { return 1220 }
+    }
+    if zone == 19 {
+        if index == 2 { return 1002 }
+        if index == 3 { return 1004 }
+        if index == 4 { return 1003 }
+        if index == 5 { return 1006 }
+        if index == 6 { return 1099 }
+        if index == 7 { return 1007 }
+        if index == 8 { return 1010 }
+    }
+    -1
+}
+
+pub fn witnesses(zone: i32, mut out: Vec<ashen_veil.types.Npc>) {
+    if zone == 1 {
+        if out.len() > 0 { out[0].tex_id = 1054 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Grave Keeper", title: "Witness", x: 888.0, y: 2232.0, tex_id: 1164 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Lost Boy", title: "Witness", x: 2424.0, y: 1656.0, tex_id: 1156 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Cursed Crossbow Hunter", title: "Witness", x: 792.0, y: 1128.0, tex_id: 1057 })
+        out.push(ashen_veil.types.Npc { id: 203, name: "Crimson Witch Hunter", title: "Witness", x: 2232.0, y: 2376.0, tex_id: 1060 })
+    }
+    if zone == 2 {
+        if out.len() > 0 { out[0].tex_id = 1232 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "The Tombstone Child", title: "Witness", x: 456.0, y: 984.0, tex_id: 1237 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Fisherman", title: "Witness", x: 1368.0, y: 792.0, tex_id: 1047 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Shepherd Girl", title: "Witness", x: 408.0, y: 456.0, tex_id: 1052 })
+    }
+    if zone == 3 {
+        if out.len() > 0 { out[0].tex_id = 1056 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Moonlight Vampire Huntress", title: "Witness", x: 456.0, y: 984.0, tex_id: 1058 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Fallen Valkyrie", title: "Witness", x: 1224.0, y: 792.0, tex_id: 1080 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Crimson Bride", title: "Witness", x: 408.0, y: 456.0, tex_id: 1158 })
+        out.push(ashen_veil.types.Npc { id: 203, name: "Pale Countess", title: "Witness", x: 1176.0, y: 1032.0, tex_id: 1077 })
+    }
+    if zone == 4 {
+        if out.len() > 0 { out[0].tex_id = 1182 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "The Bone Surgeon", title: "Witness", x: 504.0, y: 984.0, tex_id: 1183 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "The Candleman", title: "Witness", x: 1224.0, y: 744.0, tex_id: 1204 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "The Black-Eyed Visitor", title: "Witness", x: 408.0, y: 456.0, tex_id: 1249 })
+    }
+    if zone == 5 {
+        if out.len() > 0 { out[0].tex_id = 1128 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Inferno Blaze", title: "Witness", x: 408.0, y: 888.0, tex_id: 1126 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Nature Priestess", title: "Witness", x: 1176.0, y: 744.0, tex_id: 1008 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Noble Lady", title: "Witness", x: 408.0, y: 456.0, tex_id: 1143 })
+        out.push(ashen_veil.types.Npc { id: 203, name: "Cafe Owner", title: "Witness", x: 1272.0, y: 1128.0, tex_id: 1044 })
+    }
+    if zone == 6 {
+        if out.len() > 0 { out[0].tex_id = 1090 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Young Dragon Squire", title: "Witness", x: 408.0, y: 888.0, tex_id: 1083 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Dragon Guardian", title: "Witness", x: 1320.0, y: 744.0, tex_id: 1091 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Dragon Queen", title: "Witness", x: 456.0, y: 456.0, tex_id: 1093 })
+    }
+    if zone == 7 {
+        if out.len() > 0 { out[0].tex_id = 1193 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Stellar Oracle", title: "Witness", x: 456.0, y: 984.0, tex_id: 1197 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Nebula Mechanic", title: "Witness", x: 1416.0, y: 744.0, tex_id: 1199 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Sky Navigator", title: "Witness", x: 552.0, y: 456.0, tex_id: 1230 })
+    }
+    if zone == 8 {
+        if out.len() > 0 { out[0].tex_id = 1038 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Rabbit Elemental Mage", title: "Witness", x: 408.0, y: 984.0, tex_id: 1040 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Tiger Samurai", title: "Witness", x: 1320.0, y: 696.0, tex_id: 1036 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Village Farmer", title: "Witness", x: 408.0, y: 456.0, tex_id: 1043 })
+    }
+    if zone == 9 {
+        if out.len() > 0 { out[0].tex_id = 1116 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Glacier Paladin", title: "Witness", x: 408.0, y: 888.0, tex_id: 1119 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Ice Blade Warrior", title: "Witness", x: 1224.0, y: 744.0, tex_id: 1124 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Village Baker", title: "Witness", x: 408.0, y: 456.0, tex_id: 1045 })
+    }
+    if zone == 10 {
+        if out.len() > 0 { out[0].tex_id = 1104 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Gold Prospector", title: "Witness", x: 552.0, y: 984.0, tex_id: 1108 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Sheriff Blackwood", title: "Witness", x: 1272.0, y: 744.0, tex_id: 1105 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Village Kid", title: "Witness", x: 456.0, y: 456.0, tex_id: 1042 })
+    }
+    if zone == 11 {
+        if out.len() > 0 { out[0].tex_id = 1167 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Ancient Antler Druid", title: "Witness", x: 456.0, y: 984.0, tex_id: 1168 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Mushroom Alchemist", title: "Witness", x: 1272.0, y: 744.0, tex_id: 1171 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Blossom Priestess", title: "Witness", x: 408.0, y: 456.0, tex_id: 1174 })
+    }
+    if zone == 12 {
+        if out.len() > 0 { out[0].tex_id = 1021 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Crystal Blade Princess", title: "Witness", x: 456.0, y: 936.0, tex_id: 1022 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Tide Priestess", title: "Witness", x: 1272.0, y: 744.0, tex_id: 1023 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Sea Dragon Hunter", title: "Witness", x: 408.0, y: 456.0, tex_id: 1029 })
+    }
+    if zone == 13 {
+        if out.len() > 0 { out[0].tex_id = 1211 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "The Banshee", title: "Witness", x: 456.0, y: 1032.0, tex_id: 1247 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "The Crow King", title: "Witness", x: 1320.0, y: 696.0, tex_id: 1210 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "The Chapel Of One", title: "Witness", x: 360.0, y: 456.0, tex_id: 1234 })
+    }
+    if zone == 14 {
+        if out.len() > 0 { out[0].tex_id = 1100 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Sakura Blade Dancer", title: "Witness", x: 360.0, y: 1080.0, tex_id: 1101 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Flower Gardener", title: "Witness", x: 1320.0, y: 792.0, tex_id: 1046 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Tavern Waitress", title: "Witness", x: 408.0, y: 408.0, tex_id: 1142 })
+    }
+    if zone == 15 {
+        if out.len() > 0 { out[0].tex_id = 1224 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Steam Duchess", title: "Witness", x: 456.0, y: 984.0, tex_id: 1226 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Young Apprentice Engineer", title: "Witness", x: 1272.0, y: 744.0, tex_id: 1231 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Guild Receptionist", title: "Witness", x: 456.0, y: 456.0, tex_id: 1144 })
+    }
+    if zone == 16 {
+        if out.len() > 0 { out[0].tex_id = 1135 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Traveling Merchant", title: "Witness", x: 408.0, y: 936.0, tex_id: 1136 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Village Baker", title: "Witness", x: 1320.0, y: 744.0, tex_id: 1140 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Elder Scholar", title: "Witness", x: 408.0, y: 408.0, tex_id: 1139 })
+    }
+    if zone == 17 {
+        if out.len() > 0 { out[0].tex_id = 1012 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Forge Priest", title: "Witness", x: 600.0, y: 984.0, tex_id: 1016 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Volcanic Beastmaster", title: "Witness", x: 1176.0, y: 792.0, tex_id: 1018 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Infernal Prince", title: "Witness", x: 504.0, y: 600.0, tex_id: 1155 })
+        out.push(ashen_veil.types.Npc { id: 203, name: "Demon Emperor", title: "Witness", x: 1176.0, y: 1032.0, tex_id: 1145 })
+        out.push(ashen_veil.types.Npc { id: 204, name: "Infernal Warlord", title: "Witness", x: 648.0, y: 744.0, tex_id: 1146 })
+        out.push(ashen_veil.types.Npc { id: 205, name: "Succubus Queen", title: "Witness", x: 1032.0, y: 456.0, tex_id: 1147 })
+        out.push(ashen_veil.types.Npc { id: 206, name: "Hell Knight", title: "Witness", x: 264.0, y: 840.0, tex_id: 1149 })
+        out.push(ashen_veil.types.Npc { id: 207, name: "Flame Sorcerer", title: "Witness", x: 1464.0, y: 600.0, tex_id: 1150 })
+    }
+    if zone == 18 {
+        if out.len() > 0 { out[0].tex_id = 1236 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "The Rust Saint", title: "Witness", x: 360.0, y: 936.0, tex_id: 1208 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Infernal Dragon Tamer", title: "Witness", x: 1320.0, y: 648.0, tex_id: 1153 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Doom Vanguard", title: "Witness", x: 408.0, y: 456.0, tex_id: 1154 })
+    }
+    if zone == 19 {
+        if out.len() > 0 { out[0].tex_id = 1000 }
+        out.push(ashen_veil.types.Npc { id: 200, name: "Lunar Forest Archer", title: "Witness", x: 456.0, y: 936.0, tex_id: 1176 })
+        out.push(ashen_veil.types.Npc { id: 201, name: "Vineblade Dancer", title: "Witness", x: 1272.0, y: 792.0, tex_id: 1177 })
+        out.push(ashen_veil.types.Npc { id: 202, name: "Fairy Queen Guardian", title: "Witness", x: 408.0, y: 456.0, tex_id: 1178 })
+        out.push(ashen_veil.types.Npc { id: 203, name: "Nature Oracle", title: "Witness", x: 1176.0, y: 1032.0, tex_id: 1179 })
+        out.push(ashen_veil.types.Npc { id: 204, name: "Herbalist", title: "Witness", x: 648.0, y: 744.0, tex_id: 1141 })
+    }
+}
+
+test "all 252 cast members assigned and all case endings written" {
+    provide { std.sys.Host } {
+        let levels = ashen_veil.ldtk.load_ldtk_levels("assets/levels/ashen_veil.ldtk")?
+        let seen = Vec.filled<bool>(252,false)
+        let base = [9i32,1,55,35,61,51,49,48,137,50,138]
+        let b: u64 = 0
+        while b < base.len() { seen[base[b].to_u64()] = true; b = b+1 }
+        let z: i32 = 1
+        while z < 20 {
+            let ents = levels[z.to_u64()].entities
+            assert ents[1].kind == "NpcWayfarer"
+            let k: u64 = 2
+            while k < ents.len() {
+                let id = skin(z,k.to_i32())
+                assert id >= 1000 && id < 1252
+                assert !seen[(id-1000).to_u64()]
+                seen[(id-1000).to_u64()] = true
+                k = k+1
+            }
+            let party = Vec.new<ashen_veil.types.Npc>()
+            party.push(ashen_veil.types.Npc { id: 100+z, name: ashen_veil.world.realm_wayfarer_name(z), title: "Realm Wayfarer", x: ents[1].x, y: ents[1].y, tex_id: -1 })
+            witnesses(z,mut party)
+            assert party.len() >= 4 && party.len() <= 9
+            let j: u64 = 0
+            while j < party.len() {
+                let id = party[j].tex_id
+                assert id >= 1000 && id < 1252
+                assert !seen[(id-1000).to_u64()]
+                seen[(id-1000).to_u64()] = true
+                assert ashen_veil.testimony.account(z,j.to_i32()) != ""
+                if j > 0 {
+                    let tile = levels[z.to_u64()].map.tile_at((party[j].x/48.0).to_i32(),(party[j].y/48.0).to_i32())
+                    assert tile == 46u8 || tile == 44u8
+                }
+                j = j+1
+            }
+            z = z+1
+        }
+        let t: u64 = 0
+        while t < seen.len() { assert seen[t]; t = t+1 }
+    }
+}
+

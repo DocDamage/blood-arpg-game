@@ -1,0 +1,191 @@
+namespace ashen_veil.testimony
+
+// Keep the original 20 bounty flags at the front of the save vector.
+pub fn restore(flags: Vec<bool>) -> Vec<bool> {
+    let result = Vec.filled<bool>(200, false)
+    let i: u64 = 0
+    while i < flags.len() && i < result.len() {
+        result[i] = flags[i]
+        i = i+1
+    }
+    result
+}
+
+pub fn account(z: i32, part: i32) -> str {
+    if z == 1 {
+        if part == 0 { return "The bell tolls for a grave I left empty." }
+        if part == 1 { return "I crawled out through the west drain. Someone rang from below." }
+        if part == 2 { return "Vey traded the boy's name for a place in the choir." }
+        if part == 3 { return "The roll was sewn into her sleeve." }
+        if part == 4 { return "I cut his name out of the roll. Let him keep it." }
+    }
+    if z == 2 {
+        if part == 0 { return "The reeds whisper my mother's voice." }
+        if part == 1 { return "I caught a silver tongue in my net." }
+        if part == 2 { return "The miller dumped ten more into the bog." }
+        if part == 3 { return "We hung them in the wind. Now the drowned warn the boats." }
+    }
+    if z == 3 {
+        if part == 0 { return "The bridal train arrived without a shadow." }
+        if part == 1 { return "Something in the loft wore her veil." }
+        if part == 2 { return "I saw its shadow in the font." }
+        if part == 3 { return "My dowry bought that very font." }
+        if part == 4 { return "The bride went home, shadow at her heels." }
+    }
+    if z == 4 {
+        if part == 0 { return "The surgeon left a second pulse in every patient." }
+        if part == 1 { return "My rosary beats in time with the ward alarm." }
+        if part == 2 { return "The cells fall silent when I cover the mirrors." }
+        if part == 3 { return "We turned the glass to the walls and slept without dreams." }
+    }
+    if z == 5 {
+        if part == 0 { return "A falling spark burned a perfect circle." }
+        if part == 1 { return "Roots grew through the stone overnight." }
+        if part == 2 { return "My family buried a garden before the gods came." }
+        if part == 3 { return "I found a seed in a cup of cold tea." }
+        if part == 4 { return "The first pear in a hundred years is yours." }
+    }
+    if z == 6 {
+        if part == 0 { return "An egg knocked back when I tapped the shell." }
+        if part == 1 { return "I found its clutch mark on a soldier's shield." }
+        if part == 2 { return "The emperor smuggled hatchlings in the baggage train." }
+        if part == 3 { return "The young ones have taken the warm tower back." }
+    }
+    if z == 7 {
+        if part == 0 { return "Our charts show stairs where the sky ends." }
+        if part == 1 { return "A broken step was lodged in the turbine." }
+        if part == 2 { return "The old flight log calls the steps a lifeboat." }
+        if part == 3 { return "We have a way down if the spire falls." }
+    }
+    if z == 8 {
+        if part == 0 { return "The white hare left human tracks." }
+        if part == 1 { return "My brother went to check the snares and never came home." }
+        if part == 2 { return "I found his ribbon on the last trap." }
+        if part == 3 { return "We followed the ribbons home. He still has long ears." }
+    }
+    if z == 9 {
+        if part == 0 { return "Someone is breathing under six feet of ice." }
+        if part == 1 { return "A sword melted a handprint in the wall." }
+        if part == 2 { return "The kitchens vent steam through that wall." }
+        if part == 3 { return "We opened the flues. Three watchmen stumbled out alive." }
+    }
+    if z == 10 {
+        if part == 0 { return "My compass points to an extinct herd." }
+        if part == 1 { return "The bones moved when I struck the survey spike." }
+        if part == 2 { return "A tiny footprint sits inside a giant one." }
+        if part == 3 { return "We moved the stakes. Let the little ones find their way." }
+    }
+    if z == 11 {
+        if part == 0 { return "An oak asked me to stop making medicine." }
+        if part == 1 { return "Each dose carries a memory from the tree." }
+        if part == 2 { return "A stranger knew my childhood song." }
+        if part == 3 { return "We put the memories back in the soil with the seeds." }
+    }
+    if z == 12 {
+        if part == 0 { return "The fleet called for help from the sea floor." }
+        if part == 1 { return "The tide brought a sealed jar of warm air." }
+        if part == 2 { return "I saw lanterns moving under the hulls." }
+        if part == 3 { return "Divers found the crews inside a pocket of air." }
+    }
+    if z == 13 {
+        if part == 0 { return "My mirror shows a corridor behind my seat." }
+        if part == 1 { return "I heard applause beyond the curtain." }
+        if part == 2 { return "The herald sold tickets to a show with no exit." }
+        if part == 3 { return "We tore the backing off the mirrors. The audience walked out." }
+    }
+    if z == 14 {
+        if part == 0 { return "Every shrine blade rusted overnight." }
+        if part == 1 { return "The petals taste of salt." }
+        if part == 2 { return "A sailor paid for tea with a shrine coin." }
+        if part == 3 { return "We returned the coin. The ocean withdrew from the well." }
+    }
+    if z == 15 {
+        if part == 0 { return "The mill whistles for each missing worker." }
+        if part == 1 { return "I heard a whistle for myself on night shift." }
+        if part == 2 { return "The clock lists everyone as furnace fuel." }
+        if part == 3 { return "We struck the ledger from the gears. The line is quiet." }
+    }
+    if z == 16 {
+        if part == 0 { return "A vein of gold runs through the bread ovens." }
+        if part == 1 { return "The loaves bear a royal seal." }
+        if part == 2 { return "The mint melts the city down one house at a time." }
+        if part == 3 { return "We shut the mint. The ovens are baking again." }
+    }
+    if z == 17 {
+        if part == 0 { return "The mountain spat out iron teeth." }
+        if part == 1 { return "I saw a jaw behind the falls." }
+        if part == 2 { return "The prison locks use that iron." }
+        if part == 3 { return "I ordered the cells emptied years ago." }
+        if part == 4 { return "The guards still draw rations for a thousand." }
+        if part == 5 { return "I heard singing through the vents." }
+        if part == 6 { return "My key bent in the last door." }
+        if part == 7 { return "The heat softens the bolts at noon." }
+        if part == 8 { return "The locks cracked together. The prisoners took the lower road." }
+    }
+    if z == 18 {
+        if part == 0 { return "The moon is caught in black thread." }
+        if part == 1 { return "I wound the handle once and lost a day." }
+        if part == 2 { return "The puppeteer hides a year in his sleeve." }
+        if part == 3 { return "We cut the thread. I remember yesterday again." }
+    }
+    if z == 19 {
+        if part == 0 { return "A branch grew through my bow." }
+        if part == 1 { return "My blade took root by the path." }
+        if part == 2 { return "The tree collects weapons sworn to the crown." }
+        if part == 3 { return "I heard the king renounce his oath." }
+        if part == 4 { return "The roots are closing on the throne." }
+        if part == 5 { return "We buried the last sword. A sapling stands in its place." }
+    }
+    ""
+}
+
+pub fn speak(mut gs: ashen_veil.types.GameState, id: i32) needs { ashen_veil.rl.Rl } {
+    let zone = gs.zone
+    let base = (20 + (zone-1)*9).to_u64()
+    let part = id-200
+    let n = gs.realm_npcs.len()-1
+    let flag = base + part.to_u64()
+    gs.realm_bounty_claimed[flag] = true
+    let j: u64 = 0
+    let count: i32 = 0
+    let next = ""
+    while j < n {
+        if gs.realm_bounty_claimed[base+j] { count = count+1 }
+        else if next == "" {
+            let person = gs.realm_npcs[j+1]
+            let dx = person.x - gs.heroes[gs.active_hero.to_u64()].x
+            let dy = person.y - gs.heroes[gs.active_hero.to_u64()].y
+            let ns = if dy < -100.0 { "north" } else if dy > 100.0 { "south" } else { "" }
+            let ew = if dx < -100.0 { "west" } else if dx > 100.0 { "east" } else { "" }
+            let who = person.name
+            next = "$who ($ns$ew)"
+        }
+        j = j+1
+    }
+    let total = n.to_i32()
+    gs.dialogue_line1 = account(zone,part)
+    if count < total {
+        gs.dialogue_line2 = "Witnesses $count/$total   Seek $next"
+    } else if !gs.realm_gate_open[zone.to_u64()] {
+        gs.dialogue_line2 = "Open the realm gate and return to any witness."
+    } else if !gs.realm_bounty_claimed[base+8] {
+        gs.realm_bounty_claimed[base+8] = true
+        gs.dialogue_line1 = account(zone,total)
+        gs.dialogue_line2 = "Case closed   +90 XP   +15 Ash Shards   +1 Elixir"
+        gs.inv.elixirs = gs.inv.elixirs+1
+        gs.inv.ash_shards = gs.inv.ash_shards+15
+        ashen_veil.combat.grant_xp(mut gs,90)
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+    } else {
+        gs.dialogue_line2 = account(zone,total)
+    }
+}
+
+test "legacy bounties survive witness migration" {
+    let flags = Vec.filled<bool>(20,false)
+    flags[19] = true
+    let migrated = restore(flags)
+    assert migrated[19]
+    assert !migrated[20]
+    assert !migrated[190]
+}

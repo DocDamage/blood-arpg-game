@@ -11,6 +11,8 @@ namespace ashen_veil.party_gen
 // 4=Inquisitor (Maces/Hammers -> Plaguebreaker / Dawnbringer)
 
 pub struct CharCreateState {
+    pub lead: i32
+    pub ally: i32
     pub step: i32          // 0 = Creating Hero 1, 1 = Creating Hero 2
     pub cursor: i32        // 0=Race, 1=Class, 2=Secondary Job, 3=Name Preset, 4=Confirm
     pub h0_race: i32
@@ -25,7 +27,7 @@ pub struct CharCreateState {
 
 pub fn default_char_create() -> CharCreateState {
     CharCreateState {
-        step: 0,
+        lead: 0, ally: 1, step: -2,
         cursor: 0,
         h0_race: 0,
         h0_class: 0,

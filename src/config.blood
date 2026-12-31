@@ -380,3 +380,14 @@ test "config defaults and json roundtrip" {
     assert cb.hp_bar_color() != c.hp_bar_color()
     assert cb.heal_color() != c.heal_color()
 }
+
+pub fn GameConfig.active_glyphs(cfg: GameConfig, device: i32) -> i32 {
+    if device == 2 && cfg.glyph_mode == 0 { 2 } else { cfg.effective_glyphs(device != 0) }
+}
+
+test "automatic glyphs distinguish DualSense, Xbox and keyboard" {
+    let cfg = default_config()
+    assert cfg.active_glyphs(2) == 2
+    assert cfg.active_glyphs(1) == 1
+    assert cfg.active_glyphs(0) == 3
+}

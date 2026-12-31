@@ -117,12 +117,12 @@ pub fn nearest_sanctuary_station(gs: ashen_veil.types.GameState) -> i32 {
     best_id
 }
 
-pub fn station_prompt_text(gs: ashen_veil.types.GameState, sid: i32) -> str {
+pub fn station_prompt_text(gs: ashen_veil.types.GameState, sid: i32, use_key: str) -> str {
     let st = get_station(sid)
     if sid == 10 && !black_market_open(gs) {
-        return "[E] Black Market (Night / Lv.2+)"
+        return "[$use_key] Black Market (Night / Lv.2+)"
     }
-    "[E] ${st.name}"
+    "[$use_key] ${st.name}"
 }
 
 pub fn station_option_labels(gs: ashen_veil.types.GameState, sid: i32) -> Vec<str> {
@@ -132,7 +132,7 @@ pub fn station_option_labels(gs: ashen_veil.types.GameState, sid: i32) -> Vec<st
         let fs = gs.forge_tier * 15
         out.push(if gs.forge_tier < 3 { "1. Upgrade Forge (T${gs.forge_tier}->T${gs.forge_tier + 1}) - ${fg}G + ${fs} Shards" } else { "1. Forge Mastery (MAX T3)" })
         out.push("2. Temper Active Weapon (+1) - 25G + 8 Shards")
-        out.push("3. Forge Rare Random Weapon - 65G + 10 Shards")
+        out.push("3. Forge Torin's Warhammer - 65G + 10 Shards")
         out.push("4. Sharpen Party Blades (Free +50 Resonance)")
     } else if sid == 1 {
         out.push("1. Spar: Hollow Thrall & Bone Hound")
@@ -323,6 +323,10 @@ fn spawn_arena_pair(mut gs: ashen_veil.types.GameState, mode: i32, assets: ashen
 
 pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ashen_veil.types.SpriteAssets) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
     if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
+        if ashen_veil.rooms.inside(gs.town_station) {
+            gs.ui_mode = 10
+            return
+        }
         gs.ui_mode = 0
         gs.town_station = -1
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
@@ -395,10 +399,9 @@ pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ash
             if gs.inv.gold >= 65 && gs.inv.ash_shards >= 10 {
                 gs.inv.gold = gs.inv.gold - 65
                 gs.inv.ash_shards = gs.inv.ash_shards - 10
-                let r = ashen_veil.types.next_rand(mut gs)
                 let nid = gs.inv.next_item_id
                 gs.inv.next_item_id = nid + 1
-                let it = ashen_veil.gear.roll_loot_item(r, nid, 3 + gs.forge_tier, false)
+                let it = ashen_veil.cloister.reward(17,nid)
                 gs.town_msg = "Forged: ${it.name}!"
                 gs.inv.bag.push(move it)
                 bump_npc_affinity(mut gs, 2, 6)
@@ -447,10 +450,9 @@ pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ash
                 gs.inv.ash_shards = gs.inv.ash_shards + 15
                 gs.town_msg = "Caught Veil Pearl! (+50 Gold, +15 Shards)"
             } else {
-                let r = ashen_veil.types.next_rand(mut gs)
                 let nid = gs.inv.next_item_id
                 gs.inv.next_item_id = nid + 1
-                let it = ashen_veil.gear.roll_loot_item(r, nid, 4, false)
+                let it = ashen_veil.cloister.reward(18,nid)
                 gs.town_msg = "Fished up Sunken Relic: ${it.name}!"
                 gs.inv.bag.push(move it)
             }
@@ -511,7 +513,7 @@ pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ash
                 gs.inv.gold = gs.inv.gold - 30
                 let nc = (gs.heroes[1].class_id + 1) % 5
                 gs.heroes[1].class_id = nc
-                gs.heroes[1].tex_id = ashen_veil.spawning.sprite_for_class(nc, assets)
+                // Retraining keeps the selected companion appearance.
                 gs.town_msg = "Companion re-classed to ${ashen_veil.party_gen.class_name(nc)}!"
                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
             } else {
@@ -565,10 +567,9 @@ pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ash
                 let g = (180 * gold_mult) / 100
                 gs.inv.gold = gs.inv.gold + g
                 gs.inv.ash_shards = gs.inv.ash_shards + 35
-                let r = ashen_veil.types.next_rand(mut gs)
                 let nid = gs.inv.next_item_id
                 gs.inv.next_item_id = nid + 1
-                let it = ashen_veil.gear.roll_loot_item(r, nid, 4, true)
+                let it = ashen_veil.cloister.reward(19,nid)
                 gs.inv.bag.push(move it)
                 bump_npc_affinity(mut gs, 5, 15)
                 gs.town_msg = "Realm Boss bounty! +${g}G, +35S & Rare Gear!"
@@ -738,10 +739,9 @@ pub fn handle_town_station_input(mut gs: ashen_veil.types.GameState, assets: ash
         if opt == 0 {
             if gs.inv.gold >= 95 {
                 gs.inv.gold = gs.inv.gold - 95
-                let r = ashen_veil.types.next_rand(mut gs)
                 let nid = gs.inv.next_item_id
                 gs.inv.next_item_id = nid + 1
-                let it = ashen_veil.gear.roll_loot_item(r, nid, 6, true)
+                let it = ashen_veil.cloister.reward(20,nid)
                 gs.town_msg = "Acquired contraband: ${it.name}!"
                 gs.inv.bag.push(move it)
                 ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())

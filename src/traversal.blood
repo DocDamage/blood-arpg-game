@@ -167,7 +167,7 @@ pub fn update_traversal(
     let mask = gs.traversal_unlocks
 
     // Double Jump & Veil Gliding (Z key)
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_z()) != 0 {
+    if (ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_z()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_up()) != 0)) {
         if gs.jump_count == 0 {
             gs.jump_count = 1
             gs.heroes[act].vz = 320.0
@@ -183,7 +183,7 @@ pub fn update_traversal(
         }
     }
 
-    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_z()) != 0 && gs.heroes[act].z > 8.0 && gs.heroes[act].vz < -20.0 && has_ability(mask, 2) {
+    if (ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_z()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_dpad_up()) != 0)) && gs.heroes[act].z > 8.0 && gs.heroes[act].vz < -20.0 && has_ability(mask, 2) {
         gs.gliding = true
         if gs.heroes[act].vz < -70.0 { gs.heroes[act].vz = -70.0 }
         let gpos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, ix * 35.0 * dt, iy * 35.0 * dt, 13.0)
@@ -194,7 +194,7 @@ pub fn update_traversal(
     }
 
     // Wall Climbing Vault over 1-tile barriers (passive when Wall Climb unlocked + hold Z)
-    if has_ability(mask, 5) && ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_z()) != 0 && (ix != 0.0 || iy != 0.0) {
+    if has_ability(mask, 5) && (ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_z()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_dpad_up()) != 0)) && (ix != 0.0 || iy != 0.0) {
         let hx = gs.heroes[act].x
         let hy = gs.heroes[act].y
         if !m.can_stand(hx + ix * 18.0, hy + iy * 18.0, 13.0) && m.can_stand(hx + ix * 68.0, hy + iy * 68.0, 13.0) {
@@ -240,12 +240,12 @@ pub fn update_traversal(
     }
 
     // Cycle active Veil Relic (C key)
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_c()) != 0 {
+    if (ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_c()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_left()) != 0)) {
         cycle_active_relic(mut gs)
     }
 
     // Trigger active Veil Relic (V key)
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_v()) != 0 && gs.relic_cd <= 0.0 {
+    if (ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_v()) != 0 || (ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0 && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_right()) != 0)) && gs.relic_cd <= 0.0 {
         activate_relic(mut gs, mut m, act)
     }
 }

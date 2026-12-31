@@ -42,6 +42,15 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
             gs.town_station = sid
             gs.town_cursor = 0
             gs.town_msg = ""
+            if ashen_veil.rooms.inside(sid) {
+                gs.room_x = 0.0
+                gs.room_y = 206.0
+                gs.room_face = 4
+                gs.room_walking = false
+                gs.ui_mode = 10
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_door())
+                return
+            }
             gs.ui_mode = 6
             ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
             return
@@ -76,7 +85,7 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
                     if gs.quest.status == 0 {
                         gs.quest.status = 1
                         gs.dialogue_line1 = "ACT I: Three Eldritch Seals bind the Sanctuary—North (Cloister), West (Marsh), NE (Cathedral)."
-                        gs.dialogue_line2 = "Find each dungeon's Rune Switch to unseal its Boss Gate, claim all 3 Seals, and return to me!"
+                        gs.dialogue_line2 = "In the Cloister, silence Vey and ring the bell at the west rune."
                     } else if gs.quest.status == 1 && sc < 3 {
                         gs.dialogue_line1 = "ACT I Progress: $sc/3 Eldritch Seals claimed. Explore North, West, and Northeast portals!"
                         gs.dialogue_line2 = "Strike cracked walls for secret vaults, and step on Rune Switches to unlock Sanctum Gates."
@@ -122,6 +131,7 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
                 gs.ui_mode = 1
                 gs.dialogue_speaker = "${rnpc.name} (${rnpc.title})"
                 let zi = gs.zone.to_u64()
+                if rnpc.id >= 200 { ashen_veil.testimony.speak(mut gs, rnpc.id); return }
                 if gs.realm_boss_slain[zi] && !gs.realm_bounty_claimed[zi] {
                     gs.realm_bounty_claimed[zi] = true
                     gs.inv.gold = gs.inv.gold + 50
@@ -142,6 +152,11 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
 
         // Manual Interact with Rune Switch ('w' = 119)
         if cur_map.near_tile(hx, hy, 119u8) && !gs.realm_gate_open[gs.zone.to_u64()] {
+            if gs.zone == 1 {
+                gs.banner_text = if ashen_veil.cloister.voice_alive(gs.enemies.clone()) { "Silence Sister Vey before sounding the bell." } else { "Ring the bell here when ready   G / LB + Down" }
+                gs.banner_timer = 2.2
+                return
+            }
             gs.realm_gate_open[gs.zone.to_u64()] = true
             let _ = cur_map.unlock_gates()
             gs.banner_text = "RUNE SWITCH ACTIVATED! Sanctum Boss Gate Unlocked!"
@@ -198,8 +213,10 @@ pub fn handle_interact(mut gs: ashen_veil.types.GameState, mut cur_map: ashen_ve
         let r = ashen_veil.types.next_rand(mut gs)
         let nid = gs.inv.next_item_id
         gs.inv.next_item_id = nid + 1
-        let item = ashen_veil.gear.roll_loot_item(r, nid, gs.zone + 1, false)
-        ashen_veil.combat.add_text(mut gs, hx, hy - 36.0, "CHEST: ${item.name}!", gs.cfg.rarity_color(item.rarity))
+        let item = if gs.zone == 1 { ashen_veil.cloister.reward(16,nid) } else if gs.zone == 0 { ashen_veil.cloister.reward(18,nid) } else { ashen_veil.gear.roll_loot_item(r, nid, gs.zone + 1, false) }
+        ashen_veil.pickups.notify(mut gs, "Gold", 45, 16, 0xFFD955FFu32)
+        ashen_veil.pickups.notify(mut gs, "Ash shards", 12, 13, 0xE0B8FFFFu32)
+        ashen_veil.pickups.notify(mut gs, item.name.clone(), 1, ashen_veil.render.icon_for_gear(item), gs.cfg.rarity_color(item.rarity))
         gs.inv.bag.push(move item)
         ashen_veil.combat.spawn_particles(mut gs, hx, hy, 18, 0xFFD944FFu32, 100.0)
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
@@ -785,6 +802,7 @@ pub fn handle_char_create_input(
     base_realm_maps: Vec<ashen_veil.world.ZoneMap>,
     assets: ashen_veil.types.SpriteAssets
 ) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
+    if gs.char_create.step < 0 { ashen_veil.selection.input(mut gs); return }
     let mx = ashen_veil.rl.Rl.mouse_x()
     let my = ashen_veil.rl.Rl.mouse_y()
     let lclick = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
@@ -803,7 +821,7 @@ pub fn handle_char_create_input(
     }
 
     if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 {
-        if gs.char_create.step == 1 { gs.char_create.step = 0 } else { gs.screen = 0 }
+        if gs.char_create.step == 1 { gs.char_create.step = 0 } else { gs.char_create.step = -1; gs.char_create.cursor = gs.char_create.ally }
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
         return
     }
@@ -855,6 +873,8 @@ pub fn handle_char_create_input(
             let new_heroes = Vec.new<ashen_veil.types.Hero>()
             new_heroes.push(ashen_veil.spawning.build_hero_from_choice(0, ashen_veil.party_gen.preset_name(cc.h0_name_idx), cc.h0_race, cc.h0_class, cc.h0_subjob, 17.5 * ts, 14.0 * ts, lo0, assets))
             new_heroes.push(ashen_veil.spawning.build_hero_from_choice(1, ashen_veil.party_gen.preset_name(cc.h1_name_idx), cc.h1_race, cc.h1_class, cc.h1_subjob, 16.0 * ts, 14.5 * ts, lo1, assets))
+            new_heroes[0].tex_id = ashen_veil.selection.look(cc.lead)
+            new_heroes[1].tex_id = ashen_veil.selection.look(cc.ally)
             gs.heroes = move new_heroes
             gs.active_hero = 0
             ashen_veil.combat.apply_equipment_bonuses(mut gs)
@@ -922,9 +942,8 @@ pub fn handle_shop_input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.
             ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_pickup())
         } else if c == 4 && gs.inv.gold >= 75 {
             gs.inv.gold = gs.inv.gold - 75
-            let r = ashen_veil.types.next_rand(mut gs)
             let nid = gs.inv.next_item_id; gs.inv.next_item_id = nid + 1
-            let it = ashen_veil.gear.roll_loot_item(r, nid, 2, false)
+            let it = ashen_veil.cloister.reward(21,nid)
             ashen_veil.combat.add_text(mut gs, hx, hy - 32.0, "RELIC: ${it.name}!", gs.cfg.rarity_color(it.rarity))
             gs.inv.bag.push(move it)
             ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())

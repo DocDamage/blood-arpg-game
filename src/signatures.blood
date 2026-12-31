@@ -1,0 +1,168 @@
+namespace ashen_veil.signatures
+
+// Telegraph 11 stores an aim vector at commitment. Release beats are 230 ms apart.
+pub fn title(id: i32) -> str {
+    if id == 1071 { "Pale Lance" }
+    else if id == 1241 { "Fault Steps" }
+    else if id == 1075 { "Thorn Cage" }
+    else if id == 1166 { "Final Sentence" }
+    else if id == 1134 { "Prism Salvo" }
+    else if id == 1084 { "Furnace Breath" }
+    else if id == 1195 { "Sun Cross" }
+    else if id == 1123 { "Split Glacier" }
+    else if id == 1118 { "Winter Teeth" }
+    else if id == 1251 { "Long Shadow" }
+    else if id == 1180 { "Viper Spiral" }
+    else if id == 1031 { "Thunder Fork" }
+    else if id == 1165 { "Night Scissors" }
+    else if id == 1098 { "Draw Cut" }
+    else if id == 1221 { "Piston Ram" }
+    else if id == 1114 { "High Noon" }
+    else if id == 1011 { "Cinder Road" }
+    else if id == 1220 { "Reaping Hook" }
+    else if id == 1010 { "Blood Crown" }
+    else { "Eclipse" }
+}
+
+pub fn wind(id: i32) -> f32 {
+    if id == 1241 || id == 1166 || id == 1145 { 1.16 }
+    else if id == 1098 || id == 1114 || id == 1134 { 0.69 }
+    else if id == 1071 || id == 1221 || id == 1031 { 0.83 }
+    else { 0.98 }
+}
+
+fn shot(mut gs: ashen_veil.types.GameState,i: u64,m: ashen_veil.world.ZoneMap,along: f32,across: f32,angle: f32,speed: f32,color: u32) {
+    let e = gs.enemies[i].clone()
+    let x = e.x+along*e.lunge_dx-across*e.lunge_dy
+    let y = e.y+along*e.lunge_dy+across*e.lunge_dx
+    if !m.can_stand(x,y,5.0) { return }
+    let a = ashen_veil.types.cos_approx(angle)*speed
+    let b = ashen_veil.types.sin_approx(angle)*speed
+    let p = ashen_veil.types.make_projectile(x,y,a*e.lunge_dx-b*e.lunge_dy,a*e.lunge_dy+b*e.lunge_dx,e.atk,8.0,false,e.attack_proc,color,1.85)
+    p.source = i.to_i32()
+    gs.projectiles.push(p)
+}
+
+fn strike(mut gs: ashen_veil.types.GameState,i: u64,m: ashen_veil.world.ZoneMap,along: f32,across: f32,radius: f32,fx: i32) needs { ashen_veil.rl.Rl } {
+    let e = gs.enemies[i].clone()
+    let x = e.x+along*e.lunge_dx-across*e.lunge_dy
+    let y = e.y+along*e.lunge_dy+across*e.lunge_dx
+    if !m.can_stand(x,y,4.0) { return }
+    ashen_veil.combat.spawn_vfx(mut gs,x,y-15.0,fx,0.36,radius*0.011,0xFFFFFFFFu32)
+    let j: u64 = 0
+    while j < gs.heroes.len() {
+        let dx = gs.heroes[j].x-x
+        let dy = gs.heroes[j].y-y
+        if dx*dx+dy*dy < radius*radius && gs.heroes[j].hp > 0 && ashen_veil.tactics.safe_lane(m,e.x,e.y,gs.heroes[j].x-e.x,gs.heroes[j].y-e.y) {
+            ashen_veil.combat.damage_hero(mut gs,j,e.atk+5,i.to_i32(),e.attack_proc)
+        }
+        j = j+1
+    }
+}
+
+pub fn pulse(mut gs: ashen_veil.types.GameState,i: u64,m: ashen_veil.world.ZoneMap,beat: i32) needs { ashen_veil.rl.Rl } {
+    let e = gs.enemies[i].clone()
+    let id = e.tex_id
+    let f = beat.to_f32()
+    let side = f-1.0
+    if beat == 0 {
+        let sound = if id == 1084 || id == 1011 { 13 } else if id == 1118 || id == 1123 { 14 } else if id == 1221 || id == 1241 { 12 } else if id == 1071 || id == 1166 || id == 1098 || id == 1220 { 0 } else { 3 }
+        ashen_veil.rl.Rl.play_sfx(sound)
+    }
+    if id == 1071 {
+        if beat == 0 {
+            gs.enemies[i].vx = e.lunge_dx*370.0
+            gs.enemies[i].vy = e.lunge_dy*370.0
+            strike(mut gs,i,m,58.0,0.0,52.0,0)
+        } else if beat == 2 { shot(mut gs,i,m,26.0,0.0,0.0,345.0,0xFFDFAAFFu32) }
+    } else if id == 1241 {
+        strike(mut gs,i,m,32.0+f*51.0,0.0,52.0+f*9.0,1)
+    } else if id == 1075 {
+        shot(mut gs,i,m,48.0+f*53.0,101.0,-1.57,165.0,0xA4F261FFu32)
+        shot(mut gs,i,m,48.0+f*53.0,-101.0,1.57,165.0,0xA4F261FFu32)
+    } else if id == 1166 {
+        if beat == 0 { strike(mut gs,i,m,70.0,0.0,64.0,0) }
+        if beat == 2 {
+            strike(mut gs,i,m,80.0,-67.0,48.0,1)
+            strike(mut gs,i,m,80.0,67.0,48.0,1)
+        }
+    } else if id == 1134 {
+        shot(mut gs,i,m,8.0,side*43.0,-side*0.35,310.0+f*42.0,0x80DEFFFFu32)
+    } else if id == 1084 {
+        let j: i32 = 0
+        while j < 3 {
+            shot(mut gs,i,m,12.0,0.0,side*0.55+(j.to_f32()-1.0)*0.19,172.0+j.to_f32()*31.0,0xFF7020FFu32)
+            j = j+1
+        }
+    } else if id == 1195 {
+        if beat != 1 {
+            let j: i32 = 0
+            while j < 4 {
+                shot(mut gs,i,m,0.0,0.0,j.to_f32()*1.5708+f*0.3927,228.0,0xFFEA68FFu32)
+                j = j+1
+            }
+        }
+    } else if id == 1123 {
+        if beat == 0 { strike(mut gs,i,m,55.0,0.0,53.0,0) }
+        else {
+            shot(mut gs,i,m,50.0,0.0,f*0.29,204.0,0x86CEFFFFu32)
+            shot(mut gs,i,m,50.0,0.0,-f*0.29,204.0,0x86CEFFFFu32)
+        }
+    } else if id == 1118 {
+        shot(mut gs,i,m,170.0,side*55.0,3.14159,174.0,0x77EFFFFFu32)
+        shot(mut gs,i,m,0.0,-side*55.0,0.0,174.0,0x77EFFFFFu32)
+    } else if id == 1251 {
+        if beat == 0 { shot(mut gs,i,m,197.0,0.0,3.14159,259.0,0xAD79EFFFu32) }
+        if beat == 2 { strike(mut gs,i,m,42.0,0.0,68.0,4) }
+    } else if id == 1180 {
+        let j: i32 = 0
+        while j < 3 {
+            shot(mut gs,i,m,0.0,0.0,j.to_f32()*2.0944+f*0.68,146.0+f*18.0,0x81FC9CFFu32)
+            j = j+1
+        }
+    } else if id == 1031 {
+        if beat == 0 { shot(mut gs,i,m,0.0,0.0,0.0,360.0,0xA8EBFFFFu32) }
+        else { strike(mut gs,i,m,95.0+f*24.0,if beat == 1 { -42.0 } else { 42.0 },51.0,1) }
+    } else if id == 1165 {
+        if beat == 0 {
+            shot(mut gs,i,m,0.0,-70.0,0.62,244.0,0xD56EFFFFu32)
+            shot(mut gs,i,m,0.0,70.0,-0.62,244.0,0xD56EFFFFu32)
+        }
+        if beat == 2 { strike(mut gs,i,m,57.0,0.0,57.0,0) }
+    } else if id == 1098 {
+        if beat == 0 {
+            strike(mut gs,i,m,55.0,0.0,51.0,0)
+            gs.enemies[i].vx = 490.0*e.lunge_dx
+            gs.enemies[i].vy = 490.0*e.lunge_dy
+        }
+        if beat == 2 { strike(mut gs,i,m,-32.0,0.0,54.0,0) }
+    } else if id == 1221 {
+        if beat == 0 {
+            gs.enemies[i].vx = 440.0*e.lunge_dx
+            gs.enemies[i].vy = 440.0*e.lunge_dy
+        }
+        strike(mut gs,i,m,38.0,0.0,41.0,1)
+    } else if id == 1114 {
+        shot(mut gs,i,m,12.0,0.0,0.0,259.0+f*103.0,0xFFCC7BFFu32)
+    } else if id == 1011 {
+        strike(mut gs,i,m,49.0+f*55.0,side*24.0,47.0,3)
+        if beat == 2 { shot(mut gs,i,m,125.0,0.0,0.0,195.0,0xFF641EFFu32) }
+    } else if id == 1220 {
+        strike(mut gs,i,m,67.0-side*side*40.0,side*65.0,58.0,0)
+    } else if id == 1010 {
+        let j: i32 = -1
+        while j <= 1 {
+            shot(mut gs,i,m,0.0,0.0,j.to_f32()*(0.7-f*0.28),177.0+f*35.0,0xEF315BFFu32)
+            j = j+1
+        }
+    } else if id == 1145 {
+        if beat == 0 {
+            let j: i32 = 0
+            while j < 6 {
+                shot(mut gs,i,m,0.0,0.0,j.to_f32()*1.0472,132.0,0xAC58FFFFu32)
+                j = j+1
+            }
+        } else if beat == 2 { strike(mut gs,i,m,102.0,0.0,73.0,4) }
+    }
+}
+

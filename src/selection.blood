@@ -1,0 +1,125 @@
+namespace ashen_veil.selection
+
+pub fn look(i: i32) -> i32 {
+    if i == 0 { 1009 } else if i == 1 { 1001 } else if i == 2 { 1061 } else if i == 3 { 1035 }
+    else if i == 4 { 1053 } else if i == 5 { 1054 } else if i == 6 { 1096 } else { 1097 }
+}
+
+pub fn label(i: i32) -> str {
+    if i == 0 { "Arcane Spellblade" } else if i == 1 { "Celestial Witch" }
+    else if i == 2 { "Knight of Dawn" } else if i == 3 { "Fox Shadowblade" }
+    else if i == 4 { "Vampire Hunter" } else if i == 5 { "Exorcist Nun" }
+    else if i == 6 { "Ronin Blade Master" } else { "Kitsune Assassin" }
+}
+
+fn job(i: i32) -> i32 {
+    if i == 0 || i == 6 { 0 } else if i == 1 { 1 }
+    else if i == 2 || i == 5 { 4 } else if i == 4 { 2 } else { 3 }
+}
+
+// The save format predates appearance selection. Append two one-hot blocks
+// after the 20 legacy flags and 19 x 9 case flags. Old saves use class art.
+pub fn pack(flags: Vec<bool>, lead: i32, ally: i32) -> Vec<bool> {
+    let out = ashen_veil.testimony.restore(flags)
+    let i: i32 = 0
+    while i < 8 {
+        out.push(look(i) == lead)
+        out.push(look(i) == ally)
+        i = i+1
+    }
+    out
+}
+
+pub fn unpack(flags: Vec<bool>, slot: i32, original: i32) -> i32 {
+    if flags.len() < 216 { return original }
+    let i: i32 = 0
+    while i < 8 {
+        if flags[(200+i*2+slot).to_u64()] { return look(i) }
+        i = i+1
+    }
+    original
+}
+
+pub fn input(mut gs: ashen_veil.types.GameState) needs { ashen_veil.rl.Rl } {
+    let c = gs.char_create.cursor
+    let second = gs.char_create.step == -1
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(6) != 0 || ashen_veil.rl.Rl.is_mouse_pressed(1) != 0 {
+        if second { gs.char_create.step = -2; gs.char_create.cursor = gs.char_create.lead }
+        else { gs.screen = 0 }
+        return
+    }
+    if ashen_veil.rl.menu_left() { c = (c+7)%8 }
+    else if ashen_veil.rl.menu_right() { c = (c+1)%8 }
+    else if ashen_veil.rl.menu_down() || ashen_veil.rl.menu_up() { c = (c+4)%8 }
+    let mx = ashen_veil.rl.Rl.mouse_x()-72
+    let my = ashen_veil.rl.Rl.mouse_y()-142
+    let clicked = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 && mx >= 0 && mx < 1144 && my >= 0 && my < 460 && mx%286 < 272 && my%230 < 214
+    if clicked { c = (my/230)*4+mx/286 }
+    if gs.char_create.cursor != c { ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui()) }
+    gs.char_create.cursor = c
+    if clicked || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_enter()) != 0 || ashen_veil.rl.Rl.gp_pressed(7) != 0 {
+        if second && c == gs.char_create.lead { return }
+        if !second {
+            gs.char_create.lead = c
+            gs.char_create.h0_class = job(c)
+            gs.char_create.h0_subjob = (job(c)+4)%5
+            gs.char_create.step = -1
+            gs.char_create.cursor = if c%2 == 0 { c+1 } else { c-1 }
+        } else {
+            gs.char_create.ally = c
+            gs.char_create.h1_class = job(c)
+            gs.char_create.h1_subjob = (job(c)+2)%5
+            gs.char_create.step = 0
+            gs.char_create.cursor = 0
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+}
+
+pub fn draw(gs: ashen_veil.types.GameState, a: ashen_veil.types.SpriteAssets) needs { ashen_veil.rl.Rl } {
+    let cc = gs.char_create
+    let second = cc.step == -1
+    ashen_veil.rl.Rl.begin_drawing()
+    ashen_veil.rl.Rl.clear(0x0D0C17FFu32)
+    ashen_veil.rl.draw_str("ASHEN VEIL     /     PARTY",72,31,15,0xD7AF69FFu32)
+    ashen_veil.rl.draw_str(if second { "Choose your sidekick" } else { "Choose your main character" },72,63,36,0xFFF1D3FFu32)
+    let lead = label(cc.lead)
+    ashen_veil.rl.draw_str(if second { "LEAD    $lead" } else { "01    /    02" },868,75,20,0x9FD8D1FFu32)
+    let i: i32 = 0
+    while i < 8 {
+        let x = 72+(i%4)*286
+        let y = 142+(i/4)*230
+        let fx = x.to_f32()
+        let fy = y.to_f32()
+        let sel = cc.cursor == i
+        let locked = second && i == cc.lead
+        let ink: u32 = if locked { 0x97DCC9FFu32 } else if sel { 0xF1C87AFFu32 } else { 0x544558FFu32 }
+        ashen_veil.rl.Rl.draw_rect(fx,fy,272.0,214.0,if sel { 0x352936FFu32 } else { 0x1C1928FFu32 })
+        ashen_veil.rl.Rl.draw_rect_lines(fx,fy,272.0,214.0,if sel { 3.0 } else { 1.0 },ink)
+        ashen_veil.rl.draw_str(if locked { "LEAD" } else { ashen_veil.party_gen.class_name(job(i)) },x+16,y+13,14,if locked { ink } else { 0xB5A6BCFFu32 })
+        ashen_veil.render.draw_item_icon(a.item_icons,if job(i)==1 { 1 } else if job(i)==2 { 2 } else if job(i)==4 { 5 } else { 0 },fx+224.0,fy+12.0,30.0)
+        ashen_veil.render.draw_sprite_frame(look(i),64,if sel && !gs.cfg.reduced_motion { 1 } else { 0 },0,gs.clock,fx+136.0,fy+158.0,0.0,0.0,2.65,0xFFFFFFFFu32)
+        ashen_veil.rl.draw_str(label(i),x+18,y+175,21,if sel { 0xFFE4A0FFu32 } else { 0xEEE7EDFFu32 })
+        i = i+1
+    }
+    ashen_veil.rl.draw_str("Arrows / D-pad    Move        Enter / Cross    Choose        Esc / Circle    Back",72,628,18,0xEDD59EFFu32)
+    ashen_veil.rl.draw_str("You can change names, ancestry, class and subjob after picking both characters.",72,665,16,0xB7AEC2FFu32)
+    ashen_veil.rl.Rl.end_drawing()
+}
+
+test "all 56 ordered pairs round trip independently of class" {
+    let x: i32 = 0
+    while x < 8 {
+        let y: i32 = 0
+        while y < 8 {
+            if x != y {
+                assert look(x) != look(y)
+                let f = pack(Vec.filled<bool>(20,false),look(x),look(y))
+                assert unpack(f.clone(),0,-1) == look(x)
+                assert unpack(f.clone(),1,-1) == look(y)
+            }
+            y = y+1
+        }
+        x = x+1
+    }
+}

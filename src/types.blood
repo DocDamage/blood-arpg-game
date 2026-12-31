@@ -26,18 +26,17 @@ pub struct SpriteAssets {
     pub crypt_tiles: i32
     pub floor_variants: i32
     pub props_tiles: i32
-    pub training_dummy: i32
+    pub fittings: i32
+    pub walls: i32
+    pub dungeon_details: i32
+    pub station_props: i32
     pub item_icons: i32
-    pub vfx_slash: i32
-    pub vfx_parry: i32
-    pub vfx_void: i32
-    pub vfx_fire: i32
-    pub vfx_blood: i32
     pub realm_tiles: Vec<i32>
     pub realm_props: Vec<i32>
 }
 
 pub struct VfxInstance {
+    pub direction: i32
     pub x: f32
     pub y: f32
     pub kind: i32      // 0=slash, 1=parry, 2=void, 3=fire, 4=blood
@@ -90,6 +89,7 @@ pub struct Hero {
     pub active_proc: i32   // 0=None, 1=Bleed, 2=AshBurn, 3=VoidSlow, 4=LifeLeech
     pub set_bonus_desc: str
     pub loadout: ashen_veil.gear.HeroLoadout
+    pub recovery: f32
     pub combo_step: i32
     pub combo_window: f32
     pub attack_timer: f32
@@ -197,7 +197,24 @@ pub struct Enemy {
     pub suspend_timer: f32
     pub last_hit_hero: i32
     pub ai_state: i32
-    pub patrol_angle: f32
+    pub patrol_leg: i32
+    pub patrol_wait: f32
+    pub resolve_time: f32
+    pub move_left: f32
+    pub move_cd: f32
+    pub move_x: f32
+    pub move_y: f32
+    pub step_time: f32
+    pub step_side: f32
+    pub attack_step: i32
+    pub release_time: f32
+    pub release_pose: i32
+    pub release_dir: i32
+    pub challenge: i32
+    pub challenge_phase: i32
+    pub pressure: f32
+    pub brace: f32
+    pub opening: f32
     pub alert_x: f32
     pub alert_y: f32
     pub alert_timer: f32
@@ -222,6 +239,7 @@ pub struct Projectile {
     pub vy: f32
     pub damage: i32
     pub radius: f32
+    pub source: i32
     pub from_player: bool
     pub proc: i32
     pub color: u32
@@ -239,7 +257,7 @@ pub fn make_projectile(
     proc: i32, color: u32, ttl: f32
 ) -> Projectile {
     Projectile {
-        x, y, vx, vy, damage, radius, from_player, proc, color, ttl,
+        x, y, vx, vy, damage, radius, source: -1, from_player, proc, color, ttl,
         pierce: 0, last_hit_id: -1, explode_rad: 0.0, launch_vz: 0.0, knock_speed: 140.0,
     }
 }
@@ -253,6 +271,14 @@ pub struct Particle {
     pub color: u32
     pub ttl: f32
     pub max_ttl: f32
+}
+
+pub struct PickupNotice {
+    pub label: str
+    pub count: i32
+    pub icon: i32
+    pub color: u32
+    pub expires: f32
 }
 
 pub struct FloatingText {
@@ -346,6 +372,7 @@ pub struct GameState {
     pub selected_spell: i32     // 0=Void Fan, 1=Blood Lance, 2=Ashen Pyre, 3=Sanctuary Smite
     pub wheel_open: bool
     pub wheel_hold_time: f32
+    pub pickups: Vec<PickupNotice>
     pub texts: Vec<FloatingText>
     pub drops: Vec<LootDrop>
     pub inv: Inventory
@@ -423,6 +450,10 @@ pub struct GameState {
     pub return_to_title: bool
     pub quit_requested: bool
     pub show_controls_help: bool
+    pub room_x: f32
+    pub room_y: f32
+    pub room_face: i32
+    pub room_walking: bool
     pub town_station: i32
     pub town_cursor: i32
     pub town_msg: str
@@ -508,10 +539,14 @@ pub fn rand_range(mut gs: GameState, lo: i32, hi: i32) -> i32 {
 
 pub fn sqrt_f32(x: f32) -> f32 {
     if x <= 0.0 { return 0.0 }
-    let g = x * 0.5 + 0.5
+    // Choose a near-square seed for world distances and a unit seed
+    // for the stick. Starting at x/2 exaggerated long patrol distances.
+    let g: f32 = if x >= 1048576.0 { 4096.0 } else if x >= 4096.0 { 256.0 } else if x >= 16.0 { 16.0 } else if x < 0.01 { 0.02 } else { 1.0 }
     let i: i32 = 0
-    while i < 8 {
+    while i < 12 {
+        let prev = g
         g = 0.5 * (g + x / g)
+        if g == prev { break }
         i = i + 1
     }
     g
@@ -629,4 +664,10 @@ pub fn atan2_approx(y: f32, x: f32) -> f32 {
     if x < 0.0 { r = pi - r }
     if y < 0.0 { r = -r }
     r
+}
+
+test "movement and sensing share accurate stick and world distances" {
+    assert sqrt_f32(0.0625) == 0.25
+    assert sqrt_f32(250000.0) == 500.0
+    assert sqrt_f32(9000000.0) == 3000.0
 }

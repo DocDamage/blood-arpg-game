@@ -141,92 +141,15 @@ pub fn draw_cast_shadow(
 }
 
 pub fn should_fade_prop(ch: u8, prop_wx: f32, prop_wy: f32, ts: f32, hero_x: f32, hero_y: f32) -> bool {
-    let is_tall = ch == 69u8 || ch == 70u8 || ch == 80u8 || ch == 81u8 || ch == 89u8 || ch == 90u8 || ch == 74u8
+    let is_tall = ch == 66u8 || ch == 75u8 || ch == 79u8 || ch == 87u8 || ch == 69u8 || ch == 70u8 || ch == 80u8 || ch == 81u8 || ch == 89u8 || ch == 90u8 || ch == 74u8
     if !is_tall { return false }
     let pcx = prop_wx + ts * 0.5
     let dx = hero_x - pcx
     if dx < 0.0 { dx = -dx }
-    dx < ts * 0.95 && hero_y < prop_wy + ts && hero_y > prop_wy - ts * 0.85
-}
-
-pub fn draw_tile_foliage_and_details(
-    m: ashen_veil.world.ZoneMap,
-    tx: i32, ty: i32,
-    wx: f32, wy: f32, ts: f32,
-    cam_x: f32, cam_y: f32,
-    clock: f32, zone: i32,
-    reduced_motion: bool
-) needs { ashen_veil.rl.Rl } {
-    let ch = m.tile_at(tx, ty)
-    let sx = wx - cam_x
-    let sy = wy - cam_y
-    let h = ((tx * 73 + ty * 151) % 19 + 19) % 19
-    let sway: f32 = if reduced_motion { 0.0 } else { ashen_veil.types.sin_approx(clock * 2.6 + tx.to_f32() * 0.7 + ty.to_f32() * 0.4) * 2.4 }
-
-    // Animated water ripples inside Wells ('W' = 87)
-    if ch == 87u8 {
-        let r_t = (clock * 1.4 + tx.to_f32() * 0.3)
-        let frac = r_t - r_t.to_i32().to_f32()
-        ashen_veil.rl.Rl.draw_circle_lines(sx + ts * 0.5, sy + ts * 0.48, 3.0 + frac * 10.0, 0x99EEFF88u32)
-        return
-    }
-
-    if ch == 46u8 {
-        // Open grass/earth tile: swaying blades, wildflowers, leaves & organic path border overhang!
-        let grass_col: u32 = if zone == 8 || zone == 9 { 0xA8D4EEBBu32 }
-            else if zone == 6 || zone == 15 || zone == 16 || zone == 17 { 0x7A4434AAu32 }
-            else if zone == 3 || zone == 13 { 0x6A3A48AAu32 }
-            else if zone == 14 { 0x7E9C66BBu32 }
-            else { 0x4E7E38C4u32 }
-        let tip_col: u32 = if zone == 8 || zone == 9 { 0xDCEEFFCCu32 }
-            else if zone == 6 || zone == 17 { 0xAA6633AAu32 }
-            else if zone == 14 { 0xFF99CCBBu32 }
-            else { 0x7EB44EC8u32 }
-
-        if h == 0 || h == 4 || h == 8 || h == 12 || h == 16 {
-            let bx = sx + 10.0 + (h * 7 % 26).to_f32()
-            let by = sy + 14.0 + (h * 11 % 22).to_f32()
-            ashen_veil.rl.Rl.draw_line(bx, by, bx - 3.0 + sway, by - 7.0, 1.5, grass_col)
-            ashen_veil.rl.Rl.draw_line(bx + 3.0, by, bx + 2.0 + sway * 1.1, by - 9.0, 1.6, tip_col)
-            ashen_veil.rl.Rl.draw_line(bx + 6.0, by, bx + 8.0 + sway * 0.9, by - 6.0, 1.4, grass_col)
-        }
-        if h == 2 || h == 11 {
-            // Tiny wildflower / fallen petal cluster
-            let fx = sx + 14.0 + (h * 5 % 20).to_f32()
-            let fy = sy + 16.0 + (h * 9 % 20).to_f32()
-            let fcol: u32 = if zone == 14 { 0xFFAACCFFu32 }
-                else if zone == 8 || zone == 9 { 0xDDEEFFDDu32 }
-                else if zone == 6 || zone == 17 { 0xFF8833BBu32 }
-                else if h == 2 { 0xFFE899DDu32 }
-                else { 0xC896FFCCu32 }
-            ashen_veil.rl.Rl.draw_circle(fx, fy, 2.2, fcol)
-            ashen_veil.rl.Rl.draw_circle(fx + 5.0, fy + 3.0, 1.6, fcol)
-        } else if h == 5 || h == 15 {
-            // Scattered pebbles / fallen leaves
-            ashen_veil.rl.Rl.draw_ellipse(sx + 20.0 + (h % 9).to_f32(), sy + 28.0, 3.0, 1.8, 0x3A2E24AAu32)
-        }
-
-        // Natural overhanging grass tufts along cobble/path transitions!
-        if ashen_veil.world.is_path_tile(m.tile_at(tx + 1, ty)) {
-            ashen_veil.rl.Rl.draw_line(sx + ts - 2.0, sy + 12.0, sx + ts + 4.0 + sway * 0.4, sy + 8.0, 1.6, tip_col)
-            ashen_veil.rl.Rl.draw_line(sx + ts - 2.0, sy + 32.0, sx + ts + 3.0 + sway * 0.4, sy + 28.0, 1.6, grass_col)
-        }
-        if ashen_veil.world.is_path_tile(m.tile_at(tx - 1, ty)) {
-            ashen_veil.rl.Rl.draw_line(sx + 2.0, sy + 16.0, sx - 4.0 + sway * 0.4, sy + 12.0, 1.6, tip_col)
-            ashen_veil.rl.Rl.draw_line(sx + 2.0, sy + 36.0, sx - 3.0 + sway * 0.4, sy + 32.0, 1.6, grass_col)
-        }
-        if ashen_veil.world.is_path_tile(m.tile_at(tx, ty + 1)) {
-            ashen_veil.rl.Rl.draw_line(sx + 14.0, sy + ts - 2.0, sx + 12.0 + sway * 0.5, sy + ts + 4.0, 1.6, tip_col)
-            ashen_veil.rl.Rl.draw_line(sx + 34.0, sy + ts - 2.0, sx + 36.0 + sway * 0.5, sy + ts + 3.0, 1.6, grass_col)
-        }
-    } else if ch == 44u8 {
-        // Cobble path: subtle moss flecks & mortar pebbles to break up flat repetition
-        if h == 3 || h == 9 {
-            ashen_veil.rl.Rl.draw_ellipse(sx + 12.0 + (h * 3 % 22).to_f32(), sy + 18.0 + (h * 2 % 18).to_f32(), 3.2, 1.8, 0x3C5A2C88u32)
-        } else if h == 7 || h == 14 {
-            ashen_veil.rl.Rl.draw_circle(sx + 26.0, sy + 30.0, 1.5, 0x7A728488u32)
-        }
-    }
+    let tree = ch == 69u8 || ch == 70u8
+    let reach = if tree { 1.6 } else { 1.0 }
+    let width = if tree { 1.35 } else if ch == 66u8 { 0.58 } else { 0.95 }
+    dx < ts * width && hero_y < prop_wy + ts && hero_y > prop_wy - ts * reach
 }
 
 pub fn draw_weather_and_atmosphere(

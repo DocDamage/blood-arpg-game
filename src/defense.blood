@@ -1,0 +1,69 @@
+namespace ashen_veil.defense
+
+// 1: catch the blow on guard. 2: turn a bolt. 3: parry a committed strike.
+pub fn requirement(kind: i32, boss: bool, phase: i32) -> i32 {
+    if boss { phase }
+    else if kind == 1 || kind == 5 || kind == 8 || kind == 10 || kind == 13 || kind == 14 { 2 }
+    else if kind == 9 || kind == 11 || kind == 15 { 3 }
+    else { 1 }
+}
+
+pub fn hint(code: i32) -> str {
+    if code == 1 { "Block the strike" }
+    else if code == 2 { "Parry the bolt" }
+    else if code == 3 { "Parry the strike" }
+    else { "" }
+}
+
+pub fn threshold(hp: i32, boss: bool, phase: i32) -> i32 {
+    if !boss { hp*2/5 }
+    else if phase == 1 { hp*5/6 }
+    else if phase == 2 { hp/2 }
+    else { hp/6 }
+}
+
+pub fn protect(mut gs: ashen_veil.types.GameState,i: u64) {
+    let phase = gs.enemies[i].challenge_phase
+    let boss = gs.enemies[i].is_boss
+    if phase == 0 || phase != gs.enemies[i].boss_phase { return }
+    let limit = threshold(gs.enemies[i].max_hp,boss,phase)
+    if gs.enemies[i].hp > limit { return }
+    gs.enemies[i].hp = limit
+    if gs.enemies[i].challenge != 0 { return }
+    gs.enemies[i].challenge = requirement(gs.enemies[i].kind,boss,phase)
+    gs.enemies[i].telegraph = 0.0
+    gs.enemies[i].telegraph_kind = 0
+    gs.enemies[i].atk_cd = 0.45
+    gs.enemies[i].stagger_timer = 0.0
+    gs.enemies[i].opening = 0.0
+    gs.enemies[i].brace = 0.0
+    gs.enemies[i].vx = 0.0
+    gs.enemies[i].vy = 0.0
+    gs.enemies[i].ai_state = 3
+}
+
+pub fn answer(mut gs: ashen_veil.types.GameState,i: u64,code: i32) needs { ashen_veil.rl.Rl } {
+    if i >= gs.enemies.len() || !gs.enemies[i].alive || gs.enemies[i].challenge != code || code == 0 { return }
+    gs.enemies[i].challenge_phase = if gs.enemies[i].is_boss && gs.enemies[i].boss_phase < 3 { gs.enemies[i].boss_phase+1 } else { 0 }
+    gs.enemies[i].challenge = 0
+    gs.enemies[i].resolve_time = 0.0
+    gs.enemies[i].step_time = 0.0
+    gs.enemies[i].opening = if gs.enemies[i].is_boss { 1.05 } else { 1.6 }
+    gs.enemies[i].stagger_timer = 1.15
+    gs.enemies[i].atk_cd = 1.8
+    gs.enemies[i].telegraph = 0.0
+    gs.enemies[i].telegraph_kind = 0
+    gs.enemies[i].poise = gs.enemies[i].max_poise
+    ashen_veil.combat.spawn_vfx(mut gs,gs.enemies[i].x,gs.enemies[i].y-18.0,2,0.4,0.7,0xFFDC8AFFu32)
+    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+}
+
+test "boss checks land inside distinct phases and vary by role" {
+    assert threshold(600,true,1) == 500
+    assert threshold(600,true,2) == 300
+    assert threshold(600,true,3) == 100
+    assert requirement(8,false,1) == 2
+    assert requirement(4,false,1) == 1
+    assert requirement(9,false,1) == 3
+    assert requirement(3,true,3) == 3
+}

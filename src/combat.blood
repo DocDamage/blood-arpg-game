@@ -1,7 +1,9 @@
 namespace ashen_veil.combat
 
 pub fn spawn_vfx(mut gs: ashen_veil.types.GameState, x: f32, y: f32, kind: i32, duration: f32, scale: f32, tint: u32) {
-    gs.vfx.push(ashen_veil.types.VfxInstance { x, y, kind, time: 0.0, duration, scale, tint })
+    let active = gs.active_hero.to_u64()
+    let direction = if active < gs.heroes.len() { gs.heroes[active].aim_dir } else { 0 }
+    gs.vfx.push(ashen_veil.types.VfxInstance { x, y, kind, direction, time: 0.0, duration, scale, tint })
 }
 
 pub fn spawn_particles(mut gs: ashen_veil.types.GameState, x: f32, y: f32, count: i32, color: u32, speed: f32) {
@@ -23,8 +25,21 @@ pub fn spawn_particles(mut gs: ashen_veil.types.GameState, x: f32, y: f32, count
 
 pub fn add_text(mut gs: ashen_veil.types.GameState, x: f32, y: f32, text: str, color: u32) {
     if !gs.cfg.show_dmg_nums && text.starts_with("-") { return }
+    // All labels rise at the same speed. Assign a free row only on spawn.
+    let row = y
+    let i: u64 = 0
+    while ashen_veil.action_hud.is_damage(text) && i < gs.texts.len() {
+        if !ashen_veil.action_hud.is_damage(gs.texts[i].text) { i = i + 1; continue }
+        let dx = x - gs.texts[i].x
+        let dy = row - gs.texts[i].y
+        let span = (text.len() + gs.texts[i].text.len()).to_f32() * 4.5 + 8.0
+        if dx > -span && dx < span && dy > -18.0 && dy < 18.0 {
+            row = gs.texts[i].y - 19.0
+            i = 0
+        } else { i = i + 1 }
+    }
     gs.texts.push(ashen_veil.types.FloatingText {
-        x, y, text: text.clone(), color, ttl: 0.95,
+        x, y: row, text: text.clone(), color, ttl: 0.95,
     })
 }
 
@@ -328,6 +343,10 @@ pub fn damage_enemy_ext(
     rumble: f32
 ) needs { ashen_veil.rl.Rl } {
     if ei >= gs.enemies.len() || !gs.enemies[ei].alive { return }
+    if gs.enemies[ei].move_left > 0.0 && ashen_veil.tactics.evasive(ashen_veil.tactics.maneuver(gs.enemies[ei].tex_id),1.0-gs.enemies[ei].move_left) { return }
+    if gs.enemies[ei].challenge != 0 { return }
+    let warden = gs.zone == 1 && gs.enemies[ei].id == 99 && gs.enemies[ei].is_boss
+    if warden && gs.enemies[ei].telegraph > 0.0 && (gs.enemies[ei].telegraph_kind == 2 || gs.enemies[ei].telegraph_kind == 5) { return }
     // Staggered enemies take 1.5x Riposte damage; Ash Burned enemies take +20% (+40% Plaguebreaker)
     // Bestiary Mastery (15+ kills of this enemy kind) grants +5% damage!
     let act = gs.active_hero.to_u64()
@@ -369,18 +388,24 @@ pub fn damage_enemy_ext(
     if ashen_veil.builds.mastery_poise_bonus_pct(m_rank) > 0 { eff_poise = (eff_poise * 115) / 100 }
     ashen_veil.builds.add_weapon_mastery_xp(mut gs, cur_wt, if gs.enemies[ei].is_boss { 12 } else { 5 })
     if gs.enemies[ei].is_boss {
+        if warden {
+            let pct = ashen_veil.cloister.ward_pct(gs.realm_mech_state == 1,gs.realm_mech_timer,gs.enemies[ei].stagger_timer)
+            if gs.enemies[ei].opening > 0.0 && pct < 65 { pct = 65 }
+            actual = actual * pct / 100
+            eff_poise = eff_poise * pct / 100
+        }
         actual = ashen_veil.combat_ai.apply_boss_part_damage(mut gs, ei, actual, eff_poise, proc)
     }
     if actual < 1 { actual = 1 }
 
     gs.enemies[ei].hp = gs.enemies[ei].hp - actual
     gs.enemies[ei].hurt_timer = 0.18
-    gs.enemies[ei].poise = gs.enemies[ei].poise - eff_poise
+    if gs.enemies[ei].stagger_timer <= 0.0 && gs.enemies[ei].resolve_time <= 0.0 { gs.enemies[ei].poise = gs.enemies[ei].poise - eff_poise }
     ashen_veil.combat_ai.emit_noise(mut gs, gs.enemies[ei].x, gs.enemies[ei].y, 210.0)
 
     // Directional knockback impulse — negative knock_speed PULLS enemies toward active hero!
     // (Bosses only take 25% push/pull while staggered)
-    if knock_speed > 0.0 {
+    if knock_speed > 0.0 && gs.enemies[ei].resolve_time <= 0.0 {
         if !gs.enemies[ei].is_boss {
             gs.enemies[ei].vx = knock_x * knock_speed
             gs.enemies[ei].vy = knock_y * knock_speed
@@ -400,7 +425,7 @@ pub fn damage_enemy_ext(
             gs.enemies[ei].vx = (to_hx / dist_h) * pull_spd
             gs.enemies[ei].vy = (to_hy / dist_h) * pull_spd
         }
-        if knock_speed < -250.0 && gs.enemies[ei].telegraph > 0.0 {
+        if knock_speed < -250.0 && gs.enemies[ei].resolve_time <= 0.0 && !gs.enemies[ei].is_boss && gs.enemies[ei].telegraph > 0.0 {
             gs.enemies[ei].telegraph = 0.0
             add_text(mut gs, gs.enemies[ei].x, gs.enemies[ei].y - 50.0, "SNARED!", 0x66EEFFFFu32)
         }
@@ -410,7 +435,7 @@ pub fn damage_enemy_ext(
     let ey = gs.enemies[ei].y
 
     // Launchers, Aerial Juggles & Ground Slams
-    if launch_vz > 0.0 && (!gs.enemies[ei].is_boss || gs.enemies[ei].stagger_timer > 0.0) {
+    if launch_vz > 0.0 && gs.enemies[ei].resolve_time <= 0.0 && (!gs.enemies[ei].is_boss || gs.enemies[ei].stagger_timer > 0.0) {
         if gs.enemies[ei].z > 8.0 {
             // Aerial juggle hit keeps target aloft (up to 3 juggle hits)
             gs.enemies[ei].air_hits = gs.enemies[ei].air_hits + 1
@@ -455,11 +480,13 @@ pub fn damage_enemy_ext(
     trigger_impact_feedback(mut gs, hit_stop, 0.10, shake_mag, rumble * 0.85, rumble * 0.65, 0.08 + rumble * 0.08)
 
     // Poise Break!
-    if gs.enemies[ei].poise <= 0 && gs.enemies[ei].stagger_timer <= 0.0 {
+    if gs.enemies[ei].poise <= 0 && gs.enemies[ei].stagger_timer <= 0.0 && gs.enemies[ei].resolve_time <= 0.0 {
         gs.enemies[ei].poise = gs.enemies[ei].max_poise
-        gs.enemies[ei].stagger_timer = 2.4
+        gs.enemies[ei].stagger_timer = if gs.enemies[ei].is_boss { 0.78 } else { 1.05 }
+        gs.enemies[ei].brace = 0.0
+        gs.enemies[ei].pressure = 0.0
         gs.enemies[ei].telegraph = 0.0
-        gs.hit_stop = 0.06
+        if gs.hit_stop < 0.06 { gs.hit_stop = 0.06 }
         add_text(mut gs, ex, ey - 42.0, "POISE BROKEN!", 0xFFE066FFu32)
         spawn_particles(mut gs, ex, ey, 16, 0xFFE066FFu32, 120.0)
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
@@ -480,10 +507,10 @@ pub fn damage_enemy_ext(
         gs.enemies[ei].bleed_buildup = gs.enemies[ei].bleed_buildup + b_add
         if gs.enemies[ei].bleed_buildup >= 100 {
             gs.enemies[ei].bleed_buildup = 0
-            let base_burst = gs.enemies[ei].max_hp / 5
+            let base_burst = gs.enemies[ei].max_hp / (if gs.enemies[ei].is_boss { 150 } else { 12 })
             let burst = if gs.heroes[act].class_id == 2 && gs.heroes[act].promo_branch == 1 { (base_burst * 135) / 100 } else { base_burst }
             gs.enemies[ei].hp = gs.enemies[ei].hp - burst
-            gs.hit_stop = 0.05
+            if gs.hit_stop < 0.05 { gs.hit_stop = 0.05 }
             add_text(mut gs, ex, ey - 46.0, "HEMORRHAGE -$burst!", 0xEE1133FFu32)
             spawn_particles(mut gs, ex, ey, 20, 0xCC1122FFu32, 140.0)
         }
@@ -498,7 +525,7 @@ pub fn damage_enemy_ext(
             gs.enemies[ei].burn_timer = 0.0
             let sh = ((28 + gs.heroes[act].total_mag()) * comb_mult) / 100
             gs.enemies[ei].hp = gs.enemies[ei].hp - sh
-            gs.hit_stop = 0.06
+            if gs.hit_stop < 0.06 { gs.hit_stop = 0.06 }
             let label = if is_combined { "COMBINED SHATTER -$sh!" } else { "SHATTER -$sh!" }
             add_text(mut gs, ex, ey - 50.0, label, 0xFFAAFFFFu32)
             spawn_vfx(mut gs, ex, ey, 2, 0.35, 0.45, 0xDD88FFFFu32)
@@ -513,7 +540,7 @@ pub fn damage_enemy_ext(
                 gs.enemies[ei].vz = 290.0
                 if gs.enemies[ei].z < 4.0 { gs.enemies[ei].z = 4.0 }
             }
-            gs.hit_stop = 0.06
+            if gs.hit_stop < 0.06 { gs.hit_stop = 0.06 }
             let label = if is_combined { "COMBINED ABYSSAL -$ab!" } else { "ABYSSAL HEMORRHAGE -$ab!" }
             add_text(mut gs, ex, ey - 52.0, label, 0xCC44AAFFu32)
             spawn_vfx(mut gs, ex, ey, 2, 0.38, 0.48, 0xCC3388FFu32)
@@ -529,7 +556,7 @@ pub fn damage_enemy_ext(
             gs.enemies[ei].bleed_buildup = 0
             let rup = ((34 + gs.heroes[act].total_mag()) * comb_mult) / 100
             gs.enemies[ei].hp = gs.enemies[ei].hp - rup
-            gs.hit_stop = 0.06
+            if gs.hit_stop < 0.06 { gs.hit_stop = 0.06 }
             let label = if is_combined { "COMBINED RUPTURE -$rup!" } else { "CRIMSON RUPTURE -$rup!" }
             add_text(mut gs, ex, ey - 50.0, label, 0xFF3355FFu32)
             spawn_vfx(mut gs, ex, ey, 4, 0.38, 0.48, 0xFF4466FFu32)
@@ -557,7 +584,7 @@ pub fn damage_enemy_ext(
             gs.enemies[ei].slow_timer = 0.0
             gs.enemies[ei].poise = 0
             gs.enemies[ei].stagger_timer = 3.0
-            gs.hit_stop = 0.07
+            if gs.hit_stop < 0.07 { gs.hit_stop = 0.07 }
             let label = if is_combined { "COMBINED ECLIPSE!" } else { "ECLIPSE! POISE SHATTERED!" }
             add_text(mut gs, ex, ey - 52.0, label, 0xFFEE66FFu32)
             spawn_vfx(mut gs, ex, ey, 1, 0.40, 0.50, 0xFFEE66FFu32)
@@ -568,7 +595,7 @@ pub fn damage_enemy_ext(
             let at = ((32 + gs.heroes[act].total_mag()) * comb_mult) / 100
             gs.enemies[ei].hp = gs.enemies[ei].hp - at
             gs.enemies[ei].stagger_timer = 1.5
-            gs.hit_stop = 0.065
+            if gs.hit_stop < 0.065 { gs.hit_stop = 0.065 }
             let label = if is_combined { "COMBINED TEMPEST -$at!" } else { "ASH TEMPEST -$at!" }
             add_text(mut gs, ex, ey - 52.0, label, 0xFFCC44FFu32)
             spawn_vfx(mut gs, ex, ey, 3, 0.42, 0.54, 0xFFCC44FFu32)
@@ -592,6 +619,11 @@ pub fn damage_enemy_ext(
         ashen_veil.combat_dual.add_bond_xp(mut gs, 15)
     }
     gs.enemies[ei].last_hit_hero = cur_hero
+    ashen_veil.defense.protect(mut gs,ei)
+    if gs.enemies[ei].is_boss {
+        let floor_hp = phase_floor(gs.enemies[ei].max_hp,gs.enemies[ei].boss_phase)
+        if gs.enemies[ei].hp < floor_hp { gs.enemies[ei].hp = floor_hp }
+    }
 
     if gs.enemies[ei].hp <= 0 {
         gs.enemies[ei].hp = 0
@@ -612,8 +644,15 @@ pub fn damage_enemy_ext(
         let shard_drop = (if was_boss { 25 } else { 4 }) * ashen_veil.endgame.mutator_shard_mult(gs.veil_mutator)
         gs.drops.push(ashen_veil.types.LootDrop { x: ex - 14.0, y: ey + 6.0, kind: 3, amount: shard_drop, bob: 0.6 })
         let roll = ashen_veil.types.rand_range(mut gs, 0, 100)
-        if roll < 42 || was_boss {
-            let gear_drop = ashen_veil.types.LootDrop { x: ex + 18.0, y: ey + 8.0, kind: 4, amount: if was_boss { 1 } else { 0 }, bob: 1.5 }
+        let captain = gs.zone == 1 && ashen_veil.cloister.captain(kind)
+        if captain {
+            let fallen = gs.enemies[ei].name.clone()
+            gs.banner_text = "$fallen defeated"
+            gs.banner_timer = 2.4
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_levelup())
+        }
+        if roll < 42 || was_boss || captain {
+            let gear_drop = ashen_veil.types.LootDrop { x: ex + 18.0, y: ey + 8.0, kind: 4, amount: if gs.zone == 1 { 100 + kind } else if was_boss || captain { 1 } else { 0 }, bob: 1.5 }
             gs.drops.push(gear_drop)
         } else if roll < 70 {
             let pot_kind = if roll < 56 { 1 } else { 2 }
@@ -695,6 +734,15 @@ pub fn damage_hero(mut gs: ashen_veil.types.GameState, hi: u64, raw_dmg: i32, at
     if gs.heroes[hi].invuln_timer > 0.0 { return }
     if gs.heroes[hi].hp <= 0 { return }
 
+    if hi == gs.active_hero.to_u64() && attacker_idx >= 0 && attacker_idx.to_u64() < gs.enemies.len() {
+        let i = attacker_idx.to_u64()
+        let timed = gs.heroes[hi].parry_timer > 0.0
+        if gs.enemies[i].challenge == 1 && (timed || gs.heroes[hi].guarding) {
+            ashen_veil.defense.answer(mut gs,i,1)
+        } else if timed && gs.enemies[i].challenge == 3 {
+            ashen_veil.defense.answer(mut gs,i,3)
+        }
+    }
     // Perfect Parry check!
     if gs.heroes[hi].parry_timer > 0.0 {
         gs.heroes[hi].parry_timer = 0.0
@@ -720,7 +768,7 @@ pub fn damage_hero(mut gs: ashen_veil.types.GameState, hi: u64, raw_dmg: i32, at
         emit_sound_cue(mut gs, "[PARRY CLANG!]")
         if attacker_idx >= 0 && attacker_idx.to_u64() < gs.enemies.len() {
             let ai = attacker_idx.to_u64()
-            gs.enemies[ai].stagger_timer = 2.6
+            gs.enemies[ai].stagger_timer = if gs.enemies[ai].is_boss { 0.68 } else { 2.6 }
             gs.enemies[ai].telegraph = 0.0
             add_text(mut gs, gs.enemies[ai].x, gs.enemies[ai].y - 34.0, "STAGGERED!", 0xFFE066FFu32)
         }
@@ -732,6 +780,8 @@ pub fn damage_hero(mut gs: ashen_veil.types.GameState, hi: u64, raw_dmg: i32, at
     if gs.zone == 5 && gs.realm_mech_state == 1 { scaled = (scaled * 75) / 100 }
     let def = gs.heroes[hi].total_def()
     let dmg = scaled - (def / 2)
+    // Armor helps, but a clean hit remains dangerous even in late-game gear.
+    if dmg < scaled/2 { dmg = scaled/2 }
     // Holding Guard cuts damage by 65% (+15% Ironbound Gargoyle, +10% Vanguard subjob, +10% Pale Sentinel!)
     if gs.heroes[hi].guarding {
         let guard_pct: i32 = 35
@@ -840,7 +890,7 @@ fn make_test_hero(id: i32, race: i32, class_id: i32, subjob: i32, promo: i32) ->
         bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
         active_proc: 0, set_bonus_desc: "",
         loadout: ashen_veil.gear.empty_loadout(),
-        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        recovery: 0.0, combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
         dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 0.0, dodge_buff_timer: 0.0,
         guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
         bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,
@@ -864,7 +914,7 @@ fn make_test_enemy(id: i32, hp: i32, poise: i32) -> ashen_veil.types.Enemy {
         atk_cd: 0.0, telegraph: 0.5, telegraph_kind: 0, lunge_dx: 0.0, lunge_dy: 0.0,
         hurt_timer: 0.0, death_timer: 0.0, alive: true, is_boss: false,
         tint: 0xFFFFFFFFu32, attack_proc: 0, z: 0.0, vz: 0.0, air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0, suspend_timer: 0.0, last_hit_hero: -1,
-        ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+        ai_state: 3, patrol_leg: 0, patrol_wait: 0.0, resolve_time: 0.0, move_left: 0.0, move_cd: 0.0, move_x: 0.0, move_y: 0.0, step_time: 0.0, step_side: 0.0, attack_step: 0, release_time: 0.0, release_pose: 0, release_dir: 0, challenge: 0, challenge_phase: 0, pressure: 0.0, brace: 0.0, opening: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
         faction: 0, mutation: 0, heal_cd: 0.0,
         boss_phase: 1, boss_armor: 0, boss_max_armor: 0, boss_limb_hp: 0, boss_max_limb_hp: 0, boss_weakness: 0,
         tex_id: 0, frame_size: 64, ecs_id: 0u64,
@@ -892,7 +942,7 @@ fn make_test_gs() -> ashen_veil.types.GameState {
             hurt_timer: 0.0, strike_back: false, atk_cd: 0.0, telegraph: 0.0,
         },
         selected_spell: 0, wheel_open: false, wheel_hold_time: 0.0,
-        texts: Vec.new(), drops: Vec.new(),
+        pickups: Vec.new(), texts: Vec.new(), drops: Vec.new(),
         inv: ashen_veil.types.Inventory {
             gold: 0, ash_shards: 0, hp_potions: 2, mp_potions: 2, ash_bombs: 1, elixirs: 1,
             bag: Vec.new(), next_item_id: 1,
@@ -925,7 +975,7 @@ fn make_test_gs() -> ashen_veil.types.GameState {
         faction: 0, forge_tier: 1, apothecary_tier: 1, ng_plus: 0, jukebox_track: -1,
         ng_plus_requested: false, return_to_title: false, quit_requested: false,
         show_controls_help: false,
-        town_station: -1, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
+        town_station: -1, room_x: 0.0, room_y: 144.0, room_face: 4, room_walking: false, town_cursor: 0, town_msg: "", herb_stock: 3, herb_timer: 0.0,
         church_blessing: 0, research_tier: 0, familiar_species: 0, familiar_rank: 1,
         bounty_claimed: Vec.filled<bool>(4, false), npc_affinity: Vec.filled<i32>(6, 10),
         fish_caught: 0, house_rested: false,
@@ -1215,3 +1265,176 @@ test "gear loot rolls include all 10 weapon variants" {
         k = k + 1
     }
 }
+
+fn phase_floor(hp: i32, phase: i32) -> i32 {
+    if phase == 1 { hp*2/3 } else if phase == 2 { hp/3 } else { 0 }
+}
+
+test "boss burst damage cannot skip a phase" {
+    assert ashen_veil.combat_ai.boss_phase_for_hp(phase_floor(4100,1),4100) == 2
+    assert ashen_veil.combat_ai.boss_phase_for_hp(phase_floor(4100,2),4100) == 3
+    assert phase_floor(4100,3) == 0
+}
+
+test "a frontal light chain provokes a counter and a timed break interrupts it" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        gs.enemies[0].telegraph = 0.0
+        assert ashen_veil.combat_heroes.defend_contact(mut gs,0u64,0.0,-40.0,40.0,0) == 100
+        assert ashen_veil.combat_heroes.defend_contact(mut gs,0u64,0.0,-40.0,40.0,1) == 100
+        assert gs.enemies[0].brace > 0.0
+        assert ashen_veil.combat_heroes.defend_contact(mut gs,0u64,0.0,-40.0,40.0,2) == 0
+        assert gs.enemies[0].telegraph_kind == 3 && gs.enemies[0].telegraph > 0.0
+        assert ashen_veil.combat_heroes.defend_contact(mut gs,0u64,0.0,-40.0,40.0,11) == 125
+        assert gs.enemies[0].opening > 0.0 && gs.enemies[0].telegraph == 0.0
+    }
+}
+
+test "pressure cannot bypass defense, holding guard cannot replace a parry" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        gs.enemies[0].challenge_phase = 1
+        gs.enemies[0].hp = -10
+        ashen_veil.defense.protect(mut gs,0u64)
+        assert gs.enemies[0].challenge == 1
+        damage_enemy(mut gs,0u64,500,0.0,0.0,60,1)
+        assert gs.enemies[0].hp == 32 && gs.enemies[0].alive
+        gs.heroes[0].guarding = true
+        damage_hero(mut gs,0u64,15,0,0)
+        assert gs.enemies[0].challenge == 0
+        let other = make_test_gs()
+        other.enemies[0].challenge = 3
+        other.heroes[0].guarding = true
+        damage_hero(mut other,0u64,15,0,0)
+        assert other.enemies[0].challenge == 3
+        other.heroes[0].invuln_timer = 0.0
+        other.heroes[0].parry_timer = 0.1
+        damage_hero(mut other,0u64,15,0,0)
+        assert other.enemies[0].challenge == 0 && other.enemies[0].stagger_timer > 0.0
+    }
+}
+
+test "timed projectile parry returns the bolt to its caster" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        let tiles = Vec.filled<u8>(100,44u8)
+        let m = ashen_veil.world.ZoneMap { zone_id: 1, name: "Range", width: 10, height: 10, tiles, chest_opened: false }
+        gs.heroes[0].x = 100.0
+        gs.heroes[0].y = 100.0
+        gs.heroes[0].parry_timer = 0.16
+        gs.enemies[0].x = 180.0
+        gs.enemies[0].challenge = 2
+        let bolt = ashen_veil.types.make_projectile(121.0,100.0,-200.0,0.0,9,10.0,false,0,0xFFFFFFFFu32,1.8)
+        bolt.source = 0
+        gs.projectiles.push(move bolt)
+        ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs,mut m,0.02)
+        assert gs.enemies[0].challenge == 0
+        assert gs.projectiles.len() == 1u64
+        assert gs.projectiles[0].from_player && gs.projectiles[0].vx > 0.0
+        ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs,mut m,0.1)
+        assert gs.enemies[0].hp < 80
+    }
+}
+
+test "stacked stagger and suspension cannot restart a boss break" {
+    let gs = make_test_gs()
+    gs.enemies[0].is_boss = true
+    gs.enemies[0].stagger_timer = 3.0
+    ashen_veil.tactics.recover(mut gs,0u64,0.02)
+    assert gs.enemies[0].stagger_timer <= 0.66
+    let n: i32 = 0
+    while n < 60 {
+        gs.enemies[0].stagger_timer = 3.0
+        gs.enemies[0].suspend_timer = 2.0
+        ashen_veil.tactics.recover(mut gs,0u64,0.02)
+        n = n+1
+    }
+    assert gs.enemies[0].stagger_timer == 0.0
+    assert gs.enemies[0].suspend_timer == 0.0
+    assert gs.enemies[0].resolve_time > 0.0 && gs.enemies[0].step_time > 0.0
+    while n < 300 {
+        ashen_veil.tactics.recover(mut gs,0u64,0.019)
+        n = n+1
+    }
+    assert gs.enemies[0].resolve_time == 0.0
+    gs.enemies[0].stagger_timer = 0.35
+    ashen_veil.tactics.recover(mut gs,0u64,0.02)
+    assert gs.enemies[0].stagger_timer > 0.0
+}
+
+test "canceling a finisher into defense does not refresh offense" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        ashen_veil.combat_skills.start_weapon_attack(mut gs,0u64,2)
+        gs.heroes[0].attack_timer = 0.0
+        ashen_veil.combat_skills.start_weapon_attack(mut gs,0u64,0)
+        assert gs.heroes[0].attack_timer == 0.0
+        gs.heroes[0].recovery = 0.0
+        ashen_veil.combat_skills.start_weapon_attack(mut gs,0u64,0)
+        assert gs.heroes[0].attack_timer > 0.0
+    }
+}
+
+test "all signature attacks reach their authored strike and projectile counts" {
+    provide { ashen_veil.rl.Rl } {
+        let gs = make_test_gs()
+        let tiles = Vec.filled<u8>(400,44u8)
+        let m = ashen_veil.world.ZoneMap { zone_id: 1, name: "Range", width: 20, height: 20, tiles, chest_opened: false }
+        gs.heroes[0].x = 100.0
+        gs.heroes[0].y = 100.0
+        gs.enemies[0].is_boss = true
+        gs.enemies[0].x = 480.0
+        gs.enemies[0].y = 480.0
+        gs.enemies[0].lunge_dx = 1.0
+        gs.enemies[0].lunge_dy = 0.0
+        let ids = Vec.new<i32>()
+        let shots = Vec.new<i32>()
+        let strikes = Vec.new<i32>()
+        ids.push(1071); shots.push(1); strikes.push(1)
+        ids.push(1241); shots.push(0); strikes.push(3)
+        ids.push(1075); shots.push(6); strikes.push(0)
+        ids.push(1166); shots.push(0); strikes.push(3)
+        ids.push(1134); shots.push(3); strikes.push(0)
+        ids.push(1084); shots.push(9); strikes.push(0)
+        ids.push(1195); shots.push(8); strikes.push(0)
+        ids.push(1123); shots.push(4); strikes.push(1)
+        ids.push(1118); shots.push(6); strikes.push(0)
+        ids.push(1251); shots.push(1); strikes.push(1)
+        ids.push(1180); shots.push(9); strikes.push(0)
+        ids.push(1031); shots.push(1); strikes.push(2)
+        ids.push(1165); shots.push(2); strikes.push(1)
+        ids.push(1098); shots.push(0); strikes.push(2)
+        ids.push(1221); shots.push(0); strikes.push(3)
+        ids.push(1114); shots.push(3); strikes.push(0)
+        ids.push(1011); shots.push(1); strikes.push(3)
+        ids.push(1220); shots.push(0); strikes.push(3)
+        ids.push(1010); shots.push(9); strikes.push(0)
+        ids.push(1145); shots.push(6); strikes.push(1)
+        let index: u64 = 0
+        while index < ids.len() {
+            let actor = ids[index]
+            gs.enemies[0].tex_id = actor
+            let shot_start = gs.projectiles.len()
+            let hit_start = gs.vfx.len()
+            let beat: i32 = 0
+            while beat < 3 {
+                ashen_veil.signatures.pulse(mut gs,0,m,beat)
+                beat = beat+1
+            }
+            assert (gs.projectiles.len()-shot_start).to_i32() == shots[index]
+            assert (gs.vfx.len()-hit_start).to_i32() == strikes[index]
+            let j = shot_start
+            while j < gs.projectiles.len() {
+                assert gs.projectiles[j].source == 0 && !gs.projectiles[j].from_player
+                j = j+1
+            }
+            let prev: u64 = 0
+            while prev < index {
+                assert ashen_veil.signatures.title(actor) != ashen_veil.signatures.title(ids[prev])
+                prev = prev+1
+            }
+            index = index+1
+        }
+    }
+}
+

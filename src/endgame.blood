@@ -61,7 +61,7 @@ pub fn spawn_gauntlet_wave(
     gs.enemies = Vec.new<ashen_veil.types.Enemy>()
 
     let bname = gauntlet_wave_name(wave)
-    let hp: i32 = if wave == 4 { 820 } else if wave == 3 { 560 } else if wave == 2 { 460 } else { 380 }
+    let hp: i32 = if wave == 4 { 17800 } else if wave == 3 { 14800 } else if wave == 2 { 12900 } else { 10500 }
     let atk: i32 = if wave == 4 { 34 } else if wave == 3 { 28 } else if wave == 2 { 25 } else { 22 }
     let tex: i32 = if wave == 4 { assets.architect } else if wave == 3 { assets.sovereign } else if wave == 2 { assets.vespera } else { assets.warden }
     let bid: i32 = if wave == 4 { 102 } else if wave == 3 { 101 } else if wave == 2 { 100 } else { 99 }
@@ -82,7 +82,7 @@ pub fn spawn_gauntlet_wave(
         tint, attack_proc: if wave == 4 { 3 } else if wave == 2 { 1 } else { 2 },
         z: 0.0, vz: 0.0, air_hits: 0, slammed: false, wall_slam_cd: 0.0, thrown_hit_cd: 0.0,
         suspend_timer: 0.0, last_hit_hero: -1,
-        ai_state: 3, patrol_angle: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
+        ai_state: 3, patrol_leg: 0, patrol_wait: 0.0, resolve_time: 0.0, move_left: 0.0, move_cd: 0.0, move_x: 0.0, move_y: 0.0, step_time: 0.0, step_side: 0.0, attack_step: 0, release_time: 0.0, release_pose: 0, release_dir: 0, challenge: 0, challenge_phase: 1, pressure: 0.0, brace: 0.0, opening: 0.0, alert_x: 0.0, alert_y: 0.0, alert_timer: 0.0,
         faction: 0, mutation: if gs.veil_mutator == 3 { 3 } else { 0 }, heal_cd: 0.0,
         boss_phase: 1, boss_armor: arm, boss_max_armor: arm,
         boss_limb_hp: limb, boss_max_limb_hp: limb, boss_weakness: 5,

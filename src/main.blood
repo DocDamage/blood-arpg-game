@@ -88,44 +88,43 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                 let rtiles = load_all_realm_textures()
                 let rprops = load_all_realm_prop_textures()
                 let assets = ashen_veil.types.SpriteAssets {
-                    vanguard: ashen_veil.rl.load_tex("sprites/vanguard/vanguard.png"),
-                    occultist: ashen_veil.rl.load_tex("sprites/occultist/occultist.png"),
-                    reaper: ashen_veil.rl.load_tex("sprites/reaper/reaper.png"),
-                    nightblade: ashen_veil.rl.load_tex("sprites/nightblade/nightblade.png"),
-                    inquisitor: ashen_veil.rl.load_tex("sprites/inquisitor/inquisitor.png"),
-                    aldric: ashen_veil.rl.load_tex("sprites/aldric/aldric.png"),
-                    maren: ashen_veil.rl.load_tex("sprites/maren/maren.png"),
-                    thrall: ashen_veil.rl.load_tex("sprites/thrall/thrall.png"),
-                    acolyte: ashen_veil.rl.load_tex("sprites/acolyte/acolyte.png"),
-                    hound: ashen_veil.rl.load_tex("sprites/hound/hound.png"),
-                    brute: ashen_veil.rl.load_tex("sprites/brute/brute.png"),
-                    hexer: ashen_veil.rl.load_tex("sprites/hexer/hexer.png"),
-                    hoplite: ashen_veil.rl.load_tex("sprites/hoplite/hoplite.png"),
-                    corsair: ashen_veil.rl.load_tex("sprites/corsair/corsair.png"),
-                    draugr: ashen_veil.rl.load_tex("sprites/draugr/draugr.png"),
-                    ronin: ashen_veil.rl.load_tex("sprites/ronin/ronin.png"),
-                    warden: ashen_veil.rl.load_tex("sprites/warden/warden.png"),
-                    vespera: ashen_veil.rl.load_tex("sprites/vespera/vespera.png"),
-                    sovereign: ashen_veil.rl.load_tex("sprites/sovereign/sovereign.png"),
-                    architect: ashen_veil.rl.load_tex("sprites/architect/architect.png"),
-                    wayfarer: ashen_veil.rl.load_tex("sprites/wayfarer/wayfarer.png"),
+                    vanguard: 1009,
+                    occultist: 1001,
+                    reaper: 1055,
+                    nightblade: 1035,
+                    inquisitor: 1061,
+                    aldric: 1051,
+                    maren: 1049,
+                    thrall: 1063,
+                    acolyte: 1067,
+                    hound: 1246,
+                    brute: 1065,
+                    hexer: 1082,
+                    hoplite: 1132,
+                    corsair: 1027,
+                    draugr: 1115,
+                    ronin: 1096,
+                    warden: 1071,
+                    vespera: 1165,
+                    sovereign: 1145,
+                    architect: 1195,
+                    wayfarer: 1137,
                     cloister_tiles: ashen_veil.rl.load_tex("assets/levels/cloister_autotile.png"),
                     crypt_tiles: ashen_veil.rl.load_tex("assets/levels/crypt_autotile.png"),
                     floor_variants: ashen_veil.rl.load_tex("assets/levels/floor_variants.png"),
                     props_tiles: ashen_veil.rl.load_tex("assets/levels/props.png"),
-                    training_dummy: ashen_veil.rl.load_tex("assets/levels/training_dummy.png"),
-                    item_icons: ashen_veil.rl.load_tex("assets/ui/item_icons.png"),
-                    vfx_slash: ashen_veil.rl.load_tex("assets/vfx/slash.png"),
-                    vfx_parry: ashen_veil.rl.load_tex("assets/vfx/parry.png"),
-                    vfx_void: ashen_veil.rl.load_tex("assets/vfx/void.png"),
-                    vfx_fire: ashen_veil.rl.load_tex("assets/vfx/fire.png"),
-                    vfx_blood: ashen_veil.rl.load_tex("assets/vfx/blood.png"),
+                    fittings: ashen_veil.rl.load_tex("assets/ui/fittings.png"),
+                    walls: ashen_veil.rl.load_tex("assets/ui/walls.png"),
+                    dungeon_details: ashen_veil.rl.load_tex("assets/ui/dungeon_details.png"),
+                    station_props: ashen_veil.rl.load_tex("assets/ui/sanctuary_props.png"),
+                    item_icons: ashen_veil.rl.load_tex("assets/ui/pack_items.png"),
                     realm_tiles: rtiles,
                     realm_props: rprops,
                 }
 
                 let gs = ashen_veil.spawning.create_initial_state(assets.clone(), cfg, sanc_ents.clone(), smoke_frames > 0)
                 let ts = ashen_veil.world.tile_size()
+                let pending_action: i32 = 0
                 let frames_run: i32 = 0
                 let title_slots_dirty = true
                 let s1_sum = ""
@@ -219,18 +218,8 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                     ashen_veil.spawning.load_save_into_state(mut gs, sd, mut realm_maps, base_realm_maps.clone(), realm_ents.clone(), realm_boss_titles.clone(), assets, mut crypt_map)
                                     gs.screen = 2
                                 } else {
-                                    // Empty slot -> start fresh default party in Sanctuary on this slot
-                                    let slot_keep = gs.active_slot
-                                    let cfg_keep = gs.cfg.clone()
-                                    ashen_veil.spawning.despawn_hero_ecs(gs.heroes.clone())
-                                    ashen_veil.spawning.despawn_enemy_ecs(gs.enemies.clone())
-                                    let ci_r: u64 = 0
-                                    while ci_r < realm_maps.len() && ci_r < base_realm_maps.len() {
-                                        realm_maps[ci_r] = base_realm_maps[ci_r].clone()
-                                        ci_r = ci_r + 1
-                                    }
-                                    gs = ashen_veil.spawning.create_initial_state(assets.clone(), cfg_keep, sanc_ents.clone(), true)
-                                    gs.active_slot = slot_keep
+                                    gs.char_create = ashen_veil.party_gen.default_char_create()
+                                    gs.screen = 1
                                 }
                             } else if gs.title_cursor == 1 {
                                 gs.char_create = ashen_veil.party_gen.default_char_create()
@@ -302,7 +291,10 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                         let mut_spd = ashen_veil.endgame.mutator_speed_mult(gs.veil_mutator)
                         let hero_dt = raw_dt * gs.cfg.speed_mult() * wheel_slow * mut_spd * (if gs.slowmo_timer > 0.0 { 0.82 } else { 1.0 })
                         let world_dt = raw_dt * gs.cfg.speed_mult() * wheel_slow * mut_spd * (if gs.slowmo_timer > 0.0 { gs.slowmo_scale } else { 1.0 })
+                        let queued = pending_action
+                        pending_action = 0
                         if gs.hit_stop > 0.0 {
+                            if gs.ui_mode == 0 { pending_action = ashen_veil.combat_heroes.during_impact(gs.cfg,queued) }
                             gs.hit_stop = gs.hit_stop - raw_dt
                             hero_dt = 0.0
                             world_dt = 0.0
@@ -385,10 +377,10 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 if gs.zone >= 0 && gs.zone.to_u64() < realm_maps.len() {
                                     let zi = gs.zone.to_u64()
                                     let cm = realm_maps[zi].clone()
-                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cm, hero_dt)
+                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cm, hero_dt, queued)
                                     ashen_veil.narrative.update_narrative(mut gs, world_dt)
                                     if gs.zone == 0 { ashen_veil.sanctuary.update_sanctuary_town(mut gs, world_dt) }
-                                    else if gs.zone >= 1 && gs.zone < 20 { ashen_veil.realm_mechanics.update_realm_mechanics(mut gs, cm, world_dt) }
+                                    else if gs.zone >= 1 && gs.zone < 20 { ashen_veil.realm_mechanics.update_realm_mechanics(mut gs, mut cm, world_dt) }
                                     if gs.gauntlet_wave > 0 { ashen_veil.endgame.update_gauntlet(mut gs, assets) }
                                     if gs.zone >= 1 || gs.enemies.len() > 0 { ashen_veil.combat_enemies.update_enemies(mut gs, mut cm, world_dt, assets.hound) }
                                     ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, mut cm, world_dt)
@@ -396,13 +388,13 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                     cur_tile = cm.tile_at((gs.heroes[act_now].x / ts).to_i32(), (gs.heroes[act_now].y / ts).to_i32())
                                     realm_maps[zi] = cm
                                 } else if gs.zone == 20 {
-                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut crypt_map, hero_dt)
+                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut crypt_map, hero_dt, queued)
                                     ashen_veil.combat_enemies.update_enemies(mut gs, mut crypt_map, world_dt, assets.hound)
                                     ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, mut crypt_map, world_dt)
                                     let act_now = gs.active_hero.to_u64()
                                     cur_tile = crypt_map.tile_at((gs.heroes[act_now].x / ts).to_i32(), (gs.heroes[act_now].y / ts).to_i32())
                                 } else {
-                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cold_map, hero_dt)
+                                    ashen_veil.combat_heroes.update_heroes(mut gs, mut cold_map, hero_dt, queued)
                                     ashen_veil.combat_enemies.update_enemies(mut gs, mut cold_map, world_dt, assets.hound)
                                     ashen_veil.combat_enemies.update_projectiles_and_fx(mut gs, mut cold_map, world_dt)
                                     let act_now = gs.active_hero.to_u64()
@@ -473,6 +465,8 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                                 gs.banner_text = "REVIVED AT ASHEN SANCTUARY (Zero Penalty)"
                                 gs.banner_timer = 3.0
                             }
+                        } else if gs.ui_mode == 10 {
+                            ashen_veil.rooms.update(mut gs,raw_dt)
                         } else if gs.ui_mode == 6 {
                             ashen_veil.sanctuary.handle_town_station_input(mut gs, assets)
                         } else if gs.ui_mode == 7 {
@@ -486,8 +480,11 @@ pub fn main() fails { std.sys.IoError, std.Malformed, std.json.Bad } {
                         ashen_veil.spawning.sync_flecs_world(mut gs, raw_dt)
 
                         let act = gs.active_hero.to_u64()
-                        gs.cam_x = gs.cam_x + (gs.heroes[act].x - gs.cam_x) * (raw_dt * 7.5)
-                        gs.cam_y = gs.cam_y + (gs.heroes[act].y - gs.cam_y) * (raw_dt * 7.5)
+                        let scene = gs.zone == 1 && gs.ui_mode == 1 && gs.dialogue_speaker == "The Ashen Warden" && !gs.cfg.reduced_motion
+                        let focus_x = if scene { 1656.0 } else { gs.heroes[act].x }
+                        let focus_y = if scene { 504.0 } else { gs.heroes[act].y }
+                        gs.cam_x = gs.cam_x + (focus_x - gs.cam_x) * (raw_dt * 12.5)
+                        gs.cam_y = gs.cam_y + (focus_y - gs.cam_y) * (raw_dt * 12.5)
 
                         if gs.zone >= 0 && gs.zone.to_u64() < realm_maps.len() {
                             ashen_veil.render.render_game(gs, realm_maps[gs.zone.to_u64()], assets)

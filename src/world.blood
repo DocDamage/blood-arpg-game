@@ -300,7 +300,7 @@ pub fn realm_wayfarer_name(zone: i32) -> str {
 }
 
 pub fn realm_wayfarer_lore1(zone: i32) -> str {
-    if zone == 1 { "The Ashen Warden sealed this Cloister after the First Eclipse. Find the West Rune Switch to raise the Sanctum Gate!" }
+    if zone == 1 { "Vey sings for the drowned. Silence her, then ring the bell at the west rune." }
     else if zone == 2 { "Blood Matriarch Vespera drowned these marshes in mire. Avoid the toxic bogs and trigger the East Rune Switch!" }
     else if zone == 3 { "The Hollow Sovereign holds the Void Seal beyond the nave gate. Strike the cracked vault wall for hidden relics!" }
     else if zone == 4 { "These asylum corridors echo with plague-miasma. The Warden of the Ward guards the onward rift to Draconic Citadel." }
@@ -322,6 +322,7 @@ pub fn realm_wayfarer_lore1(zone: i32) -> str {
 }
 
 pub fn realm_wayfarer_lore2(zone: i32) -> str {
+    if zone == 1 { return "The Warden holds the north. A cracked wall hides the eastern vault." }
     let nxt = next_realm_for(zone)
     let h_str = if realm_hazard_kind(zone) == 1 { "Hazard: Molten Lava (dodge over magma!)" }
         else if realm_hazard_kind(zone) == 2 { "Hazard: Glacial Ice (slippery frost!)" }
@@ -356,4 +357,20 @@ test "realm pilgrimage graph, locked gates, and secret walls" {
     let br = m.break_secret_near(96.0, 72.0)
     assert br.0 == true
     assert is_solid_tile(m.tile_at(2, 1)) == false
+}
+
+pub fn cloister_area(x: f32, y: f32) -> str {
+    let tx = x / tile_size()
+    let ty = y / tile_size()
+    if tx < 20.0 {
+        if ty < 21.0 { "Bellkeeper's Tower" }
+        else if ty < 42.0 { "Ossuary" }
+        else { "Garden of Graves" }
+    } else if tx >= 49.0 {
+        if ty < 21.0 { "Reliquary" }
+        else if ty < 44.0 { "Flooded Aqueduct" }
+        else { "Drowned Chapterhouse" }
+    } else if ty < 23.0 { "Warden's Sanctum" }
+    else if ty < 44.0 { "Cathedral Crossing" }
+    else { "Pilgrim Road" }
 }

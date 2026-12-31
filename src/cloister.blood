@@ -1,0 +1,196 @@
+namespace ashen_veil.cloister
+
+// Hand-placed formations in Realm_01. Home anchors survive patrols and knockback.
+pub fn post(x: i32, y: i32) -> i32 {
+    if x == 1800 && y == 2328 { 6 }
+    else if x == 1560 && y == 1800 { 7 }
+    else if x == 1896 && y == 1656 { 8 }
+    else if x == 600 && y == 2424 { 9 }
+    else if x == 408 && y == 2232 { 10 }
+    else if x == 2760 && y == 2520 { 11 }
+    else if x == 2616 && y == 1608 { 12 }
+    else if x == 456 && y == 648 { 13 }
+    else if x == 2904 && y == 504 { 14 }
+    else if x == 1656 && y == 1272 { 15 }
+    else { 0 }
+}
+
+pub fn captain(k: i32) -> bool { k >= 13 && k <= 15 }
+
+pub fn title(k: i32) -> str {
+    if k == 6 { "Salt Pike" }
+    else if k == 7 { "Undertow" }
+    else if k == 8 { "Choir Archer" }
+    else if k == 9 { "Drowned Duelist" }
+    else if k == 10 { "Grave Cantor" }
+    else if k == 11 { "Veil Knife" }
+    else if k == 12 { "Chain Keeper" }
+    else if k == 13 { "Sister Vey, the Last Voice" }
+    else if k == 14 { "Ors, Keeper of the Tide" }
+    else { "The Bell Executioner" }
+}
+
+pub fn sprite(k: i32, a: ashen_veil.types.SpriteAssets) -> i32 {
+    if k == 6 { a.hoplite }
+    else if k == 7 { a.draugr }
+    else if k == 8 { a.corsair }
+    else if k == 9 { a.ronin }
+    else if k == 10 { a.occultist }
+    else if k == 11 { a.nightblade }
+    else if k == 12 { a.inquisitor }
+    else if k == 13 { a.vespera }
+    else if k == 14 { a.sovereign }
+    else { a.reaper }
+}
+
+pub fn reach(k: i32) -> f32 {
+    if k == 6 { 114.0 } else if k == 7 { 74.0 }
+    else if k == 9 { 88.0 } else if k == 11 { 120.0 }
+    else if k == 15 { 144.0 } else { 264.0 }
+}
+
+pub fn windup(k: i32) -> f32 {
+    if k == 9 || k == 11 { 0.33 } else if k == 6 || k == 8 { 0.48 }
+    else if k == 10 { 0.94 } else { 0.73 }
+}
+
+pub fn line_hit(dx: f32, dy: f32, nx: f32, ny: f32, length: f32) -> bool {
+    let along = dx*nx + dy*ny
+    let cross = dx*ny - dy*nx
+    along >= 0.0 && along <= length && cross*cross <= 24.0*24.0
+}
+
+pub fn resolve(mut gs: ashen_veil.types.GameState, i: u64, target: u64) needs { ashen_veil.rl.Rl, ashen_veil.ecs.Ecs } {
+    let e = gs.enemies[i].clone()
+    let k = e.kind
+    let nx = e.lunge_dx
+    let ny = e.lunge_dy
+    let dx = gs.heroes[target].x - e.x
+    let dy = gs.heroes[target].y - e.y
+    let d2 = dx*dx + dy*dy
+    let fury = e.hp * 2 <= e.max_hp
+    if k == 10 {
+        // Interrupt the chant with stagger or kill the cantor before the pulse.
+        let j: u64 = 0
+        while j < gs.enemies.len() {
+            let x = gs.enemies[j].x - e.x
+            let y = gs.enemies[j].y - e.y
+            if j != i && gs.enemies[j].alive && x*x+y*y <= 210.0*210.0 && gs.enemies[j].faction == e.faction {
+                let hp = gs.enemies[j].hp + 24
+                gs.enemies[j].hp = if hp > gs.enemies[j].max_hp { gs.enemies[j].max_hp } else { hp }
+                ashen_veil.combat.spawn_vfx(mut gs, e.x+x, e.y+y-24.0, 2, 0.44, 0.42, 0xFFFFFFFFu32)
+            }
+            j = j + 1
+        }
+    }
+    if k == 8 || k == 10 || k == 13 || k == 14 {
+        let count: i32 = if k == 13 { if fury { 12 } else { 8 } } else if k == 14 { if fury { 7 } else { 5 } } else { 1 }
+        let j: i32 = 0
+        while j < count {
+            let a = if k == 13 { j.to_f32()*6.283185/count.to_f32() } else { (j-count/2).to_f32()*0.19 }
+            let ca = ashen_veil.types.cos_approx(a)
+            let sa = ashen_veil.types.sin_approx(a)
+            let speed: f32 = if k == 8 { 430.0 } else if k == 10 { 145.0 } else if j%2 == 0 { 260.0 } else { 170.0 }
+            gs.projectiles.push(ashen_veil.types.make_projectile(e.x,e.y,(nx*ca-ny*sa)*speed,(ny*ca+nx*sa)*speed,e.atk,8.0,false,if k == 14 { 3 } else { 1 },0xFF8777FFu32,1.8))
+            j = j+1
+        }
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell())
+    } else {
+        let slam = k == 7 || (k == 15 && (fury || d2 < 90.0*90.0))
+        let reach_px = reach(k)
+        let hit = if slam { d2 <= reach_px*reach_px } else { line_hit(dx,dy,nx,ny,reach_px) }
+        if k == 11 || k == 9 || (k == 15 && !slam) {
+            gs.enemies[i].vx = nx * 580.0
+            gs.enemies[i].vy = ny * 580.0
+        }
+        if k == 12 && hit {
+            gs.enemies[i].vx = nx * 820.0
+            gs.enemies[i].vy = ny * 820.0
+        }
+        if hit { ashen_veil.combat.damage_hero(mut gs,target,e.atk,i.to_i32(),if k == 7 { 3 } else { 1 }) }
+        let offset = if slam { 0.0 } else { reach_px*0.5 }
+        ashen_veil.combat.spawn_vfx(mut gs,e.x+nx*offset,e.y+ny*offset-12.0,if slam { 6 } else { 0 },0.32,if slam { reach_px/104.0 } else { 0.47 },0xFFDD99FFu32)
+        ashen_veil.rl.Rl.play_sfx(if k == 12 { ashen_veil.rl.sfx_chain() } else { ashen_veil.rl.sfx_hit() })
+    }
+}
+
+test "Cloister sentries use distinct posts and locked attack lanes" {
+    assert post(1800,2328) == 6
+    assert post(1656,2520) == 0
+    assert captain(post(456,648))
+    assert captain(post(2904,504))
+    assert captain(post(1656,1272))
+    assert line_hit(95.0,0.0,1.0,0.0,reach(6))
+    assert !line_hit(95.0,25.0,1.0,0.0,reach(6))
+    assert !line_hit(-10.0,0.0,1.0,0.0,reach(6))
+}
+
+
+pub fn voice_alive(enemies: Vec<ashen_veil.types.Enemy>) -> bool {
+    let i: u64 = 0
+    while i < enemies.len() {
+        if enemies[i].kind == 13 && enemies[i].alive { return true }
+        i = i + 1
+    }
+    false
+}
+
+pub fn rune_ready(voice: bool, near: bool, elapsed: f32) -> bool {
+    !voice && near && elapsed >= 9.0 && elapsed < 12.0
+}
+
+test "Only a timed toll by the rune after Vey falls opens the west lock" {
+    assert !rune_ready(true, true, 10.0)
+    assert !rune_ready(false, false, 10.0)
+    assert !rune_ready(false, true, 8.99)
+    assert rune_ready(false, true, 9.0)
+    assert !rune_ready(false, true, 12.0)
+}
+
+// Fixed equipment definitions. Only the inventory instance ID changes.
+pub fn reward(code: i32, id: i32) -> ashen_veil.gear.GearItem {
+    if code == 0 { ashen_veil.gear.GearItem { id, name: "Watchman's Sword", slot: 0, weapon_class: 0, rarity: 1, set_id: 1, atk: 12, def: 2, mag: 0, hp_bonus: 6, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 1 { ashen_veil.gear.GearItem { id, name: "Tideglass Staff", slot: 0, weapon_class: 1, rarity: 1, set_id: 3, atk: 5, def: 0, mag: 14, hp_bonus: 0, mp_bonus: 9, status_proc: 3, upgrade_lvl: 0 } }
+    else if code == 2 { ashen_veil.gear.GearItem { id, name: "Houndstooth Ring", slot: 5, weapon_class: 6, rarity: 1, set_id: 4, atk: 3, def: 1, mag: 0, hp_bonus: 8, mp_bonus: 0, status_proc: 1, upgrade_lvl: 0 } }
+    else if code == 3 { ashen_veil.gear.GearItem { id, name: "Warden's Greatsword", slot: 0, weapon_class: 0, rarity: 3, set_id: 5, atk: 26, def: 4, mag: 3, hp_bonus: 18, mp_bonus: 0, status_proc: 2, upgrade_lvl: 0 } }
+    else if code == 4 { ashen_veil.gear.GearItem { id, name: "Penitent's Helm", slot: 2, weapon_class: 6, rarity: 1, set_id: 1, atk: 0, def: 6, mag: 0, hp_bonus: 14, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 5 { ashen_veil.gear.GearItem { id, name: "Hymnal of Undertides", slot: 1, weapon_class: 1, rarity: 2, set_id: 3, atk: 0, def: 2, mag: 9, hp_bonus: 0, mp_bonus: 22, status_proc: 3, upgrade_lvl: 0 } }
+    else if code == 6 { ashen_veil.gear.GearItem { id, name: "Salt Pike", slot: 0, weapon_class: 2, rarity: 1, set_id: 1, atk: 14, def: 2, mag: 0, hp_bonus: 4, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 7 { ashen_veil.gear.GearItem { id, name: "Drowned Mail", slot: 3, weapon_class: 6, rarity: 1, set_id: 1, atk: 0, def: 7, mag: 0, hp_bonus: 20, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 8 { ashen_veil.gear.GearItem { id, name: "Choir Bow", slot: 0, weapon_class: 3, rarity: 1, set_id: 4, atk: 13, def: 0, mag: 3, hp_bonus: 0, mp_bonus: 6, status_proc: 1, upgrade_lvl: 0 } }
+    else if code == 9 { ashen_veil.gear.GearItem { id, name: "Duelist's Sword", slot: 0, weapon_class: 0, rarity: 1, set_id: 4, atk: 14, def: 1, mag: 0, hp_bonus: 0, mp_bonus: 4, status_proc: 1, upgrade_lvl: 0 } }
+    else if code == 10 { ashen_veil.gear.GearItem { id, name: "Cantor's Ring", slot: 5, weapon_class: 6, rarity: 1, set_id: 3, atk: 0, def: 1, mag: 5, hp_bonus: 0, mp_bonus: 14, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 11 { ashen_veil.gear.GearItem { id, name: "Veil Daggers", slot: 0, weapon_class: 3, rarity: 1, set_id: 4, atk: 12, def: 0, mag: 2, hp_bonus: 0, mp_bonus: 6, status_proc: 1, upgrade_lvl: 0 } }
+    else if code == 12 { ashen_veil.gear.GearItem { id, name: "Iron Vow Whip", slot: 0, weapon_class: 1, rarity: 1, set_id: 2, atk: 12, def: 0, mag: 6, hp_bonus: 0, mp_bonus: 5, status_proc: 1, upgrade_lvl: 0 } }
+    else if code == 13 { ashen_veil.gear.GearItem { id, name: "Vey's Last Hymnal", slot: 1, weapon_class: 1, rarity: 2, set_id: 3, atk: 1, def: 3, mag: 13, hp_bonus: 0, mp_bonus: 24, status_proc: 4, upgrade_lvl: 0 } }
+    else if code == 14 { ashen_veil.gear.GearItem { id, name: "Ors's Tide Shield", slot: 1, weapon_class: 5, rarity: 2, set_id: 1, atk: 2, def: 12, mag: 1, hp_bonus: 28, mp_bonus: 0, status_proc: 3, upgrade_lvl: 0 } }
+    else if code == 15 { ashen_veil.gear.GearItem { id, name: "Executioner's Hammer", slot: 0, weapon_class: 4, rarity: 2, set_id: 1, atk: 22, def: 3, mag: 0, hp_bonus: 15, mp_bonus: 0, status_proc: 2, upgrade_lvl: 0 } }
+    else if code == 16 { ashen_veil.gear.GearItem { id, name: "Ring of the Drowned", slot: 5, weapon_class: 6, rarity: 3, set_id: 5, atk: 6, def: 3, mag: 6, hp_bonus: 15, mp_bonus: 15, status_proc: 4, upgrade_lvl: 0 } }
+    else if code == 17 { ashen_veil.gear.GearItem { id, name: "Torin's Warhammer", slot: 0, weapon_class: 4, rarity: 2, set_id: 1, atk: 18, def: 4, mag: 0, hp_bonus: 10, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 18 { ashen_veil.gear.GearItem { id, name: "River Pearl Ring", slot: 5, weapon_class: 6, rarity: 1, set_id: 3, atk: 1, def: 1, mag: 4, hp_bonus: 8, mp_bonus: 9, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 19 { ashen_veil.gear.GearItem { id, name: "Guild Plate", slot: 3, weapon_class: 6, rarity: 2, set_id: 1, atk: 2, def: 11, mag: 0, hp_bonus: 30, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+    else if code == 20 { ashen_veil.gear.GearItem { id, name: "Smuggler's Daggers", slot: 0, weapon_class: 3, rarity: 3, set_id: 4, atk: 19, def: 0, mag: 4, hp_bonus: 0, mp_bonus: 14, status_proc: 4, upgrade_lvl: 0 } }
+    else { ashen_veil.gear.GearItem { id, name: "Maren's Signet", slot: 5, weapon_class: 6, rarity: 1, set_id: 2, atk: 4, def: 1, mag: 2, hp_bonus: 6, mp_bonus: 0, status_proc: 0, upgrade_lvl: 0 } }
+}
+
+test "Cloister drops use the same equipment in world and inventory" {
+    assert reward(3,500).name == "Warden's Greatsword"
+    assert reward(15,501).weapon_class == 4
+    assert reward(16,502).slot == 5
+    assert reward(13,503).id == 503
+    assert reward(14,504).def == 12
+}
+
+// The Warden's ward weakens on a poise break. A bell strike opens it fully.
+pub fn ward_pct(rung: bool, since_toll: f32, stagger: f32) -> i32 {
+    if rung && since_toll < 2.2 { 100 }
+    else if stagger > 0.0 { 50 }
+    else { 28 }
+}
+
+test "Warden vulnerability follows the bell and poise breaks" {
+    assert ward_pct(false,0.0,0.0) == 28
+    assert ward_pct(true,1.1,0.0) == 100
+    assert ward_pct(true,2.2,0.0) == 28
+    assert ward_pct(false,3.0,1.0) == 50
+}

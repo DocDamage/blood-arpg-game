@@ -1,0 +1,210 @@
+namespace ashen_veil.tactics
+
+// Each chain may link through its light strikes. Enders require a reset
+// even if guard or dodge cancels the visible animation.
+pub fn recovery(wt: i32,move_id: i32) -> f32 {
+    if move_id == 0 || move_id == 1 || (move_id == 2 && (wt == 2 || wt == 9)) { return 0.0 }
+    if move_id == 32 { return 0.18 }
+    if move_id >= 20 && move_id <= 22 { return 0.52 }
+    if wt == 4 || wt == 1 { return 0.46 }
+    if wt == 2 || wt == 9 { return 0.28 }
+    0.36
+}
+
+// Start one bounded break. Damage, elemental procs and assists cannot
+// restart the clock while the enemy is getting back into the fight.
+pub fn recover(mut gs: ashen_veil.types.GameState,i: u64,dt: f32) {
+    let boss = gs.enemies[i].is_boss
+    if gs.enemies[i].resolve_time < 0.0 {
+        gs.enemies[i].resolve_time = gs.enemies[i].resolve_time+dt
+        if gs.enemies[i].resolve_time >= 0.0 {
+            gs.enemies[i].resolve_time = if boss { 3.8 } else { 1.85 }
+            gs.enemies[i].suspend_timer = 0.0
+            gs.enemies[i].stagger_timer = 0.0
+            gs.enemies[i].poise = gs.enemies[i].max_poise
+        } else if gs.enemies[i].suspend_timer > 0.0 && !boss {
+            gs.enemies[i].suspend_timer = -gs.enemies[i].resolve_time
+        } else {
+            gs.enemies[i].suspend_timer = 0.0
+            gs.enemies[i].stagger_timer = -gs.enemies[i].resolve_time
+        }
+        return
+    }
+    if gs.enemies[i].resolve_time > 0.0 {
+        gs.enemies[i].resolve_time = if gs.enemies[i].resolve_time <= dt { 0.0 } else { gs.enemies[i].resolve_time-dt }
+        gs.enemies[i].stagger_timer = 0.0
+        gs.enemies[i].suspend_timer = 0.0
+        gs.enemies[i].poise = gs.enemies[i].max_poise
+        return
+    }
+    if gs.enemies[i].suspend_timer > 0.0 {
+        if boss {
+            gs.enemies[i].suspend_timer = 0.0
+            gs.enemies[i].stagger_timer = 0.52
+        } else {
+            gs.enemies[i].stagger_timer = gs.enemies[i].suspend_timer
+            if gs.enemies[i].suspend_timer > 0.92 { gs.enemies[i].suspend_timer = 0.92 }
+        }
+    }
+    if gs.enemies[i].stagger_timer <= 0.0 { return }
+    let cap = if boss { 0.66 } else { 0.92 }
+    if gs.enemies[i].stagger_timer > cap { gs.enemies[i].stagger_timer = cap }
+    gs.enemies[i].resolve_time = -gs.enemies[i].stagger_timer
+    gs.enemies[i].poise = gs.enemies[i].max_poise
+    gs.enemies[i].step_time = if boss { 0.46 } else { 0.28 }
+    gs.enemies[i].step_side = if (gs.enemies[i].id+gs.enemies[i].attack_step)%2 == 0 { -1.0 } else { 1.0 }
+    gs.enemies[i].atk_cd = gs.enemies[i].stagger_timer+gs.enemies[i].step_time
+    gs.enemies[i].brace = 0.0
+    gs.enemies[i].release_time = 0.0
+    gs.enemies[i].telegraph = 0.0
+    gs.enemies[i].opening = 0.0
+}
+
+// Test a short lane before committing. Reverse around a pillar, then
+// fall back to a direct step if both sides are blocked.
+pub fn footwork(mut gs: ashen_veil.types.GameState,i: u64,m: ashen_veil.world.ZoneMap,nx: f32,ny: f32,forward: f32,side: f32,travel: f32) {
+    let x = gs.enemies[i].x
+    let y = gs.enemies[i].y
+    let home_x = gs.enemies[i].home_x-x
+    let home_y = gs.enemies[i].home_y-y
+    let r = if gs.enemies[i].is_boss { 20.0 } else { 13.0 }
+    let dx = nx*forward-ny*side
+    let dy = ny*forward+nx*side
+    // Curve around the hero toward the center instead of backpedaling
+    // indefinitely. Keep the melee lane open when both are near a wall.
+    if gs.enemies[i].is_boss && home_x*home_x+home_y*home_y > 205.0*205.0 {
+        let length = ashen_veil.types.sqrt_f32(home_x*home_x+home_y*home_y)
+        let turn: f32 = if -ny*home_x+nx*home_y > 0.0 { 1.0 } else { -1.0 }
+        let radial = if home_x*nx+home_y*ny > 0.0 { 0.34 } else { 0.82 }
+        dx = home_x/length*radial-ny*turn*0.64
+        dy = home_y/length*radial+nx*turn*0.64
+    }
+    if !m.can_stand(x+dx*24.0,y+dy*24.0,r) {
+        dx = nx*forward+ny*side
+        dy = ny*forward-nx*side
+        if !m.can_stand(x+dx*20.0,y+dy*20.0,r) {
+            dx = -ny*side
+            dy = nx*side
+            if !m.can_stand(x+dx*16.0,y+dy*16.0,r) { dx = nx; dy = ny }
+        }
+    }
+    let pos = ashen_veil.combat.move_with_collision(m,x,y,dx*travel,dy*travel,r)
+    gs.enemies[i].x = pos.0
+    gs.enemies[i].y = pos.1
+    gs.enemies[i].anim = if pos.0 != x || pos.1 != y { 1 } else { 0 }
+}
+
+test "finishers have recovery and four hit weapons keep their third link" {
+    assert recovery(4,2) > 0.4
+    assert recovery(0,2) > 0.3
+    assert recovery(2,2) == 0.0
+    assert recovery(2,3) > 0.0
+    assert recovery(9,3) > 0.0
+    assert recovery(4,21) > recovery(4,2)
+}
+
+// Movement families use the cast identity so rematches keep their signature.
+pub fn maneuver(tex: i32) -> i32 {
+    if tex == 1165 || tex == 1084 || tex == 1195 || tex == 1071 { 7 }
+    else if tex == 1010 || tex == 1220 || tex == 1118 || tex == 1251 || tex == 1145 { 8 }
+    else if tex == 1241 || tex == 1166 || tex == 1221 || tex == 1134 { 9 }
+    else if tex == 1098 || tex == 1123 || tex == 1011 || tex == 1114 { 10 }
+    else { 11 }
+}
+
+pub fn height(kind: i32,t: f32) -> f32 {
+    if t <= 0.2 || t >= 0.84 { return 0.0 }
+    let u = (t-0.2)/0.64
+    if kind == 7 { 340.0*u*(1.0-u) }
+    else if kind == 11 { 112.0*u*(1.0-u) }
+    else { 0.0 }
+}
+
+pub fn evasive(kind: i32,t: f32) -> bool {
+    (kind == 8 && t > 0.43 && t < 0.57) || height(kind,t) > 48.0
+}
+
+pub fn safe_lane(m: ashen_veil.world.ZoneMap,x: f32,y: f32,dx: f32,dy: f32) -> bool {
+    let j: i32 = 1
+    while j <= 18 {
+        let f = j.to_f32()/18.0
+        if !m.can_stand(x+dx*f,y+dy*f,21.0) { return false }
+        j = j+1
+    }
+    true
+}
+
+// Lock a landing before the wind-up. The player can move away or wait at the exit.
+pub fn begin_move(mut gs: ashen_veil.types.GameState,i: u64,m: ashen_veil.world.ZoneMap,nx: f32,ny: f32,dist: f32) needs { ashen_veil.rl.Rl } {
+    let e = gs.enemies[i].clone()
+    let kind = maneuver(e.tex_id)
+    let side = e.step_side
+    let reach: f32 = if kind == 8 { 111.0 } else if kind == 7 { 85.0 } else if kind == 9 { 26.0 } else { 72.0 }
+    let advance: f32 = if kind == 8 || kind == 7 { dist+48.0 } else if kind == 9 { dist-42.0 } else { dist-26.0 }
+    if advance > 212.0 { advance = 212.0 }
+    let j: i32 = 0
+    while j < 4 {
+        let lateral = reach*side*(if j%2 == 0 { 1.0 } else { -1.0 })
+        let fwd = if j < 2 { advance } else { -36.0 }
+        let dx = nx*fwd-ny*lateral
+        let dy = ny*fwd+nx*lateral
+        let x = e.x+dx
+        let y = e.y+dy
+        let ax = x-e.home_x
+        let ay = y-e.home_y
+        if ax*ax+ay*ay < 306.0*306.0 && safe_lane(m,e.x,e.y,dx,dy) {
+            gs.enemies[i].move_left = 1.0
+            gs.enemies[i].move_cd = if e.boss_phase >= 2 { 4.2 } else { 5.8 }
+            gs.enemies[i].move_x = x
+            gs.enemies[i].move_y = y
+            gs.enemies[i].step_time = 0.0
+            gs.enemies[i].brace = 0.0
+            gs.enemies[i].facing = ashen_veil.types.dir_from_vec(dx,dy,e.facing)
+            if kind == 8 { ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_spell()) }
+            return
+        }
+        j = j+1
+    }
+}
+
+pub fn advance_move(mut gs: ashen_veil.types.GameState,i: u64,m: ashen_veil.world.ZoneMap,dt: f32,hx: f32,hy: f32) needs { ashen_veil.rl.Rl } {
+    let e = gs.enemies[i].clone()
+    let kind = maneuver(e.tex_id)
+    let duration: f32 = if kind == 7 { 1.26 } else if kind == 8 { 1.14 } else if kind == 10 { 0.68 } else { 0.92 }
+    let old = 1.0-e.move_left
+    let t = old+dt/duration
+    let start: f32 = if kind == 9 { 0.36 } else { 0.21 }
+    let stop: f32 = if kind == 9 { 0.72 } else { 0.82 }
+    if kind == 8 {
+        if old < 0.5 && t >= 0.5 && m.can_stand(e.move_x,e.move_y,21.0) {
+            gs.enemies[i].move_x = e.x
+            gs.enemies[i].move_y = e.y
+            gs.enemies[i].x = e.move_x
+            gs.enemies[i].y = e.move_y
+        }
+    } else if t > start && old < stop {
+        let from = if old < start { start } else { old }
+        let f = if t >= stop { 1.0 } else { (t-from)/(stop-from) }
+        let pos = ashen_veil.combat.move_with_collision(m,e.x,e.y,(e.move_x-e.x)*f,(e.move_y-e.y)*f,20.0)
+        gs.enemies[i].x = pos.0
+        gs.enemies[i].y = pos.1
+    }
+    if old < 0.84 && t >= 0.84 && (kind == 7 || kind == 9 || kind == 11) {
+        ashen_veil.combat.spawn_vfx(mut gs,gs.enemies[i].x,gs.enemies[i].y,1,0.23,0.31,0xFFFFFFFFu32)
+    }
+    if t >= 0.5 { gs.enemies[i].facing = ashen_veil.types.dir_from_vec(hx-gs.enemies[i].x,hy-gs.enemies[i].y,e.facing) }
+    gs.enemies[i].move_left = if t >= 1.0 { 0.0 } else { 1.0-t }
+    gs.enemies[i].atk_cd = 0.24
+}
+
+test "signature movement has readable vulnerable endpoints" {
+    assert maneuver(1165) == 7
+    assert maneuver(1220) == 8
+    assert height(7,0.5) > 80.0
+    assert !evasive(7,0.84)
+    assert evasive(8,0.5)
+    assert !evasive(8,0.58)
+    assert !evasive(9,0.5)
+}
+
+

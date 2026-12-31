@@ -468,8 +468,7 @@ test "bestiary specimen lookup" {
         vanguard: 1, occultist: 2, reaper: 3, nightblade: 4, inquisitor: 5,
         aldric: 10, maren: 11, thrall: 20, acolyte: 21, hound: 22, brute: 23, hexer: 24,
         hoplite: 25, corsair: 26, draugr: 27, ronin: 28, warden: 29, vespera: 30, sovereign: 31, architect: 32, wayfarer: 12,
-        cloister_tiles: 0, crypt_tiles: 0, floor_variants: 0, props_tiles: 0, training_dummy: 0, item_icons: 0,
-        vfx_slash: 0, vfx_parry: 0, vfx_void: 0, vfx_fire: 0, vfx_blood: 0,
+        cloister_tiles: 0, crypt_tiles: 0, floor_variants: 0, props_tiles: 0, item_icons: 0, station_props: 0, dungeon_details: 0, walls: 0, fittings: 0,
         realm_tiles: Vec.new(), realm_props: Vec.new(),
     }
     assert bestiary_specimen_tex(0, assets) == 20
@@ -487,3 +486,4 @@ test "realm map annotation" {
     assert realm_map_annotation(19).len() > 10u64
     assert realm_map_annotation(99).len() > 10u64
 }
+

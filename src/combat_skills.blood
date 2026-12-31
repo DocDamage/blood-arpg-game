@@ -2,9 +2,10 @@ namespace ashen_veil.combat_skills
 
 pub fn start_weapon_attack(mut gs: ashen_veil.types.GameState, hi: u64, move_id: i32) needs { ashen_veil.rl.Rl } {
     if hi >= gs.heroes.len() { return }
+    if move_id != 32 && gs.heroes[hi].recovery > 0.0 { return }
     let wt = ashen_veil.combat_weapons.weapon_type_for_hero(gs.heroes[hi], gs.inv.bag.clone())
     let mv = ashen_veil.combat_weapons.get_weapon_move(wt, move_id)
-    let dur = mv.duration
+    let dur = mv.duration * ashen_veil.combat_weapons.duration_scale(wt, move_id)
     // Crimson Duelist promo speeds up attacks slightly
     if gs.heroes[hi].class_id == 3 && gs.heroes[hi].promo_branch == 2 {
         dur = dur * 0.85
@@ -12,7 +13,9 @@ pub fn start_weapon_attack(mut gs: ashen_veil.types.GameState, hi: u64, move_id:
     gs.heroes[hi].attack_move_id = move_id
     gs.heroes[hi].attack_duration = dur
     gs.heroes[hi].attack_timer = dur
-    gs.heroes[hi].combo_window = 0.72
+    let end_lag = ashen_veil.tactics.recovery(wt,move_id)
+    gs.heroes[hi].recovery = dur+end_lag
+    gs.heroes[hi].combo_window = if end_lag > 0.0 { 0.0 } else { dur+0.34 }
     gs.heroes[hi].attack_hit_done = false
     gs.heroes[hi].attack_hits_remaining = mv.multi_hit
     gs.heroes[hi].attack_trail_active = false
@@ -37,7 +40,6 @@ pub fn start_weapon_attack(mut gs: ashen_veil.types.GameState, hi: u64, move_id:
     }
     gs.heroes[hi].anim = 2
     gs.heroes[hi].anim_time = 0.0
-    ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_slash())
 }
 
 pub fn trigger_hero_melee(mut gs: ashen_veil.types.GameState, hi: u64) needs { ashen_veil.rl.Rl } {

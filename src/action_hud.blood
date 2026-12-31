@@ -1,0 +1,83 @@
+namespace ashen_veil.action_hud
+
+// Only a signed, numeric damage amount belongs at a world position.
+pub fn is_damage(label: str) -> bool {
+    if label.len() < 2 || !label.starts_with("-") { return false }
+    let i: u64 = 1
+    while i < label.len() {
+        let digit = label.byte(i)
+        if digit < 48u8 || digit > 57u8 { return false }
+        i = i + 1
+    }
+    true
+}
+
+fn line(label: str, x: f32, y: f32, size: i32, color: u32, fade: f32) needs { ashen_veil.rl.Rl } {
+    let width = ashen_veil.rl.measure_str(label.clone(), size).to_f32() + 16.0
+    ashen_veil.rl.Rl.draw_rect(x, y, width, size.to_f32() + 8.0, 0x0C081600u32 | (fade * 184.0).to_u32())
+    ashen_veil.rl.draw_str(label, x.to_i32() + 8, y.to_i32() + 4, size, (color & 0xFFFFFF00u32) | (fade * 255.0).to_u32())
+}
+
+pub fn draw(gs: ashen_veil.types.GameState, left: f32, top: f32, right: f32, status_y: f32) needs { ashen_veil.rl.Rl } {
+    if gs.ui_mode != 0 || gs.active_hero.to_u64() >= gs.heroes.len() { return }
+    let size = gs.cfg.text_scale_px(13)
+    let step = size.to_f32() + 10.0
+    let hero = gs.heroes[gs.active_hero.to_u64()]
+    let y = top
+    if hero.charging && hero.charge_level > 0 {
+        line("Charge ${hero.charge_level}/3", left, y, size, 0xFFE666FFu32, 1.0)
+        y = y + step
+    }
+    let i = gs.texts.len()
+    let previous = ""
+    while i > 0 && y < top + 2.0 * step {
+        i = i - 1
+        let msg = gs.texts[i]
+        if is_damage(msg.text) || msg.text == previous || msg.ttl <= 0.0 { continue }
+        let fade = if msg.ttl < 0.24 { msg.ttl / 0.24 } else { 1.0 }
+        line(msg.text.clone(), left, y, size, msg.color, fade)
+        previous = msg.text.clone()
+        y = y + step
+    }
+    if gs.zone == 0 {
+        if gs.dummy.hits > 0 {
+            line("Hits ${gs.dummy.hits}   DPS ${gs.dummy.dps_value}", right, status_y, size, 0xFFE699FFu32, 1.0)
+        }
+        return
+    }
+    // Prefer the locked target, otherwise show the nearest affected enemy.
+    let best: i32 = -1
+    let radius: f32 = 260.0 * 260.0
+    i = 0
+    while i < gs.enemies.len() {
+        let e = gs.enemies[i]
+        if e.alive && !e.is_boss && (e.challenge > 0 || e.brace > 0.0 || e.opening > 0.0 || e.mutation > 0 || e.burn_timer > 0.0 || e.slow_timer > 0.0 || e.stagger_timer > 0.0 || e.ai_state == 4 || e.ai_state == 1) {
+            let dx = hero.x - e.x
+            let dy = hero.y - e.y
+            let d = dx * dx + dy * dy
+            if gs.lock_target == i.to_i32() { best = i.to_i32(); break }
+            if d < radius { best = i.to_i32(); radius = d }
+        }
+        i = i + 1
+    }
+    if best >= 0 {
+        let target = gs.enemies[best.to_u64()]
+        let state = if target.challenge > 0 { ashen_veil.defense.hint(target.challenge) } else if target.stagger_timer > 0.0 { "Staggered" } else if target.opening > 0.0 { "Open" } else if target.brace > 0.0 { "Guarding" } else if target.ai_state == 4 { "Fleeing" } else if target.ai_state == 1 { "Asleep" } else { "" }
+        let burn = if target.burn_timer > 0.0 { "  Burn" } else { "" }
+        let slow = if target.slow_timer > 0.0 { "  Slow" } else { "" }
+        let mutation = if target.mutation > 0 { ashen_veil.combat_ai.mutation_name(target.mutation) } else { "" }
+        line("${target.name}  $mutation", right, status_y, size, 0xFFE699FFu32, 1.0)
+        if state != "" || burn != "" || slow != "" {
+            line("$state$burn$slow", right, status_y + step, size, 0xDCC8FFFFu32, 1.0)
+        }
+    }
+}
+
+test "action words never use damage number positioning" {
+    assert is_damage("-42")
+    assert !is_damage("-9 BURN")
+    assert !is_damage("TAG STRIKE!")
+    assert !is_damage("COMBO TRANSFER x1!")
+    assert !is_damage("Vespera")
+    assert !is_damage("+20 HP")
+}

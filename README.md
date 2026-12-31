@@ -54,18 +54,18 @@ Runs `blood check`, `blood test`, builds `ashen_veil.exe` in release mode, and p
 | --- | --- | --- | --- |
 | Move | `W A S D` | Left Stick | Left Stick |
 | Light Attack | `J` / `LMB` | `RB` / `R1` | `X` / `Square` |
-| Heavy / Charge Attack (Lv.1-3) | `U` / `RMB` | `RT` / `R2` | `Y` / `Triangle` |
+| Heavy / Charge Attack (Lv.1-3) | `U` / `RMB` | `LT` / `L2` | `RT` / `R2` |
 | Skill / Hold Radial Wheel | `K` | `RT` (hold) | `Y` (hold) |
 | Guard / Parry | `Shift` | `LB` / `L1` | `LB` / `L1` |
 | Dodge / Air Dash | `Space` | `B` / `Circle` | `B` / `Circle` |
 | Interact / Execute Staggered | `E` | `Y` / `Triangle` | `A` / `Cross` |
-| Companion Assist | `F` | — | — |
+| Companion Assist | F | LB + X | L1 + Square |
 | Tag Attack & Swap Hero | `Tab` / `Q` | `A` / `Cross` | `RB` / `R1` |
 | Solo / Dual Ultimate | `R` | `LB + RB` / `L1 + R1` | `LB + RB` / `L1 + R1` |
 | Summon Familiar | `L` | `X` / `Square` | `LT` / `L2` |
-| Jump / Double Jump / Glide | `Z` | — | — |
-| Cycle / Use Veil Relic | `C` / `V` | — | — |
-| Realm Mechanic Action | `G` | — | — |
+| Jump / Double Jump / Glide | Z | LB + D-pad Up | L1 + D-pad Up |
+| Cycle / Use Veil Relic | C / V | LB + D-pad Left / Right | L1 + D-pad Left / Right |
+| Realm Mechanic Action | G | LB + D-pad Down | L1 + D-pad Down |
 | Builds & Mastery Sheet | `B` | — | — |
 | Story Chronicle & Decisions | `N` | — | — |
 | Toggle Controls Reference | `H` | — | — |
@@ -76,6 +76,14 @@ Runs `blood check`, `blood test`, builds `ashen_veil.exe` in release mode, and p
 | Endgame Veil Gate | `F2` | — | — |
 | Performance Profiler | `F3` | — | — |
 | Toggle Fullscreen | `F11` | — | — |
+
+## Sunken Cloister
+
+Head west from Cathedral Crossing and follow the Ossuary north to the rune in the Bellkeeper’s Tower. It opens the central gate. A heavy strike can break into the eastern Reliquary separately. The bell becomes available nine seconds into its twelve-second cycle. Strike it near enemies to launch them and immediately tag your partner.
+
+Run python scripts/check_cloister.py to verify both routes and every encounter placement.
+
+The item sheet uses 64-pixel cells drawn from Magic Forest, Pirate Harbor, Ancient Greek Mythology, Frostbound Viking Village, Dragon Kingdom, Ultimate Dwarven Kingdom and Moonlight Kingdom. The 128-pixel Sanctuary sheet uses Medieval Village Town, Magic Forest and Frostbound Viking Village. World props use a separate 32-pixel grid. The old generated item sheet is unused.
 
 ## Project Structure
 

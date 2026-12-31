@@ -1,11 +1,36 @@
 namespace ashen_veil.combat_heroes
 
-pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap, dt: f32) needs { ashen_veil.rl.Rl } {
+// Preserve the most recent intentional action during impact freeze.
+pub fn during_impact(cfg: ashen_veil.config.GameConfig, prior: i32) -> i32 needs { ashen_veil.rl.Rl } {
+    let classic = cfg.controller_preset == 1
+    if ashen_veil.rl.Rl.gp_pressed(6) != 0 || ashen_veil.rl.Rl.is_key_pressed(cfg.key_dodge) != 0 { return 3 }
+    if prior == 5 || ashen_veil.rl.Rl.is_key_pressed(cfg.key_guard) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0 { return 5 }
+    if prior == 3 || ashen_veil.rl.Rl.gp_down(9) != 0 { return prior }
+    if ashen_veil.rl.Rl.gp_pressed(if classic { 12 } else { 10 }) != 0 || ashen_veil.rl.Rl.is_key_pressed(85) != 0 || ashen_veil.rl.Rl.is_mouse_pressed(1) != 0 { return 2 }
+    if ashen_veil.rl.Rl.gp_pressed(if classic { 8 } else { 11 }) != 0 || ashen_veil.rl.Rl.is_key_pressed(cfg.key_attack) != 0 || ashen_veil.rl.Rl.is_mouse_pressed(0) != 0 { return 1 }
+    if ashen_veil.rl.Rl.gp_pressed(if classic { 5 } else { 12 }) != 0 || ashen_veil.rl.Rl.is_key_pressed(cfg.key_skill) != 0 { return 4 }
+    prior
+}
+
+pub fn stick_scale(len: f32) -> f32 {
+    if len <= 0.14 { 0.0 } else if len >= 0.82 { 1.0/len }
+    else { (len-0.14)/(0.68*len) }
+}
+
+test "radial stick keeps analog travel and rejects drift" {
+    assert stick_scale(0.11) == 0.0
+    assert stick_scale(0.2) > 0.0
+    assert stick_scale(0.48)*0.48 > 0.49 && stick_scale(0.48)*0.48 < 0.51
+    assert stick_scale(1.0) == 1.0
+}
+
+pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world.ZoneMap, dt: f32, queued: i32) needs { ashen_veil.rl.Rl } {
     let act = gs.active_hero.to_u64()
     let comp: u64 = if act == 0 { 1 } else { 0 }
 
     let i: u64 = 0
     while i < gs.heroes.len() {
+        if gs.heroes[i].recovery > 0.0 { gs.heroes[i].recovery = gs.heroes[i].recovery-dt }
         if gs.heroes[i].combo_window > 0.0 { gs.heroes[i].combo_window = gs.heroes[i].combo_window - dt }
         if gs.heroes[i].dodge_cd > 0.0 { gs.heroes[i].dodge_cd = gs.heroes[i].dodge_cd - dt }
         if gs.heroes[i].skill_cd > 0.0 { gs.heroes[i].skill_cd = gs.heroes[i].skill_cd - dt }
@@ -71,14 +96,14 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_s()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_down()) != 0 { iy = iy + 1.0 }
     let gx = ashen_veil.rl.Rl.gp_axis(ashen_veil.rl.axis_lx())
     let gy = ashen_veil.rl.Rl.gp_axis(ashen_veil.rl.axis_ly())
-    if gx > 0.22 || gx < -0.22 { ix = gx }
-    if gy > 0.22 || gy < -0.22 { iy = gy }
+    let scale = stick_scale(ashen_veil.types.sqrt_f32(gx*gx+gy*gy))
+    if scale > 0.0 { ix = gx*scale; iy = gy*scale }
     let ilen = ashen_veil.types.sqrt_f32(ix * ix + iy * iy)
-    if ilen > 1.0 { ix = ix / ilen; iy = iy / ilen }
-    else if ilen > 0.01 && ilen < 0.99 { ix = ix / ilen; iy = iy / ilen }
+    if ilen > 1.0 { ix = ix / ilen; iy = iy / ilen; ilen = 1.0 }
 
     // Controller Preset buttons (0=Souls Triggers, 1=Classic Face)
     let classic_gp = gs.cfg.controller_preset == 1
+    let chord = ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0
     let gp_swap_btn = if classic_gp { ashen_veil.rl.gp_rb() } else { ashen_veil.rl.gp_a() }
     let gp_atk_btn = if classic_gp { ashen_veil.rl.gp_x() } else { ashen_veil.rl.gp_rb() }
     let gp_skill_btn = if classic_gp { ashen_veil.rl.gp_y() } else { ashen_veil.rl.gp_rt() }
@@ -162,7 +187,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Tag Swap Hero (Tab / Q / Gamepad A or RB) — Tag Attack + Combo Transfer + Airborne Relay!
-    if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_swap) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_q()) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_swap_btn) != 0 {
+    if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_swap) != 0 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_q()) != 0 || (!chord && ashen_veil.rl.Rl.gp_pressed(gp_swap_btn) != 0) {
         ashen_veil.combat_dual.perform_tag_swap(mut gs, mut m)
         act = gs.active_hero.to_u64()
         comp = if act == 0 { 1 } else { 0 }
@@ -197,10 +222,16 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Guard & Perfect Parry (Left Shift / Gamepad LB)
-    let guard_pressed = ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_guard) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0
+    let guard_pressed = queued == 5 || ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_guard) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_lb()) != 0
     let guard_down = ashen_veil.rl.Rl.is_key_down(gs.cfg.key_guard) != 0 || ashen_veil.rl.Rl.gp_down(ashen_veil.rl.gp_lb()) != 0
     if guard_pressed {
         gs.heroes[act].parry_timer = gs.cfg.parry_window_sec()
+        gs.heroes[act].buffered_input = 0
+        gs.heroes[act].buffer_timer = 0.0
+        gs.heroes[act].attack_timer = 0.0
+        gs.heroes[act].charging = false
+        gs.heroes[act].charge_timer = 0.0
+        gs.heroes[act].charge_level = 0
         if gs.cfg.toggle_guard {
             gs.heroes[act].guarding = !gs.heroes[act].guarding
         }
@@ -216,11 +247,11 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Dodge Roll (Space / Gamepad B) + Airborne Air Dash + Proactive Perfect Dodge Detection!
-    let dodge_press = ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_dodge) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
+    let dodge_press = queued == 3 || ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_dodge) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0
     if dodge_press && gs.heroes[act].z > 6.0 && !gs.air_dash_used && ashen_veil.traversal.has_ability(gs.traversal_unlocks, 1) {
         gs.air_dash_used = true
-        let adx = if ilen > 0.01 { ix } else { gs.heroes[act].aim_x }
-        let ady = if ilen > 0.01 { iy } else { gs.heroes[act].aim_y }
+        let adx = if ilen > 0.01 { ix/ilen } else { gs.heroes[act].aim_x }
+        let ady = if ilen > 0.01 { iy/ilen } else { gs.heroes[act].aim_y }
         let apos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, adx * 115.0, ady * 115.0, 13.0)
         gs.heroes[act].x = apos.0
         gs.heroes[act].y = apos.1
@@ -230,8 +261,8 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
         ashen_veil.combat.add_text(mut gs, gs.heroes[act].x, gs.heroes[act].y - gs.heroes[act].z - 38.0, "AIR DASH!", 0x66EEFFFFu32)
         ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_dodge())
     } else if dodge_press && gs.heroes[act].dodge_cd <= 0.0 && gs.heroes[act].dodge_timer <= 0.0 {
-        let ddx = if ilen > 0.01 { ix } else if gs.heroes[act].aim_x != 0.0 || gs.heroes[act].aim_y != 0.0 { gs.heroes[act].aim_x } else { ashen_veil.types.facing_dx(gs.heroes[act].facing) }
-        let ddy = if ilen > 0.01 { iy } else if gs.heroes[act].aim_x != 0.0 || gs.heroes[act].aim_y != 0.0 { gs.heroes[act].aim_y } else { ashen_veil.types.facing_dy(gs.heroes[act].facing) }
+        let ddx = if ilen > 0.01 { ix/ilen } else if gs.heroes[act].aim_x != 0.0 || gs.heroes[act].aim_y != 0.0 { gs.heroes[act].aim_x } else { ashen_veil.types.facing_dx(gs.heroes[act].facing) }
+        let ddy = if ilen > 0.01 { iy/ilen } else if gs.heroes[act].aim_x != 0.0 || gs.heroes[act].aim_y != 0.0 { gs.heroes[act].aim_y } else { ashen_veil.types.facing_dy(gs.heroes[act].facing) }
         let d8 = ashen_veil.types.dir8_from_vec(ddx, ddy, gs.heroes[act].aim_dir)
         gs.heroes[act].aim_dir = d8
         gs.heroes[act].aim_x = ashen_veil.types.dir8_dx(d8)
@@ -296,16 +327,16 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
 
     // Light Attack (J / LMB / Gamepad Attack; supports Hold-to-Combo, Buffering & 8-dir Aim!)
     let lmb_press = ashen_veil.rl.Rl.is_mouse_pressed(0) != 0
-    let atk_trig = if gs.cfg.hold_to_combo {
-        ashen_veil.rl.Rl.is_key_down(gs.cfg.key_attack) != 0 || ashen_veil.rl.Rl.is_mouse_down(0) != 0 || ashen_veil.rl.Rl.gp_down(gp_atk_btn) != 0
+    let atk_trig = if queued == 1 { true } else if gs.cfg.hold_to_combo {
+        ashen_veil.rl.Rl.is_key_down(gs.cfg.key_attack) != 0 || ashen_veil.rl.Rl.is_mouse_down(0) != 0 || (!chord && ashen_veil.rl.Rl.gp_down(gp_atk_btn) != 0)
     } else {
-        ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_attack) != 0 || lmb_press || ashen_veil.rl.Rl.gp_pressed(gp_atk_btn) != 0
+        ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_attack) != 0 || lmb_press || (!chord && ashen_veil.rl.Rl.gp_pressed(gp_atk_btn) != 0)
     }
 
     // Heavy / Charge Attack (U / RMB / Gamepad LT [Souls] or RT [Classic])
     let rmb_press = ashen_veil.rl.Rl.is_mouse_pressed(1) != 0
-    let heavy_down = ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_u()) != 0 || ashen_veil.rl.Rl.is_mouse_down(1) != 0 || ashen_veil.rl.Rl.gp_down(gp_heavy_btn) != 0
-    let heavy_press = ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_u()) != 0 || rmb_press || ashen_veil.rl.Rl.gp_pressed(gp_heavy_btn) != 0
+    let heavy_down = queued == 2 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_u()) != 0 || ashen_veil.rl.Rl.is_mouse_down(1) != 0 || ashen_veil.rl.Rl.gp_down(gp_heavy_btn) != 0
+    let heavy_press = queued == 2 || ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_u()) != 0 || rmb_press || ashen_veil.rl.Rl.gp_pressed(gp_heavy_btn) != 0
 
     if (atk_trig || heavy_press) && !ult_press {
         if gs.lock_target >= 0 && gs.lock_target.to_u64() < gs.enemies.len() && gs.enemies[gs.lock_target.to_u64()].alive {
@@ -349,12 +380,15 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
         }
     }
 
-    if atk_trig && !ult_press && !gs.heroes[act].charging {
+    if atk_trig && !ult_press && !gs.heroes[act].charging && gs.heroes[act].dodge_timer > 0.0 {
+        gs.heroes[act].buffered_input = 1
+        gs.heroes[act].buffer_timer = 0.26
+    } else if atk_trig && !ult_press && !gs.heroes[act].charging {
         if gs.heroes[act].attack_timer > 0.0 && gs.heroes[act].attack_duration > 0.0 {
             let prog_l = 1.0 - (gs.heroes[act].attack_timer / gs.heroes[act].attack_duration)
-            if prog_l > 0.35 {
+            if prog_l > 0.57 && gs.heroes[act].recovery <= 0.17 {
                 gs.heroes[act].buffered_input = 1
-                gs.heroes[act].buffer_timer = 0.18
+                gs.heroes[act].buffer_timer = 0.17
             }
         } else {
             ashen_veil.combat_skills.trigger_hero_melee(mut gs, act)
@@ -362,7 +396,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Charge Attack Hold / Release Logic
-    if heavy_down && gs.heroes[act].dodge_timer <= 0.0 && gs.heroes[act].attack_timer <= 0.0 {
+    if heavy_down && gs.heroes[act].recovery <= 0.0 && gs.heroes[act].dodge_timer <= 0.0 && gs.heroes[act].attack_timer <= 0.0 {
         gs.heroes[act].charging = true
         let prev_lv = gs.heroes[act].charge_level
         gs.heroes[act].charge_timer = gs.heroes[act].charge_timer + dt
@@ -386,9 +420,9 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
             gs.heroes[act].charge_level = 0
             ashen_veil.combat_skills.start_weapon_attack(mut gs, act, 20 + (if lv_rel > 0 { lv_rel - 1 } else { 0 }))
         }
-    } else if heavy_press && gs.heroes[act].attack_timer > 0.0 {
+    } else if heavy_press && gs.heroes[act].attack_timer > 0.0 && gs.heroes[act].recovery <= 0.17 {
         gs.heroes[act].buffered_input = 2
-        gs.heroes[act].buffer_timer = 0.18
+        gs.heroes[act].buffer_timer = 0.17
     } else if !heavy_down && gs.heroes[act].charging {
         let lv_rel = gs.heroes[act].charge_level
         gs.heroes[act].charging = false
@@ -406,12 +440,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
 
     // Consume Buffered Input as soon as active attack ends (or enters cancel window)
     if gs.heroes[act].buffer_timer > 0.0 && gs.heroes[act].buffered_input > 0 && gs.heroes[act].dodge_timer <= 0.0 {
-        let can_cancel = gs.heroes[act].attack_timer <= 0.0
-        if !can_cancel && gs.heroes[act].attack_duration > 0.0 {
-            let cmv = ashen_veil.combat_weapons.get_weapon_move(cur_wt, gs.heroes[act].attack_move_id)
-            let prog_c = 1.0 - (gs.heroes[act].attack_timer / gs.heroes[act].attack_duration)
-            if prog_c >= cmv.active_end + 0.10 { can_cancel = true }
-        }
+        let can_cancel = gs.heroes[act].attack_timer <= 0.0 && gs.heroes[act].recovery <= 0.0
         if can_cancel {
             let bi = gs.heroes[act].buffered_input
             gs.heroes[act].buffered_input = 0
@@ -424,7 +453,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Slow-Mo 4-Slot Spell/Skill Radial Wheel (Hold K / Skill btn to select, tap to quick-cast!)
-    let skill_down = ashen_veil.rl.Rl.is_key_down(gs.cfg.key_skill) != 0 || ashen_veil.rl.Rl.gp_down(gp_skill_btn) != 0
+    let skill_down = queued == 4 || ashen_veil.rl.Rl.is_key_down(gs.cfg.key_skill) != 0 || ashen_veil.rl.Rl.gp_down(gp_skill_btn) != 0
     if skill_down {
         gs.wheel_hold_time = gs.wheel_hold_time + dt
         if gs.wheel_hold_time > 0.18 {
@@ -470,15 +499,15 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 
     // Summon Spectral Familiar (L / Gamepad Familiar)
-    if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_familiar) != 0 || ashen_veil.rl.Rl.gp_pressed(gp_fam_btn) != 0 {
+    if ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_familiar) != 0 || (!chord && ashen_veil.rl.Rl.gp_pressed(gp_fam_btn) != 0) {
         ashen_veil.combat_skills.trigger_summon_familiar(mut gs)
     }
 
     // 4 Quick-Slots (1-4 / D-Pad)
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_1()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_up()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 0) }
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_2()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_right()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 1) }
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_3()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_down()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 2) }
-    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_4()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_left()) != 0 { ashen_veil.combat_skills.use_quick_slot(mut gs, 3) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_1()) != 0 || (!chord && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_up()) != 0) { ashen_veil.combat_skills.use_quick_slot(mut gs, 0) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_2()) != 0 || (!chord && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_right()) != 0) { ashen_veil.combat_skills.use_quick_slot(mut gs, 1) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_3()) != 0 || (!chord && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_down()) != 0) { ashen_veil.combat_skills.use_quick_slot(mut gs, 2) }
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_4()) != 0 || (!chord && ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_dpad_left()) != 0) { ashen_veil.combat_skills.use_quick_slot(mut gs, 3) }
 
     // Move Active Hero (with Biome Environmental Hazard speed modifiers!)
     if gs.hazard_cd > 0.0 { gs.hazard_cd = gs.hazard_cd - dt }
@@ -498,7 +527,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     let move_speed: f32 = (if gs.heroes[act].guarding { base_spd * 0.52 } else { base_spd }) * hazard_spd * slow_mod * charge_mod * relic_spd * rune_spd
 
     // Step on Rune Switch ('w' = 119) -> Unlock Sanctum Gate ('g' = 103)!
-    if foot_ch == 119u8 && gs.zone >= 1 && gs.zone.to_u64() < gs.realm_gate_open.len() && !gs.realm_gate_open[gs.zone.to_u64()] {
+    if foot_ch == 119u8 && gs.zone >= 2 && gs.zone.to_u64() < gs.realm_gate_open.len() && !gs.realm_gate_open[gs.zone.to_u64()] {
         gs.realm_gate_open[gs.zone.to_u64()] = true
         let _ = m.unlock_gates()
         gs.banner_text = "RUNE SWITCH ACTIVATED! Sanctum Boss Gate Unlocked!"
@@ -560,7 +589,9 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
 
         gs.heroes[act].attack_timer = gs.heroes[act].attack_timer - dt
         gs.heroes[act].anim = 2
-        gs.heroes[act].anim_time = gs.heroes[act].anim_time + dt * 1.4
+        let massive = cur_wt == 1 || cur_wt == 4
+        let contact = if mv.multi_hit > 1 { mv.active_start } else { mv.active_start + (mv.active_end - mv.active_start) * 0.44 }
+        gs.heroes[act].anim_time = ashen_veil.combat_weapons.strike_pose(prog, contact) / 14.0
 
         let fx = if gs.heroes[act].aim_x != 0.0 || gs.heroes[act].aim_y != 0.0 { gs.heroes[act].aim_x } else { ashen_veil.types.facing_dx(gs.heroes[act].facing) }
         let fy = if gs.heroes[act].aim_x != 0.0 || gs.heroes[act].aim_y != 0.0 { gs.heroes[act].aim_y } else { ashen_veil.types.facing_dy(gs.heroes[act].facing) }
@@ -570,7 +601,11 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
             if cur_wt == ashen_veil.combat_weapons.wt_daggers() && mv_id >= 20 && mv_id <= 22 {
                 gs.heroes[act].invuln_timer = 0.14
             }
-            let pos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, fx * mv.lunge_speed * dt, fy * mv.lunge_speed * dt, 13.0)
+            // Peak forward velocity just before contact, then plant the feet.
+            let phase = (prog - mv.active_start) / (mv.active_end - mv.active_start)
+            let drive = 6.0 * phase * (1.0 - phase)
+            let travel = mv.lunge_speed * drive * dt / ashen_veil.combat_weapons.duration_scale(cur_wt, mv_id)
+            let pos = ashen_veil.combat.move_with_collision(m, gs.heroes[act].x, gs.heroes[act].y, fx * travel, fy * travel, 13.0)
             gs.heroes[act].x = pos.0
             gs.heroes[act].y = pos.1
 
@@ -583,6 +618,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
             let cur_ang = aim_ang + mv.sweep_start + (mv.sweep_end - mv.sweep_start) * af
             if !gs.heroes[act].attack_trail_active {
                 gs.heroes[act].attack_trail_active = true
+                ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_slash())
                 gs.heroes[act].attack_prev_angle = aim_ang + mv.sweep_start
             }
             let t_prev = mv.trail_inner + (mv.trail_outer - mv.trail_inner) * (if af > 0.18 { af - 0.18 } else { 0.0 })
@@ -604,7 +640,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
                 should_hit = true
             } else if mv.multi_hit >= 2 && gs.heroes[act].attack_hits_remaining == 1 && prog >= (mv.active_start + (mv.active_end - mv.active_start) * 0.55) {
                 should_hit = true
-            } else if mv.multi_hit == 1 && prog >= mv.active_start + 0.04 {
+            } else if mv.multi_hit == 1 && prog >= contact {
                 should_hit = true
             }
         }
@@ -680,11 +716,11 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
                 // Shockwave & Ground Slam VFX + crater decal!
                 if mv.shockwave || mv_id == 31 {
                     ashen_veil.combat.add_decal(mut gs, hit_x, hit_y, reach * 0.52, if mv_id == 31 || cur_wt == ashen_veil.combat_weapons.wt_warhammer() { 0 } else { 2 }, 6.5)
-                    ashen_veil.combat.spawn_vfx(mut gs, hit_x, hit_y - 6.0, 1, 0.30, 0.42 + reach / 280.0, mv.trail_color)
+                    ashen_veil.combat.spawn_vfx(mut gs, hit_x, hit_y - 6.0, if cur_wt == 4 { 6 } else { 1 }, 0.36, 0.42 + reach / 280.0, mv.trail_color)
                     ashen_veil.combat.spawn_particles(mut gs, hit_x, hit_y, 16, mv.trail_color, 155.0)
                     ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_hit())
                 } else {
-                    ashen_veil.combat.spawn_vfx(mut gs, hit_x, hit_y - 10.0, 0, 0.20, 0.28 + reach / 380.0, mv.trail_color)
+                    ashen_veil.combat.spawn_vfx(mut gs, hit_x, hit_y - 10.0, if cur_wt == 1 { 2 } else if cur_wt == 4 { 1 } else { 0 }, if cur_wt == 1 { 0.30 } else { 0.20 }, 0.28 + reach / 380.0, mv.trail_color)
                 }
 
                 // Tiered Environmental Destruction + Cracked Secret Vault Walls!
@@ -693,7 +729,7 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
                 // Check Sanctuary Training Dummy in Zone 0!
                 if ashen_veil.combat.hit_training_dummy(mut gs, hit_x, hit_y, reach + 22.0, dmg) {
                     ashen_veil.combat.add_text(mut gs, gs.dummy.x, gs.dummy.y - 54.0, mv.label.clone(), mv.trail_color)
-                    ashen_veil.combat.trigger_impact_feedback(mut gs, mv.hit_stop * 0.7, 0.08, mv.shake_mag * 0.7, mv.rumble * 0.7, mv.rumble * 0.5, 0.08)
+                    ashen_veil.combat.trigger_impact_feedback(mut gs, mv.hit_stop + (if massive { 0.037 } else { 0.015 }), 0.08, mv.shake_mag * 0.7, mv.rumble * 0.7, mv.rumble * 0.5, 0.08)
                 }
 
                 // Directional Arc / Cone Hit Detection against enemies
@@ -712,10 +748,16 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
                             if dot >= cos_lim { in_arc = true }
                         }
                         if d < reach + er && in_arc {
-                            let e_dmg = dmg
+                            let response = defend_contact(mut gs,ei,dx,dy,d,mv_id)
+                            if response == 0 { ei = ei+1; continue }
+                            let e_dmg = dmg*response/100
                             let e_proc = proc
-                            let e_hs = mv.hit_stop
+                            let e_hs = mv.hit_stop + (if massive { 0.037 } else if cur_wt == 0 || cur_wt == 5 { 0.019 } else { 0.006 })
+                            if e_hs > 0.115 { e_hs = 0.115 }
                             let e_kb = mv.knockback
+                            if e_kb > 0.0 && (mv_id == 2 || mv.heavy_break || massive) {
+                                e_kb = e_kb * (if massive { 1.38 } else { 1.20 })
+                            }
                             // Dagger Backstab: +50% DMG & guaranteed Bleed proc!
                             if cur_wt == ashen_veil.combat_weapons.wt_daggers() && ashen_veil.combat_weapons.is_backstab(gs.heroes[act].x, gs.heroes[act].y, gs.enemies[ei].x, gs.enemies[ei].y, gs.enemies[ei].facing) {
                                 e_dmg = (e_dmg * 150) / 100
@@ -832,6 +874,8 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
             if !gs.heroes[comp].attack_hit_done && gs.heroes[comp].attack_timer < 0.16 && best_ei >= 0 {
                 gs.heroes[comp].attack_hit_done = true
                 let bi = best_ei.to_u64()
+                // Companions capitalize on openings created by the player.
+                let assist = assist_power(gs.enemies[bi].brace,gs.enemies[bi].opening,gs.enemies[bi].stagger_timer,gs.companion_stance)
                 if gs.heroes[comp].class_id == 1 {
                     let dx = gs.enemies[bi].x - cx
                     let dy = gs.enemies[bi].y - cy
@@ -840,13 +884,13 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
                         let cproc = if gs.heroes[comp].active_proc > 0 { gs.heroes[comp].active_proc } else { 3 }
                         gs.projectiles.push(ashen_veil.types.make_projectile(
                             cx, cy, (dx / d) * 310.0, (dy / d) * 310.0,
-                            gs.heroes[comp].total_mag(), 7.0, true, cproc, 0xB866FFFFu32, 1.0
+                            gs.heroes[comp].total_mag()*assist/100, 7.0, true, if assist >= 100 { cproc } else { 0 }, 0xB866FFFFu32, 1.0
                         ))
                     }
                 } else if best_d < 66.0 {
                     let fx = ashen_veil.types.facing_dx(gs.heroes[comp].facing)
                     let fy = ashen_veil.types.facing_dy(gs.heroes[comp].facing)
-                    ashen_veil.combat.damage_enemy(mut gs, bi, gs.heroes[comp].total_atk() - 2, fx, fy, 16, gs.heroes[comp].active_proc)
+                    ashen_veil.combat.damage_enemy(mut gs, bi, gs.heroes[comp].total_atk()*assist/100, fx, fy, if assist >= 100 { 16 } else { 5 }, if assist >= 100 { gs.heroes[comp].active_proc } else { 0 })
                 }
             }
         } else if dist_leader > 260.0 {
@@ -984,3 +1028,86 @@ pub fn update_heroes(mut gs: ashen_veil.types.GameState, mut m: ashen_veil.world
     }
 }
 
+
+
+// Only a deliberate attack can break a raised guard. Combo finishers still
+// count as lights, even when their move data permits breaking scenery.
+fn contact_pct(front: bool,guard: bool,exposed: bool,move_id: i32) -> i32 {
+    if exposed { return 165 }
+    if !front { return 135 }
+    if guard {
+        if (move_id >= 10 && move_id < 30) || move_id == 31 || move_id == 32 { return 125 }
+        return 0
+    }
+    100
+}
+
+pub fn defend_contact(mut gs: ashen_veil.types.GameState,i: u64,dx: f32,dy: f32,d: f32,move_id: i32) -> i32 needs { ashen_veil.rl.Rl } {
+    let e = gs.enemies[i].clone()
+    if e.challenge != 0 { return 0 }
+    let fx = if e.telegraph > 0.0 { e.lunge_dx } else { ashen_veil.types.facing_dx(e.facing) }
+    let fy = if e.telegraph > 0.0 { e.lunge_dy } else { ashen_veil.types.facing_dy(e.facing) }
+    let front = d < 12.0 || -dx*fx-dy*fy >= d*0.28
+    let exposed = e.opening > 0.0 || e.stagger_timer > 0.0 || e.z > 4.0 || e.ai_state == 1
+    let pct = contact_pct(front,e.brace > 0.0,exposed,move_id)
+    if pct == 0 {
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_parry())
+        ashen_veil.combat.spawn_vfx(mut gs,e.x+fx*17.0,e.y+fy*17.0-21.0,2,0.22,0.38,0xFFDF94FFu32)
+        ashen_veil.combat.trigger_impact_feedback(mut gs,0.034,0.08,2.8,0.32,0.22,0.08)
+        if e.telegraph <= 0.0 && d < 105.0 && (e.kind == 1 || e.kind == 2 || e.kind == 5 || e.kind == 8 || e.kind == 9 || e.kind == 11) {
+            let sign: f32 = if e.id%2 == 0 { 1.0 } else { -1.0 }
+            gs.enemies[i].vx = -fx*360.0-fy*sign*480.0
+            gs.enemies[i].vy = -fy*360.0+fx*sign*480.0
+            gs.enemies[i].atk_cd = 0.33
+            gs.enemies[i].brace = 0.28
+        } else if e.telegraph <= 0.0 && d < 105.0 && (!e.is_boss || e.attack_step != 0) {
+            gs.enemies[i].telegraph_kind = 3
+            gs.enemies[i].telegraph = 0.48
+            gs.enemies[i].lunge_dx = if d > 1.0 { -dx/d } else { fx }
+            gs.enemies[i].lunge_dy = if d > 1.0 { -dy/d } else { fy }
+            gs.enemies[i].atk_cd = 1.65
+            gs.enemies[i].brace = 0.52
+        }
+        return 0
+    }
+    if exposed || !front || (e.brace > 0.0 && move_id >= 10) {
+        gs.enemies[i].pressure = 0.0
+        gs.enemies[i].brace = 0.0
+        if !exposed && e.brace > 0.0 && e.resolve_time <= 0.0 && (e.telegraph <= 0.0 || !e.is_boss) {
+            gs.enemies[i].resolve_time = if e.is_boss { 3.6 } else { 2.0 }
+            gs.enemies[i].opening = if e.is_boss { 0.4 } else { 0.72 }
+            gs.enemies[i].telegraph = 0.0
+            gs.enemies[i].atk_cd = 0.86
+            ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ceramic())
+        }
+        return pct
+    }
+    if e.resolve_time > 0.0 { return pct }
+    if e.pressure > 0.0 || e.is_boss || e.kind == 4 || e.kind == 7 {
+        gs.enemies[i].brace = 1.24
+        gs.enemies[i].pressure = 0.0
+        if e.telegraph <= 0.0 && e.atk_cd > 0.58 { gs.enemies[i].atk_cd = 0.58 }
+    } else { gs.enemies[i].pressure = 1.25 }
+    pct
+}
+
+test "frontal light chains bounce while deliberate breaks and flanks punish a guard" {
+    assert contact_pct(true,true,false,0) == 0
+    assert contact_pct(true,true,false,2) == 0
+    assert contact_pct(true,true,false,10) > 100
+    assert contact_pct(false,true,false,1) > 100
+    assert contact_pct(true,true,true,1) > 100
+}
+
+fn assist_power(brace: f32, opening: f32, stagger: f32, stance: i32) -> i32 {
+    if opening > 0.0 || stagger > 0.0 { 115 }
+    else if brace > 0.0 { 15 }
+    else if stance == 1 { 56 }
+    else { 40 }
+}
+
+test "companion damage rewards openings over passive pressure" {
+    assert assist_power(1.0,0.0,0.0,1) < assist_power(0.0,0.0,0.0,0)
+    assert assist_power(0.0,0.5,0.0,0) > 100
+    assert assist_power(0.0,0.0,0.5,0) > 100
+}

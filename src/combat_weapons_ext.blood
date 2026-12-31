@@ -216,7 +216,7 @@ test "all 10 weapon identities resolve and have distinct profiles" {
         base_atk: 20, base_def: 10, base_mag: 10,
         bonus_atk: 0, bonus_def: 0, bonus_mag: 0, bonus_hp: 0, bonus_mp: 0,
         active_proc: 0, set_bonus_desc: "", loadout: ashen_veil.gear.empty_loadout(),
-        combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
+        recovery: 0.0, combo_step: 0, combo_window: 0.0, attack_timer: 0.0, attack_hit_done: false,
         dodge_timer: 0.0, dodge_cd: 0.0, dodge_dx: 0.0, dodge_dy: 0.0, dodge_buff_timer: 0.0,
         guarding: false, parry_timer: 0.0, skill_cd: 0.0, hurt_timer: 0.0, invuln_timer: 0.0,
         bleed_buildup: 0, burn_timer: 0.0, burn_tick: 0.0, slow_timer: 0.0, mp_regen_acc: 0.0,

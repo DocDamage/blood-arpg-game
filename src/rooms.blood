@@ -1,0 +1,125 @@
+namespace ashen_veil.rooms
+
+pub fn inside(sid: i32) -> bool {
+    sid == 0 || sid == 3 || sid == 4 || sid == 6 || sid == 7 || sid == 8
+}
+
+// Room coordinates are local to the threshold. The outdoor party stays by the door.
+fn walkable(items: Vec<ashen_veil.fittings.Piece>,x: f32,y: f32) -> bool {
+    if y > 210.0 && (x < -32.0 || x > 32.0) { return false }
+    if x < -532.0 || x > 532.0 || y < -199.0 || y > 244.0 { return false }
+    if y < -111.0 && x > -52.0 && x < 52.0 { return false }
+    let i: u64 = 0
+    while i < items.len() {
+        let p = items[i]
+        if p.hw > 0.0 && x > p.x-p.hw-12.0 && x < p.x+p.hw+12.0 && y > p.foot-p.hh-8.0 && y < p.foot+p.hh+8.0 { return false }
+        i = i+1
+    }
+    true
+}
+
+fn at_counter(x: f32,y: f32) -> bool { x > -113.0 && x < 113.0 && y < 37.0 && y > -139.0 }
+
+pub fn update(mut gs: ashen_veil.types.GameState, dt: f32) needs { ashen_veil.rl.Rl } {
+    let dx: f32 = 0.0
+    let dy: f32 = 0.0
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_w()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_up()) != 0 { dy = -1.0 }
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_s()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_down()) != 0 { dy = 1.0 }
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_a()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_left()) != 0 { dx = -1.0 }
+    if ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_d()) != 0 || ashen_veil.rl.Rl.is_key_down(ashen_veil.rl.key_right()) != 0 { dx = 1.0 }
+    let gx = ashen_veil.rl.Rl.gp_axis(ashen_veil.rl.axis_lx())
+    let gy = ashen_veil.rl.Rl.gp_axis(ashen_veil.rl.axis_ly())
+    let strength = ashen_veil.combat_heroes.stick_scale(ashen_veil.types.sqrt_f32(gx*gx+gy*gy))
+    if strength > 0.0 { dx = gx*strength; dy = gy*strength }
+    let pieces = ashen_veil.fittings.layout(gs.town_station)
+    let length = ashen_veil.types.sqrt_f32(dx*dx+dy*dy)
+    if length > 1.0 { dx = dx/length; dy = dy/length }
+    let speed = if dt > 0.05 { 13.0 } else { dt*260.0 }
+    let x = gs.room_x + dx*speed
+    let y = gs.room_y + dy*speed
+    gs.room_walking = false
+    if walkable(pieces,x,gs.room_y) && x != gs.room_x { gs.room_x = x; gs.room_walking = true }
+    if walkable(pieces,gs.room_x,y) && y != gs.room_y { gs.room_y = y; gs.room_walking = true }
+    if length > 0.01 { gs.room_face = ashen_veil.types.dir8_from_vec(dx,dy,gs.room_face) }
+    let use_key = ashen_veil.rl.Rl.is_key_pressed(gs.cfg.key_interact) != 0 || ashen_veil.rl.Rl.gp_pressed(if gs.cfg.controller_preset == 1 { 7 } else { 5 }) != 0
+    if ashen_veil.rl.Rl.is_key_pressed(ashen_veil.rl.key_escape()) != 0 || ashen_veil.rl.Rl.gp_pressed(ashen_veil.rl.gp_b()) != 0 || ((dy > 0.0 || use_key) && y >= 242.0 && x > -50.0 && x < 50.0) {
+        gs.ui_mode = 0
+        gs.town_station = -1
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_door())
+    } else if use_key && at_counter(gs.room_x,gs.room_y) {
+        gs.ui_mode = 6
+        gs.room_walking = false
+        ashen_veil.rl.Rl.play_sfx(ashen_veil.rl.sfx_ui())
+    }
+}
+
+fn hero_at(gs: ashen_veil.types.GameState,cx: f32,cy: f32) needs { ashen_veil.rl.Rl } {
+    let hero = gs.heroes[gs.active_hero.to_u64()]
+    ashen_veil.render.draw_sprite_frame_ext(hero.tex_id,64,if gs.room_walking { 1 } else { 0 },gs.room_face,gs.clock,cx+gs.room_x,cy+gs.room_y,0.0,0.0,1.44,1.44,0.0,0xFFFFFFFFu32)
+}
+
+pub fn draw(gs: ashen_veil.types.GameState,a: ashen_veil.types.SpriteAssets,w: i32,h: i32) needs { ashen_veil.rl.Rl } {
+    let sid = gs.town_station
+    let cx = w.to_f32()*0.5
+    let cy = h.to_f32()*0.5
+    let timber = sid == 3 || sid == 8 || sid == 4
+    let j: i32 = -5
+    while j <= 5 {
+        let i: i32 = -11
+        while i <= 11 {
+            let x = cx+i.to_f32()*48.0
+            let y = cy+j.to_f32()*48.0
+            ashen_veil.render_sanctuary.prop(a.station_props,if timber { 32 } else { 33 },x,y,54.0)
+            if j == -5 || j == -4 || j == 5 && i != 0 {
+                let row: f32 = if timber { 0.0 } else if sid == 6 { 240.0 } else { 48.0 }
+                ashen_veil.rl.Rl.draw_tex_rect(a.walls,96.0,row,48.0,48.0,x-24.0,y-24.0,48.0,48.0,0,0xFFFFFFFFu32)
+            }
+            i = i+1
+        }
+        ashen_veil.rl.Rl.draw_tex_rect(a.walls,48.0,if timber { 0.0 } else { 48.0 },48.0,48.0,cx-600.0,cy+j.to_f32()*48.0-24.0,48.0,48.0,0,0xFFFFFFFFu32)
+        ashen_veil.rl.Rl.draw_tex_rect(a.walls,48.0,if timber { 0.0 } else { 48.0 },48.0,48.0,cx+552.0,cy+j.to_f32()*48.0-24.0,48.0,48.0,0,0xFFFFFFFFu32)
+        j = j+1
+    }
+    ashen_veil.render_sanctuary.prop(a.station_props,43,cx,cy+240.0,90.0)
+    let keeper = if sid == 0 { 1048 } else if sid == 3 { a.wayfarer } else if sid == 4 { 1138 } else if sid == 6 { a.aldric } else { 1050 }
+    let pieces = ashen_veil.fittings.layout(sid)
+    let drawn = false
+    let hosted = false
+    let k: u64 = 0
+    while k < pieces.len() {
+        let p = pieces[k]
+        if p.hw > 0.0 && !hosted && p.foot >= -136.0 {
+            if sid != 8 { ashen_veil.render.draw_sprite_frame(keeper,64,0,0,gs.clock,cx,cy-151.0,0.0,0.0,1.48,0xFFFFFFFFu32) }
+            hosted = true
+        }
+        if p.hw > 0.0 && !drawn && gs.room_y < p.foot {
+            hero_at(gs,cx,cy)
+            drawn = true
+        }
+        if p.slot >= 100 { ashen_veil.render_sanctuary.prop(a.station_props,p.slot-100,cx+p.x,cy+p.y,p.size) }
+        else { ashen_veil.render_sanctuary.prop(a.fittings,p.slot,cx+p.x,cy+p.y,p.size) }
+        k = k+1
+    }
+    if !drawn { hero_at(gs,cx,cy) }
+    let st = ashen_veil.sanctuary.get_station(sid)
+    ashen_veil.render.draw_str_shadow(st.name.clone(),46,32,25,0xFFE6A4FFu32)
+    let mode = gs.cfg.active_glyphs(ashen_veil.rl.Rl.using_gamepad())
+    let button = if mode == 2 { if gs.cfg.controller_preset == 1 { "Cross" } else { "Triangle" } } else { gs.cfg.glyph_for(mode,"interact") }
+    let msg = if at_counter(gs.room_x,gs.room_y) { if sid == 8 { "[$button] Rest and manage trophies" } else { "[$button] Speak to the keeper" } } else if sid == 8 { "Visit the writing desk to rest or display trophies" } else { "Approach the counter" }
+    ashen_veil.rl.draw_str(msg,46,h-60,18,0xFFEDCCFFu32)
+    ashen_veil.rl.draw_str(if mode == 2 { "Circle   Leave" } else { "Esc / B   Leave" },w-201,h-60,18,0xC9B59AFFu32)
+}
+
+test "six furnished rooms keep the counter and exit connected" {
+    let ids = [0i32,3,4,6,7,8]
+    let i: u64 = 0
+    while i < ids.len() {
+        let pieces = ashen_veil.fittings.layout(ids[i])
+        assert pieces.len() >= 16
+        let y: f32 = 240.0
+        while y >= 0.0 { assert walkable(pieces,0.0,y); y = y-4.0 }
+        assert at_counter(0.0,0.0)
+        assert !walkable(pieces,0.0,-70.0)
+        i = i+1
+    }
+}

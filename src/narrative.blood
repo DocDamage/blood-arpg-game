@@ -263,10 +263,15 @@ pub fn render_story_modal(
     let sh_d: f32 = 230.0
     let stage_bg: u32 = if gs.moral_alignment >= 20 { 0x1E1A2EFFu32 } else if gs.moral_alignment <= -20 { 0x22081CFFu32 } else { 0x140E22FFu32 }
     ashen_veil.render_ui.draw_gothic_panel(sx, sy, sw_d, sh_d, stage_bg, 0xA88846CCu32, 0xE8C04EFFu32)
-    // Glowing crimson-violet seal crack beneath the rising Beneath-One!
-    let pulse = ashen_veil.types.sin_approx(gs.clock * 3.5) * 6.0
-    let crack_col: u32 = if gs.moral_alignment >= 20 { 0xFFE68888u32 } else { 0xEE3366AAu32 }
-    ashen_veil.rl.Rl.draw_ellipse(sx + sw_d * 0.5, sy + sh_d - 28.0, 120.0 + aw.to_f32() * 1.4 + pulse, 24.0, crack_col)
+    let center = sx + sw_d * 0.5
+    let threshold = sy + sh_d - 94.0
+    ashen_veil.render_sanctuary.prop(assets.station_props,29,center,threshold,171.0)
+    ashen_veil.render_sanctuary.prop(assets.station_props,38,center-113.0,threshold+45.0,88.0)
+    ashen_veil.render_sanctuary.prop(assets.station_props,38,center+113.0,threshold+45.0,88.0)
+    let pulse = gs.clock * 0.72
+    let cycle = if gs.cfg.reduced_motion { 0.38 } else { pulse - pulse.to_i32().to_f32() }
+    ashen_veil.rl.Rl.draw_impact(2,center,threshold+16.0,cycle,0.68,0,0xFFFFFFFFu32)
+    ashen_veil.render.draw_item_icon(assets.item_icons,14,center-26.0,threshold-9.0,52.0)
     // Twin Heroes facing the Beneath-One silhouette
     ashen_veil.render.draw_sprite_frame(gs.heroes[0].tex_id, 64, 0, 2, gs.clock, sx + 210.0, sy + sh_d - 26.0, 0.0, 0.0, 2.3, 0xFFFFFFFFu32)
     ashen_veil.render.draw_sprite_frame(gs.heroes[1].tex_id, 64, 0, 2, gs.clock + 0.4, sx + 145.0, sy + sh_d - 20.0, 0.0, 0.0, 2.1, 0xFFFFFFFFu32)

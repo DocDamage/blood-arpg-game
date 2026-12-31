@@ -5,7 +5,29 @@
 #include <stdlib.h>
 #include <string.h>
 
+void ds_init(void *);
+void ds_tick(void);
+int ds_active(void),ds_pressed_any(void),ds_button(int,int);
+float ds_axis(int);
+float rlb_gp_axis(int32_t);
 #define MAX_TEXTURES 256
+#define CAST(id) (((id)>=1000&&(id)<1252)||((id)>=2000&&(id)<2252))
+static Texture2D cast[48];
+static int cast_id[48],recent[48],serial;
+static Texture2D actor(int id){
+    int slot=0;
+    for(int i=0;i<48;i++){
+        if(cast_id[i]==id){recent[i]=++serial;return cast[i];}
+        if(recent[i]<recent[slot])slot=i;
+    }
+    if(cast[slot].id)UnloadTexture(cast[slot]);
+    char file[64];
+    if(id>=2000) snprintf(file,sizeof(file),"assets/cast/boss_%03d.png",id-2000);
+    else snprintf(file,sizeof(file),"assets/cast/%03d.png",id-1000);
+    cast[slot]=LoadTexture(file);
+    cast_id[slot]=id;recent[slot]=++serial;
+    return cast[slot];
+}
 #define MAX_SFX 32
 #define MAX_MUSIC 26
 #define MAX_LIGHTS 16
@@ -148,62 +170,27 @@ static Color unpack_rgba(uint32_t rgba) {
     return c;
 }
 
-static Sound make_tone(float freq0, float freq1, float duration, float vol, int wave_type) {
-    int sample_rate = 22050;
-    int frames = (int)(sample_rate * duration);
-    if (frames < 64) frames = 64;
-    short *samples = (short *)malloc((size_t)frames * sizeof(short));
-    if (!samples) {
-        Sound empty = {0};
-        return empty;
-    }
-    double phase = 0.0;
-    uint32_t rng = 0x12345678u;
-    for (int i = 0; i < frames; i++) {
-        float t = (float)i / (float)frames;
-        float env = (1.0f - t) * (1.0f - t);
-        if (i < 120) env *= (float)i / 120.0f;
-        float freq = freq0 + (freq1 - freq0) * t;
-        phase += 6.28318530718 * (double)freq / (double)sample_rate;
-        float s = 0.0f;
-        if (wave_type == 0) {
-            s = (float)sin(phase);
-        } else if (wave_type == 1) {
-            s = sin(phase) >= 0.0 ? 0.8f : -0.8f;
-        } else if (wave_type == 2) {
-            rng = rng * 1664525u + 1013904223u;
-            float noise = ((float)(rng & 0xFFFF) / 32768.0f) - 1.0f;
-            s = noise * 0.7f + (float)sin(phase) * 0.3f;
-        } else {
-            double p2 = phase * 1.5;
-            s = (float)(sin(phase) * 0.6 + sin(p2) * 0.4);
-        }
-        float val = s * env * vol * 28000.0f;
-        if (val > 32767.0f) val = 32767.0f;
-        if (val < -32767.0f) val = -32767.0f;
-        samples[i] = (short)val;
-    }
-    Wave w = {0};
-    w.frameCount = (unsigned int)frames;
-    w.sampleRate = (unsigned int)sample_rate;
-    w.sampleSize = 16;
-    w.channels = 1;
-    w.data = samples;
-    Sound snd = LoadSoundFromWave(w);
-    free(samples);
-    return snd;
+#include "impact.inc"
+
+enum { SFX_SWING = 0, SFX_IMPACT = 1 };
+
+static void apply_sfx_mix(int id) {
+    // Keep the swing behind the impact, even after changing the volume sliders.
+    float gain = id == SFX_SWING ? 0.40f : id == SFX_IMPACT ? 0.63f : 1.0f;
+    SetSoundVolume(g_sfx[id], g_sfx_vol * g_master_vol * gain);
 }
 
-static void load_sfx_slot(int id, const char *path, float f0, float f1, float dur, float vol, int wave) {
+static void load_sfx_slot(int id, const char *path) {
     if (id < 0 || id >= MAX_SFX) return;
-    if (FileExists(path)) {
-        g_sfx[id] = LoadSound(path);
-        g_sfx_ready[id] = 1;
-    } else {
-        g_sfx[id] = make_tone(f0, f1, dur, vol, wave);
-        g_sfx_ready[id] = 1;
+    g_sfx[id] = LoadSound(path);
+    if (!g_sfx[id].frameCount) {
+        TraceLog(LOG_ERROR, "Could not load sound %s", path);
+        return;
     }
-    SetSoundVolume(g_sfx[id], g_sfx_vol * g_master_vol);
+    g_sfx_ready[id] = 1;
+    if (id == SFX_SWING) SetSoundPitch(g_sfx[id], 0.75f);
+    if (id == SFX_IMPACT) SetSoundPitch(g_sfx[id], 0.84f);
+    apply_sfx_mix(id);
 }
 
 static void load_music_slot(int id, const char *path) {
@@ -220,6 +207,8 @@ void rlb_init(int32_t width, int32_t height, const char *title, int32_t target_f
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(width, height, title);
+    ds_init(GetWindowHandle());
+    load_clips();
     SetTargetFPS(target_fps);
     SetExitKey(KEY_NULL);
     g_canvas = LoadRenderTexture(VIRTUAL_W, VIRTUAL_H);
@@ -282,22 +271,22 @@ void rlb_init_audio(void) {
     if (!IsAudioDeviceReady()) return;
     g_audio_ready = 1;
 
-    load_sfx_slot(0,  "assets/audio/sfx/slash.wav",     520.0f, 140.0f, 0.11f, 0.45f, 2);
-    load_sfx_slot(1,  "assets/audio/sfx/hit.wav",       180.0f, 55.0f,  0.14f, 0.65f, 2);
-    load_sfx_slot(2,  "assets/audio/sfx/dodge.wav",     240.0f, 420.0f, 0.12f, 0.35f, 2);
-    load_sfx_slot(3,  "assets/audio/sfx/spell.wav",     320.0f, 780.0f, 0.24f, 0.45f, 3);
-    load_sfx_slot(4,  "assets/audio/sfx/hurt.wav",      150.0f, 70.0f,  0.20f, 0.60f, 1);
-    load_sfx_slot(5,  "assets/audio/sfx/levelup.wav",   440.0f, 880.0f, 0.42f, 0.50f, 3);
-    load_sfx_slot(6,  "assets/audio/sfx/pickup.wav",    660.0f, 990.0f, 0.12f, 0.40f, 0);
-    load_sfx_slot(7,  "assets/audio/sfx/boss_roar.wav", 110.0f, 42.0f,  0.55f, 0.75f, 2);
-    load_sfx_slot(8,  "assets/audio/sfx/ui_click.wav",  520.0f, 680.0f, 0.07f, 0.35f, 0);
-    load_sfx_slot(9,  "assets/audio/sfx/summon.wav",    260.0f, 620.0f, 0.32f, 0.48f, 3);
-    load_sfx_slot(10, "assets/audio/sfx/parry.wav",     880.0f, 1320.0f,0.18f, 0.70f, 3);
-    load_sfx_slot(11, "assets/audio/sfx/ceramic.wav",   420.0f, 180.0f, 0.16f, 0.55f, 2);
-    load_sfx_slot(12, "assets/audio/sfx/chain.wav",     600.0f, 380.0f, 0.20f, 0.50f, 2);
-    load_sfx_slot(13, "assets/audio/sfx/fire.wav",      300.0f, 120.0f, 0.22f, 0.50f, 2);
-    load_sfx_slot(14, "assets/audio/sfx/ice.wav",       900.0f, 450.0f, 0.20f, 0.48f, 3);
-    load_sfx_slot(15, "assets/audio/sfx/door.wav",      140.0f, 90.0f,  0.30f, 0.50f, 2);
+    load_sfx_slot(SFX_SWING,  "assets/audio/sfx/slash.wav");
+    load_sfx_slot(SFX_IMPACT, "assets/audio/sfx/hit.wav");
+    load_sfx_slot(2,  "assets/audio/sfx/dodge.wav");
+    load_sfx_slot(3,  "assets/audio/sfx/spell.wav");
+    load_sfx_slot(4,  "assets/audio/sfx/hurt.wav");
+    load_sfx_slot(5,  "assets/audio/sfx/levelup.wav");
+    load_sfx_slot(6,  "assets/audio/sfx/pickup.wav");
+    load_sfx_slot(7,  "assets/audio/sfx/boss_roar.wav");
+    load_sfx_slot(8,  "assets/audio/sfx/ui_click.wav");
+    load_sfx_slot(9,  "assets/audio/sfx/summon.wav");
+    load_sfx_slot(10, "assets/audio/sfx/parry.wav");
+    load_sfx_slot(11, "assets/audio/sfx/ceramic.wav");
+    load_sfx_slot(12, "assets/audio/sfx/chain.wav");
+    load_sfx_slot(13, "assets/audio/sfx/fire.wav");
+    load_sfx_slot(14, "assets/audio/sfx/ice.wav");
+    load_sfx_slot(15, "assets/audio/sfx/door.wav");
 
     char mpath[64];
     for (int i = 0; i < 20; i++) {
@@ -317,7 +306,7 @@ void rlb_set_volumes(float master, float ost, float sfx) {
     g_sfx_vol = sfx;
     if (!g_audio_ready) return;
     for (int i = 0; i < MAX_SFX; i++) {
-        if (g_sfx_ready[i]) SetSoundVolume(g_sfx[i], g_sfx_vol * g_master_vol);
+        if (g_sfx_ready[i]) apply_sfx_mix(i);
     }
     for (int i = 0; i < MAX_MUSIC; i++) {
         if (g_music_ready[i]) SetMusicVolume(g_music[i], g_ost_vol * g_master_vol);
@@ -396,6 +385,8 @@ void rlb_close(void) {
         CloseAudioDevice();
         g_audio_ready = 0;
     }
+    for (int i=0;i<8;i++) if (clips[i].id) UnloadTexture(clips[i]);
+    for(int i=0;i<48;i++)if(cast[i].id){UnloadTexture(cast[i]);cast_id[i]=0;cast[i].id=0;}
     CloseWindow();
 }
 
@@ -415,28 +406,29 @@ float rlb_get_frame_time(void) {
     g_stick_pulse[1] = 0;
     g_stick_pulse[2] = 0;
     g_stick_pulse[3] = 0;
-    if (IsGamepadAvailable(0)) {
-        if (GetGamepadButtonPressed() != GAMEPAD_BUTTON_UNKNOWN) {
+    ds_tick();
+    if (ds_active() || IsGamepadAvailable(0)) {
+        if (GetGamepadButtonPressed() != GAMEPAD_BUTTON_UNKNOWN || (ds_active() && ds_pressed_any())) {
             g_using_gamepad = 1;
         }
-        float ax = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_X);
-        float ay = GetGamepadAxisMovement(0, GAMEPAD_AXIS_LEFT_Y);
+        float ax = rlb_gp_axis(GAMEPAD_AXIS_LEFT_X);
+        float ay = rlb_gp_axis(GAMEPAD_AXIS_LEFT_Y);
         if (fabsf(ax) > 0.35f || fabsf(ay) > 0.35f) {
             g_using_gamepad = 1;
         }
-        // Left-stick directional menu pulses (initial trigger at 0.55, repeat every 0.18s)
-        int dx = (ax > 0.55f) ? 1 : ((ax < -0.55f) ? -1 : 0);
-        int dy = (ay > 0.55f) ? 1 : ((ay < -0.55f) ? -1 : 0);
+        // Left-stick directional menu pulses (initial trigger at 0.44, repeat every 0.13s)
+        int dx = (ax > 0.44f) ? 1 : ((ax < -0.44f) ? -1 : 0);
+        int dy = (ay > 0.44f) ? 1 : ((ay < -0.44f) ? -1 : 0);
         if (dx == 0 && fabsf(ax) < 0.30f) { g_stick_nav_x = 0; g_stick_rep_x = 0.0f; }
         else if (dx != 0) {
             if (dx != g_stick_nav_x) {
                 g_stick_nav_x = dx;
-                g_stick_rep_x = 0.34f;
+                g_stick_rep_x = 0.28f;
                 g_stick_pulse[dx < 0 ? 2 : 3] = 1;
             } else {
                 g_stick_rep_x -= dt;
                 if (g_stick_rep_x <= 0.0f) {
-                    g_stick_rep_x = 0.18f;
+                    g_stick_rep_x = 0.13f;
                     g_stick_pulse[dx < 0 ? 2 : 3] = 1;
                 }
             }
@@ -445,12 +437,12 @@ float rlb_get_frame_time(void) {
         else if (dy != 0) {
             if (dy != g_stick_nav_y) {
                 g_stick_nav_y = dy;
-                g_stick_rep_y = 0.34f;
+                g_stick_rep_y = 0.28f;
                 g_stick_pulse[dy < 0 ? 0 : 1] = 1;
             } else {
                 g_stick_rep_y -= dt;
                 if (g_stick_rep_y <= 0.0f) {
-                    g_stick_rep_y = 0.18f;
+                    g_stick_rep_y = 0.13f;
                     g_stick_pulse[dy < 0 ? 0 : 1] = 1;
                 }
             }
@@ -635,6 +627,13 @@ void rlb_draw_lit_tex_rect(
     int32_t flip_x,
     uint32_t tint_rgba
 ) {
+    if(CAST(id)){
+        float ratio=sw==80?0.8f:1.f;
+        Texture2D t=actor(id);
+        if(t.id)DrawTexturePro(t,(Rectangle){sx*ratio,sy*ratio,(flip_x?-sw:sw)*ratio,sh*ratio},
+            (Rectangle){dx,dy,dw,dh},(Vector2){0,0},0,unpack_rgba(tint_rgba));
+        return;
+    }
     if (id < 0 || id >= MAX_TEXTURES || !g_tex_used[id]) return;
     Rectangle src = { sx, sy, flip_x ? -sw : sw, sh };
     Rectangle dst = { dx, dy, dw, dh };
@@ -658,11 +657,13 @@ void rlb_draw_lit_tex_rect(
 }
 
 int32_t rlb_tex_width(int32_t id) {
+    if(CAST(id))return 512;
     if (id < 0 || id >= MAX_TEXTURES || !g_tex_used[id]) return 0;
     return g_textures[id].width;
 }
 
 int32_t rlb_tex_height(int32_t id) {
+    if(CAST(id))return 3072;
     if (id < 0 || id >= MAX_TEXTURES || !g_tex_used[id]) return 0;
     return g_textures[id].height;
 }
@@ -674,6 +675,13 @@ void rlb_draw_tex_rect(
     int32_t flip_x,
     uint32_t tint_rgba
 ) {
+    if(CAST(id)){
+        float ratio=sw==80?0.8f:1.f;
+        Texture2D t=actor(id);
+        if(t.id)DrawTexturePro(t,(Rectangle){sx*ratio,sy*ratio,(flip_x?-sw:sw)*ratio,sh*ratio},
+            (Rectangle){dx,dy,dw,dh},(Vector2){0,0},0,unpack_rgba(tint_rgba));
+        return;
+    }
     if (id < 0 || id >= MAX_TEXTURES || !g_tex_used[id]) return;
     Rectangle src = { sx, sy, flip_x ? -sw : sw, sh };
     Rectangle dst = { dx, dy, dw, dh };
@@ -788,26 +796,30 @@ int32_t rlb_is_mouse_down(int32_t btn) {
 
 // Gamepad API (Controller 0)
 int32_t rlb_gp_available(void) {
+    if(ds_active())return 1;
     return IsGamepadAvailable(0) ? 1 : 0;
 }
 
 int32_t rlb_gp_down(int32_t btn) {
+    if(ds_active())return ds_button(btn,0);
     if (!IsGamepadAvailable(0)) return 0;
     return IsGamepadButtonDown(0, btn) ? 1 : 0;
 }
 
 int32_t rlb_gp_pressed(int32_t btn) {
+    if(ds_active())return ds_button(btn,1);
     if (!IsGamepadAvailable(0)) return 0;
     return IsGamepadButtonPressed(0, btn) ? 1 : 0;
 }
 
 float rlb_gp_axis(int32_t axis) {
+    if(ds_active())return ds_axis(axis);
     if (!IsGamepadAvailable(0)) return 0.0f;
     return GetGamepadAxisMovement(0, axis);
 }
 
 int32_t rlb_using_gamepad(void) {
-    return g_using_gamepad;
+    return g_using_gamepad && ds_active() ? 2 : g_using_gamepad;
 }
 
 int32_t rlb_gp_stick_pulse(int32_t dir) {
@@ -818,3 +830,5 @@ int32_t rlb_gp_stick_pulse(int32_t dir) {
 void rlb_take_screenshot(const char *path) {
     TakeScreenshot(path);
 }
+
+

@@ -255,6 +255,29 @@ fn staff_move(move_id: i32) -> WeaponMove {
     }
 }
 
+pub fn duration_scale(wt: i32, move_id: i32) -> f32 {
+    if move_id == 32 || move_id == 30 { 1.0 }
+    else if wt == wt_warhammer() { 1.23 }
+    else if wt == wt_greatsword() { 1.19 }
+    else if wt == wt_sword() || wt == wt_scythe() { 1.13 }
+    else { 1.0 }
+}
+
+// Frame 3 is the contact pose. Frame 7 settles before returning to idle.
+pub fn strike_pose(progress: f32, contact: f32) -> f32 {
+    if progress < contact { 3.0 * progress / contact }
+    else { 3.0 + 4.95 * (progress - contact) / (1.0 - contact) }
+}
+
+test "weapon anticipation, contact and recovery" {
+    assert duration_scale(4, 0) > duration_scale(0, 0)
+    assert duration_scale(1, 0) > duration_scale(2, 0)
+    assert duration_scale(4, 32) == 1.0
+    assert strike_pose(0.0, 0.4) == 0.0
+    assert strike_pose(0.4, 0.4) == 3.0
+    assert strike_pose(1.0, 0.4).to_i32() == 7
+}
+
 pub fn get_weapon_move(wt: i32, move_id: i32) -> WeaponMove {
     // Shared Aerial Light (30) and Ground Slam (31) overrides scaled by weapon type
     if move_id == 30 {
